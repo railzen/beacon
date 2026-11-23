@@ -4,7 +4,7 @@ import (
 	"log"
 	"sync/atomic"
 
-	"github.com/railzen/nezha-zero/model"
+	"github.com/railzen/beacon/model"
 )
 
 // passkeyCount 已注册的通行密钥数量缓存，供页面判断是否展示通行密钥入口，避免频繁查库。
@@ -14,7 +14,7 @@ var passkeyCount atomic.Int64
 func RefreshPasskeyCount() {
 	var n int64
 	if err := DB.Model(&model.Passkey{}).Count(&n).Error; err != nil {
-		log.Printf("NEZHA>> count passkeys failed: %v", err)
+		log.Printf("BEACON>> count passkeys failed: %v", err)
 		return
 	}
 	passkeyCount.Store(n)

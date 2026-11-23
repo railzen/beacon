@@ -6,7 +6,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/railzen/nezha-zero/proto"
+	"github.com/railzen/beacon/proto"
 )
 
 var _ io.ReadWriteCloser = &IOStreamWrapper{}

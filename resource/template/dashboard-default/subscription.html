@@ -363,10 +363,10 @@ html[nz-theme='dark'] #subscriptionForm.server-locked .field:not(.subscription-l
                 </div>
             </div>
             <div class="right floated right aligned eight wide column dashboard-mobile-toolbar">
-                <button class="ui right labeled nezha-primary-btn icon button" onclick="batchEditSubscriptionGroup()">
+                <button class="ui right labeled beacon-primary-btn icon button" onclick="batchEditSubscriptionGroup()">
                     <i class="edit icon"></i> {{tr "BatchEditSubscriptionGroup"}}
                 </button>
-                <button class="ui right labeled nezha-primary-btn icon button" onclick="addOrEditSubscription()">
+                <button class="ui right labeled beacon-primary-btn icon button" onclick="addOrEditSubscription()">
                     <i class="add icon"></i> {{tr "AddSubscription"}}
                 </button>
             </div>
@@ -374,7 +374,7 @@ html[nz-theme='dark'] #subscriptionForm.server-locked .field:not(.subscription-l
         <table class="ui basic table selectable dashboard-mobile-table">
                 <thead>
                     <tr>
-                        <th class="subscription-select-column dashboard-mobile-control"><button onclick="checkAllSubscriptions()" class="ui mini nezha-primary-btn button">{{tr "SelectAll"}}</button></th>
+                        <th class="subscription-select-column dashboard-mobile-control"><button onclick="checkAllSubscriptions()" class="ui mini beacon-primary-btn button">{{tr "SelectAll"}}</button></th>
                         <th class="dashboard-mobile-control">ID <span class="subscription-id-hint" data-tooltip="{{tr "SubscriptionIDHint"}}" data-position="top left"><i class="question circle outline icon"></i></span></th>
                         <th>{{tr "Name"}}</th>
                         <th class="subscription-group-header">
@@ -401,7 +401,7 @@ html[nz-theme='dark'] #subscriptionForm.server-locked .field:not(.subscription-l
                 <tbody>
                     {{range $subscription := .Subscriptions}}
                     <tr class="subscription-row" data-subscription-group="{{$subscription.Group}}" data-enabled="{{if $subscription.Enabled}}1{{else}}0{{end}}" data-lifetime="{{if $subscription.Lifetime}}1{{else}}0{{end}}" data-has-end="{{if $subscription.HasEndDate}}1{{else}}0{{end}}" data-remaining-days="{{$subscription.RemainingDays}}" data-has-cost="{{if $subscription.HasCost}}1{{else}}0{{end}}" data-monthly-cost="{{$subscription.MonthlyCost}}" data-yearly-cost="{{$subscription.YearlyCost}}" data-cost-currency="{{$subscription.CostCurrency}}" data-display-amount="{{$subscription.DisplayAmount}}" data-original-price="{{$subscription.Price}}" data-original-currency="{{$subscription.Currency}}">
-                        <td data-label="{{tr "SelectAll"}}" class="subscription-select-column">{{if $subscription.Manual}}<input type="checkbox" class="nezha-subscriptions" value="{{$subscription.ID}}">{{else}}-{{end}}</td>
+                        <td data-label="{{tr "SelectAll"}}" class="subscription-select-column">{{if $subscription.Manual}}<input type="checkbox" class="beacon-subscriptions" value="{{$subscription.ID}}">{{else}}-{{end}}</td>
                         <td data-label="ID">{{if $subscription.Manual}}{{$subscription.ID}}({{$subscription.DisplayIndex}}){{else}}S{{$subscription.ID}}{{end}}</td>
                         <td data-label="{{tr "Name"}}">{{$subscription.Name}}</td>
                         <td data-label="{{tr "SubscriptionGroup"}}">{{$subscription.Group}}</td>
@@ -547,7 +547,7 @@ function filterSubscriptionsByGroup(group) {
         const visible = !group || row.dataset.subscriptionGroup === group;
         row.style.display = visible ? '' : 'none';
         if (!visible) {
-            const checkbox = row.querySelector('input.nezha-subscriptions[type=checkbox]');
+            const checkbox = row.querySelector('input.beacon-subscriptions[type=checkbox]');
             if (checkbox) checkbox.checked = false;
             return;
         }
@@ -632,7 +632,7 @@ document.getElementById('subscriptionOverviewGrid').style.visibility = '';
     </div>
     <div class="actions">
         <div class="ui negative button">{{tr "Cancel"}}</div>
-        <button class="ui positive nezha-primary-btn right labeled icon button">{{tr "Confirm"}}<i class="checkmark icon"></i></button>
+        <button class="ui positive beacon-primary-btn right labeled icon button">{{tr "Confirm"}}<i class="checkmark icon"></i></button>
     </div>
 </div>
 {{template "component/public-note-editor" .}}
@@ -721,11 +721,11 @@ function addOrEditSubscription(subscription) {
     enableCheckbox.checkbox(!subscription || current.Enable ? 'set checked' : 'set unchecked');
     applySubscriptionFormMode(form, serverRow);
     showFormModal('.subscription.modal', '#subscriptionForm', '/api/subscription', subscriptionFormData, null, function () {
-        NezhaDateWheel.init(form.closest('.subscription.modal'));
+        BeaconDateWheel.init(form.closest('.subscription.modal'));
         applySubscriptionFormMode(form, serverRow);
     });
 }
-const subscriptionCheckboxes = document.querySelectorAll('input.nezha-subscriptions[type=checkbox]');
+const subscriptionCheckboxes = document.querySelectorAll('input.beacon-subscriptions[type=checkbox]');
 function checkAllSubscriptions() {
     const visibleCheckboxes = Array.from(subscriptionCheckboxes).filter(function (checkbox) {
         return checkbox.closest('tr').style.display !== 'none';

@@ -8,8 +8,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/jinzhu/copier"
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 func (cv *compatV1) listService(c *gin.Context) {

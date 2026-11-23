@@ -11,13 +11,13 @@ import (
 	_ "time/tzdata"
 
 	"github.com/ory/graceful"
-	"github.com/railzen/nezha-zero/cmd/dashboard/controller"
-	"github.com/railzen/nezha-zero/cmd/dashboard/rpc"
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/audit"
-	"github.com/railzen/nezha-zero/pkg/geoip"
-	"github.com/railzen/nezha-zero/proto"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/cmd/dashboard/controller"
+	"github.com/railzen/beacon/cmd/dashboard/rpc"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/audit"
+	"github.com/railzen/beacon/pkg/geoip"
+	"github.com/railzen/beacon/proto"
+	"github.com/railzen/beacon/service/singleton"
 	flag "github.com/spf13/pflag"
 )
 
@@ -66,7 +66,7 @@ func main() {
 	singleton.InitDBFromPath(dashboardCliParam.DatebaseLocation)
 	geoip.InitExternal(filepath.Dir(dashboardCliParam.DatebaseLocation))
 	if err := geoip.ReloadExternal(singleton.Conf.UseExternalGeoIP); err != nil {
-		log.Printf("NEZHA>> GeoIP reload failed: %v", err)
+		log.Printf("BEACON>> GeoIP reload failed: %v", err)
 	}
 	singleton.InitLocalizer()
 	initSystem()
@@ -89,40 +89,40 @@ func main() {
 
 	// 端口复用,如果HTTPPort 和 GRPCPort 配置为相同的端口
 	if singleton.Conf.HTTPPort == singleton.Conf.GRPCPort {
-		log.Printf("NEZHA>> MUX HTTP and gRPC %d", singleton.Conf.GRPCPort)
+		log.Printf("BEACON>> MUX HTTP and gRPC %d", singleton.Conf.GRPCPort)
 		if err := graceful.Graceful(func() error {
 			return rpc.ServeMultiplex(singleton.Conf.GRPCPort, srv.Handler)
 		}, func(c context.Context) error {
-			log.Println("NEZHA>> Graceful::START")
+			log.Println("BEACON>> Graceful::START")
 			audit.Record(nil, audit.TypeEvent, "Dashboard stopped", "Graceful shutdown")
 			singleton.RecordTransferHourlyUsage()
 			serverErr := rpc.ShutdownMultiplex(c)
 			historyErr := singleton.ServiceSentinelShared.Shutdown()
 			dbErr := singleton.CloseDB()
-			log.Println("NEZHA>> Graceful::END")
+			log.Println("BEACON>> Graceful::END")
 			return errors.Join(serverErr, historyErr, dbErr)
 		}); err != nil {
-			log.Printf("NEZHA>> ERROR: %v", err)
+			log.Printf("BEACON>> ERROR: %v", err)
 		}
 	} else {
 		// 如果端口不同，则分别启动
-		log.Printf("NEZHA>> HTTP=%d, gRPC=%d", singleton.Conf.HTTPPort, singleton.Conf.GRPCPort)
+		log.Printf("BEACON>> HTTP=%d, gRPC=%d", singleton.Conf.HTTPPort, singleton.Conf.GRPCPort)
 		go rpc.ServeRPC(singleton.Conf.GRPCPort)
 
 		if err := graceful.Graceful(func() error {
 			return srv.ListenAndServe()
 		}, func(c context.Context) error {
-			log.Println("NEZHA>> Graceful::START")
+			log.Println("BEACON>> Graceful::START")
 			audit.Record(nil, audit.TypeEvent, "Dashboard stopped", "Graceful shutdown")
 			singleton.RecordTransferHourlyUsage()
 			httpErr := srv.Shutdown(c)
 			rpc.ShutdownRPC(c)
 			historyErr := singleton.ServiceSentinelShared.Shutdown()
 			dbErr := singleton.CloseDB()
-			log.Println("NEZHA>> Graceful::END")
+			log.Println("BEACON>> Graceful::END")
 			return errors.Join(httpErr, historyErr, dbErr)
 		}); err != nil {
-			log.Printf("NEZHA>> ERROR: %v", err)
+			log.Printf("BEACON>> ERROR: %v", err)
 		}
 	}
 }

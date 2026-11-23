@@ -1,13 +1,12 @@
 <div align="center">
   <br>
-  <img width="360" style="max-width:80%" src="agent/web/brand.svg" title="哪吒监控 Nezha Monitoring">
+  <img width="360" style="max-width:80%" src="agent/web/brand.svg" alt="BEACON" title="BEACON">
   </br>
   <br>
-    <a href="https://railzen.github.io/nezha-zero" target="_blank"><img src="https://img.shields.io/badge/Docs-Available-orange?style=for-the-badge&logo=gitbook&logoColor=white" alt="查看文档"></a>
-    <a href="https://github.com/railzen/nezha-zero" target="_blank"><img alt="GitHub release (with filter)" src="https://img.shields.io/github/v/release/railzen/nezha-zero?color=brightgreen&style=for-the-badge&logo=github&label=Dashboard"></a>
+    <a href="https://github.com/railzen/beacon" target="_blank"><img alt="GitHub release (with filter)" src="https://img.shields.io/github/v/release/railzen/beacon?color=brightgreen&style=for-the-badge&logo=github&label=Dashboard"></a>
     <a href="https://github.com/nezhahq/nezha" target="_blank"><img src="https://img.shields.io/badge/NEZHA-NAIBA-blue?logo=github&style=for-the-badge" alt="访问哪吒仓库"></a>
   </br>
-  <p><b>Nezha Monitoring: Self-hostable, lightweight, servers and websites monitoring tool.</b></p>
+  <p><b>beacon: Self-hostable, lightweight, servers and websites monitoring tool.</b></p>
   <p>Supports <b>monitoring</b> system status, HTTP, TCP, Ping, <b>push alerts</b> and <b>web terminal</b>.</p>
 </div>
 
@@ -25,25 +24,13 @@
 - 有限的移动端优化和一些样式优化
 - 增加设备自动发现功能，类似哪吒V1和Komari的自动发现功能，仅支持Linux
 
-#### 考虑到官方已经停止维护，会尽量保持前向兼容性：
-
-  - Dashboard升级会保证历史版本Agent可用，不强制升级Agent
-  - Dashboard历史版本可以无损升级
-  - 除非有重大缺陷，否则不会连续推送新版本
-
-Agent使用本项目中的Agent二进制，默认非手动操作不会升级。面板将尽可能稳定版本，后续将只进行缺陷修复。一键安装脚本如下：
+面板和 Agent 使用同一版本。安装命令如下：
 
 ```shell
-curl -L https://ba.sh/naza -o naza.sh && chmod +x naza.sh && ./naza.sh
+curl -fsSL https://raw.githubusercontent.com/railzen/beacon/main/script/beacon.sh -o beacon.sh && chmod +x beacon.sh && ./beacon.sh
 ```
 
-## 一键迁移/Migiate
-
-本项目是基于哪吒V0 Final的v0.20.13版本进行修改的，因此兼容v0.20.13版本配置和数据库，可以直接迁移。迁移脚本基于v0.20.13版本测试通过，其他版本理论也可以用。版本迁移前还请做好备份。迁移命令如下：
-
-```shell
-curl -L https://ba.sh/naza -o naza.sh && chmod +x naza.sh && ./naza.sh migrate_to_nezha_zero
-```
+本地使用 Docker Compose 首次启动时，先设置环境变量 `BEACON_ADMIN_PASSWORD`，再运行 `docker compose up --build`。管理员用户名默认为 `admin`，可通过 `BEACON_ADMIN` 修改。
 
 ## 兼容API/Compatible API
 
@@ -53,7 +40,6 @@ curl -L https://ba.sh/naza -o naza.sh && chmod +x naza.sh && ./naza.sh migrate_t
 - 前台界面的所有 API （包括 WebSocket）
 - 后台界面的部分只读 API
 - 支持服务器、告警、通知的信息获取
-- 兼容 [Nezha-Mobile](https://github.com/hiDandelion/Nezha-Mobile) 的大部分只读功能
 - 支持开启和关闭V1版本API
 - 关于鉴权
   - 密码登陆默认关闭，可在设置界面打开密码登录选项并设置密码
@@ -61,7 +47,7 @@ curl -L https://ba.sh/naza -o naza.sh && chmod +x naza.sh && ./naza.sh migrate_t
     - 账号：设置界面的管理员列表
     - 密码：设置界面的管理员密码
   - 支持三种提供 API Key 认证的方式
-    - Cookie: `nz-jwt` （v1 版本 API 使用）
+    - Cookie: `beacon-jwt` （v1 版本 API 使用）
     - Header: `Authorization: Bearer <API Key>` （v1 版本 API 使用）
     - Header: `Authorization: <API Key>` （v0 版本 API 使用）
 

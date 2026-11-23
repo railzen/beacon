@@ -10,9 +10,9 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/mygin"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/mygin"
+	"github.com/railzen/beacon/service/singleton"
 	"golang.org/x/sync/singleflight"
 )
 

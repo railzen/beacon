@@ -3,7 +3,7 @@ option go_package = "./proto";
 
 package proto;
 
-service NezhaService {
+service BeaconService {
     rpc ReportSystemState(State) returns (Receipt) {}
     rpc ReportSystemInfo(Host) returns (Receipt) {}
     rpc ReportTask(TaskResult) returns (Receipt) {}
@@ -15,7 +15,7 @@ service NezhaService {
 
 message DiscoverServerRequest {
     string discover_key = 1;
-    string device_id    = 2; 
+    string device_id    = 2;
     string hostname     = 3;
 }
 

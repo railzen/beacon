@@ -17,10 +17,10 @@
                         <input type="text" name="TwoFactorCode" placeholder="{{tr "TwoFactorCodePlaceholder"}}" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autofocus oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)">
                     </div>
                 </div>
-                <button type="submit" class="ui fluid large nezha-primary-btn submit button">{{tr "TwoFactorGrantVerify"}}</button>
+                <button type="submit" class="ui fluid large beacon-primary-btn submit button">{{tr "TwoFactorGrantVerify"}}</button>
                 {{if .PasskeyEnabled}}
                 <div class="ui horizontal divider">{{tr "PasskeyOr"}}</div>
-                <button type="button" class="ui fluid large button nezha-passkey-btn passkey-verify"><i class="key icon"></i>{{tr "PasskeyVerify"}}</button>
+                <button type="button" class="ui fluid large button beacon-passkey-btn passkey-verify"><i class="key icon"></i>{{tr "PasskeyVerify"}}</button>
                 {{end}}
             </form>
             <div class="ui message">

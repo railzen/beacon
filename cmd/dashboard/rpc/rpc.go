@@ -15,10 +15,10 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/keepalive"
 
-	"github.com/railzen/nezha-zero/model"
-	pb "github.com/railzen/nezha-zero/proto"
-	rpcService "github.com/railzen/nezha-zero/service/rpc"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	pb "github.com/railzen/beacon/proto"
+	rpcService "github.com/railzen/beacon/service/rpc"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 var (
@@ -62,8 +62,8 @@ func ServeRPC(port uint) {
 			PermitWithoutStream: true,
 		}),
 	)
-	rpcService.NezhaHandlerSingleton = rpcService.NewNezhaHandler()
-	pb.RegisterNezhaServiceServer(server, rpcService.NezhaHandlerSingleton)
+	rpcService.BeaconHandlerSingleton = rpcService.NewBeaconHandler()
+	pb.RegisterBeaconServiceServer(server, rpcService.BeaconHandlerSingleton)
 	grpcServerLock.Lock()
 	standaloneGRPCServer = server
 	grpcServerLock.Unlock()
@@ -107,8 +107,8 @@ func ServeMultiplex(port uint, httpHandler http.Handler) error {
 			PermitWithoutStream: true,
 		}),
 	)
-	rpcService.NezhaHandlerSingleton = rpcService.NewNezhaHandler()
-	pb.RegisterNezhaServiceServer(grpcServer, rpcService.NezhaHandlerSingleton)
+	rpcService.BeaconHandlerSingleton = rpcService.NewBeaconHandler()
+	pb.RegisterBeaconServiceServer(grpcServer, rpcService.BeaconHandlerSingleton)
 	multiplexGRPCServer = grpcServer
 
 	// 创建多路复用处理器

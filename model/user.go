@@ -10,7 +10,7 @@ import (
 	"github.com/xanzy/go-gitlab"
 	"gorm.io/gorm"
 
-	"github.com/railzen/nezha-zero/pkg/utils"
+	"github.com/railzen/beacon/pkg/utils"
 )
 
 const MaxPasswordSessions = 100

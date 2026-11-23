@@ -20,7 +20,7 @@
                                     <i v-else-if='getFontLogoClass(server.Host.Platform) == "" && server.State.Uptime > 0' class="fl-tux"></i>
                                     <i v-else :class="'fl-' + getFontLogoClass(server.Host.Platform)"></i>
                                     @#server.Name + (server.live?'':'[{{tr "Offline"}}]')#@
-                                    <i @click="togglePopup($event, server.ID)" aria-expanded="false" class="nezha-secondary-font info circle icon"></i>
+                                    <i @click="togglePopup($event, server.ID)" aria-expanded="false" class="beacon-secondary-font info circle icon"></i>
                                     <div class="ui content popup" :class="{ 'visible': isActive(server.ID) }" style="margin-bottom: 0;">
                                         <i class="closePopup window close icon" @click="closePopup(server.ID)"></i>
                                         {{tr "Platform"}}: @#server.Host.Platform#@-@#server.Host.PlatformVersion#@

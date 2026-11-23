@@ -3,7 +3,7 @@ package resource
 import (
 	"embed"
 
-	"github.com/railzen/nezha-zero/pkg/utils"
+	"github.com/railzen/beacon/pkg/utils"
 )
 
 var StaticFS *utils.HybridFS

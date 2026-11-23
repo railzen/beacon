@@ -16,12 +16,12 @@ import (
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"gorm.io/gorm"
 
-	"github.com/railzen/nezha-zero/model"
+	"github.com/railzen/beacon/model"
 )
 
 func loadExpirationReminders() {
 	if _, err := Cron.AddFunc("0 0 9 * * *", CheckExpirationReminders); err != nil {
-		log.Printf("NEZHA>> register expiration reminder failed: %v", err)
+		log.Printf("BEACON>> register expiration reminder failed: %v", err)
 		return
 	}
 }
@@ -34,7 +34,7 @@ func CheckExpirationReminders() {
 func checkServerExpirationReminders() {
 	var rules []model.AlertRule
 	if err := DB.Order("id").Find(&rules).Error; err != nil {
-		log.Printf("NEZHA>> load expiration reminder rules failed: %v", err)
+		log.Printf("BEACON>> load expiration reminder rules failed: %v", err)
 		return
 	}
 
@@ -125,12 +125,12 @@ func checkSubscriptionExpirationReminders() {
 	}
 	var rules []model.AlertRule
 	if err := DB.Order("id").Find(&rules).Error; err != nil {
-		log.Printf("NEZHA>> load subscription reminder rules failed: %v", err)
+		log.Printf("BEACON>> load subscription reminder rules failed: %v", err)
 		return
 	}
 	var subscriptions []model.Subscription
 	if err := DB.Order("id").Find(&subscriptions).Error; err != nil {
-		log.Printf("NEZHA>> load subscriptions failed: %v", err)
+		log.Printf("BEACON>> load subscriptions failed: %v", err)
 		return
 	}
 	now := time.Now()
@@ -144,10 +144,10 @@ func checkSubscriptionExpirationReminders() {
 			continue
 		}
 		if err := DB.Model(subscription).Update("end_date", renewedEnd).Error; err != nil {
-			log.Printf("NEZHA>> renew subscription %d failed: %v", subscription.ID, err)
+			log.Printf("BEACON>> renew subscription %d failed: %v", subscription.ID, err)
 			continue
 		}
-		log.Printf("NEZHA>> subscription %d (%s) auto-renewed: end_date %s -> %s",
+		log.Printf("BEACON>> subscription %d (%s) auto-renewed: end_date %s -> %s",
 			subscription.ID, subscription.Name,
 			subscription.EndDate.Format("2006-01-02"), renewedEnd.Format("2006-01-02"))
 		subscription.EndDate = renewedEnd
@@ -266,10 +266,10 @@ func loadCurrencyRates() {
 			return
 		}
 		if err := RefreshCurrencyRates(); err != nil {
-			log.Printf("NEZHA>> refresh currency rates failed: %v", err)
+			log.Printf("BEACON>> refresh currency rates failed: %v", err)
 		}
 	}); err != nil {
-		log.Printf("NEZHA>> register currency refresh failed: %v", err)
+		log.Printf("BEACON>> register currency refresh failed: %v", err)
 	}
 }
 

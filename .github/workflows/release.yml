@@ -59,7 +59,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: dashboard-${{ env.GOOS }}-${{ env.GOARCH }}
+          name: beacon-dashboard-${{ env.GOOS }}-${{ env.GOARCH }}
           path: |
             ./dist/*/*
   build-agent:
@@ -106,26 +106,25 @@ jobs:
           go-version-file: agent/go.mod
 
       - name: Build
-        if: github.event_name == 'push' && contains(github.ref, 'refs/tags/')
         uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser
           version: '~> v2'
           workdir: agent
-          args: build --single-target --clean
+          args: build --single-target --clean --skip=validate
 
       - name: Archive
         run: |
-          zip -jr agent/dist/nezha-agent_${GOOS}_${GOARCH}.zip agent/dist/*/*
+          zip -jr agent/dist/beacon-agent_${GOOS}_${GOARCH}.zip agent/dist/*/*
           pwd
           ls -R agent/dist/
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: nezha-agent_${{ env.GOOS }}_${{ env.GOARCH }}.zip
+          name: beacon-agent_${{ env.GOOS }}_${{ env.GOARCH }}.zip
           path: |
-            ./agent/dist/nezha-agent_${{ env.GOOS }}_${{ env.GOARCH }}.zip
+            ./agent/dist/beacon-agent_${{ env.GOOS }}_${{ env.GOARCH }}.zip
 
   release-docker:
     runs-on: ubuntu-latest
@@ -144,6 +143,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           path: ./assets
+          pattern: beacon-dashboard-*
 
       - name: Fix permissions
         run: |
@@ -181,8 +181,8 @@ jobs:
 
       - name: Set up image name
         run: |
-          GHCR_IMAGE_NAME=$(echo "ghcr.io/${{ github.repository_owner }}/nezha-zero-dashboard" | tr '[:upper:]' '[:lower:]')
-          DOCKER_IMAGE_NAME=$(echo "railzen/nezha-zero-dashboard")
+          GHCR_IMAGE_NAME=$(echo "ghcr.io/${{ github.repository_owner }}/beacon-dashboard" | tr '[:upper:]' '[:lower:]')
+          DOCKER_IMAGE_NAME=$(echo "railzen/beacon-dashboard")
           echo "GHCR_IMAGE_NAME=$GHCR_IMAGE_NAME" >> $GITHUB_OUTPUT
           echo "DOCKER_IMAGE_NAME=$DOCKER_IMAGE_NAME" >> $GITHUB_OUTPUT
         id: image-name
@@ -260,4 +260,4 @@ jobs:
             assets/*/*/*.zip
             assets/*/*.zip
           generateReleaseNotes: true
-          prerelease: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

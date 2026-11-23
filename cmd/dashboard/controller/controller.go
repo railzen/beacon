@@ -19,14 +19,14 @@ import (
 	"github.com/hashicorp/go-uuid"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/audit"
-	"github.com/railzen/nezha-zero/pkg/mygin"
-	"github.com/railzen/nezha-zero/pkg/utils"
-	"github.com/railzen/nezha-zero/proto"
-	"github.com/railzen/nezha-zero/resource"
-	"github.com/railzen/nezha-zero/service/rpc"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/audit"
+	"github.com/railzen/beacon/pkg/mygin"
+	"github.com/railzen/beacon/pkg/utils"
+	"github.com/railzen/beacon/proto"
+	"github.com/railzen/beacon/resource"
+	"github.com/railzen/beacon/service/rpc"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 var updateNoRoute func()
@@ -132,7 +132,7 @@ func ServeWeb(port uint) *http.Server {
 		"::1/128",       // IPv6 loopback
 		"fc00::/7",      // IPv6 ULA
 	}); err != nil {
-		log.Printf("NEZHA>> SetTrustedProxies error: %v", err)
+		log.Printf("BEACON>> SetTrustedProxies error: %v", err)
 	}
 
 	r.Use(limitAllWebSocketConnections)
@@ -228,7 +228,7 @@ func loadThirdPartyTemplates(tmpl *template.Template) *template.Template {
 	ret := tmpl
 	themes, err := os.ReadDir("resource/template")
 	if err != nil {
-		log.Printf("NEZHA>> Error reading themes folder: %v", err)
+		log.Printf("BEACON>> Error reading themes folder: %v", err)
 		return ret
 	}
 	for _, theme := range themes {
@@ -251,20 +251,20 @@ func loadThirdPartyTemplates(tmpl *template.Template) *template.Template {
 		}
 
 		if !strings.HasPrefix(themeDir, "theme-") {
-			log.Printf("NEZHA>> Invalid theme name: %s", themeDir)
+			log.Printf("BEACON>> Invalid theme name: %s", themeDir)
 			continue
 		}
 
 		descPath := filepath.Join("resource", "template", themeDir, "theme.json")
 		desc, err := os.ReadFile(filepath.Clean(descPath))
 		if err != nil {
-			log.Printf("NEZHA>> Error opening %s config: %v", themeDir, err)
+			log.Printf("BEACON>> Error opening %s config: %v", themeDir, err)
 			continue
 		}
 
 		themeName, err := utils.GjsonGet(desc, "name")
 		if err != nil {
-			log.Printf("NEZHA>> Error opening %s config: not a valid description file", theme.Name())
+			log.Printf("BEACON>> Error opening %s config: not a valid description file", theme.Name())
 			continue
 		}
 
@@ -290,14 +290,14 @@ func isSafeDirName(name string) bool {
 func loadTemplates(tmpl *template.Template, themeDir string) *template.Template {
 	// load templates
 	if !isSafeDirName(themeDir) {
-		log.Printf("NEZHA>> Suspicious themeDir rejected: %s", themeDir)
+		log.Printf("BEACON>> Suspicious themeDir rejected: %s", themeDir)
 		return tmpl
 	}
 
 	templatePath := filepath.Join("resource", "template", themeDir, "*.html")
 	t, err := tmpl.ParseGlob(templatePath)
 	if err != nil {
-		//log.Printf("NEZHA>> Error parsing templates %s: %v", themeDir, err)
+		//log.Printf("BEACON>> Error parsing templates %s: %v", themeDir, err)
 		return tmpl
 	}
 
@@ -514,12 +514,12 @@ func natGateway(c *gin.Context) {
 		return
 	}
 
-	if err := rpc.NezhaHandlerSingleton.CreateStream(streamId); err != nil {
+	if err := rpc.BeaconHandlerSingleton.CreateStream(streamId); err != nil {
 		c.String(http.StatusServiceUnavailable, err.Error())
 		c.Abort()
 		return
 	}
-	defer rpc.NezhaHandlerSingleton.CloseStream(streamId)
+	defer rpc.BeaconHandlerSingleton.CloseStream(streamId)
 
 	taskData, err := utils.Json.Marshal(model.TaskNAT{
 		StreamID: streamId,
@@ -547,12 +547,12 @@ func natGateway(c *gin.Context) {
 		return
 	}
 
-	if err := rpc.NezhaHandlerSingleton.UserConnected(streamId, w); err != nil {
+	if err := rpc.BeaconHandlerSingleton.UserConnected(streamId, w); err != nil {
 		w.Close()
 		c.Abort()
 		return
 	}
 
-	rpc.NezhaHandlerSingleton.StartStream(streamId, time.Second*10)
+	rpc.BeaconHandlerSingleton.StartStream(streamId, time.Second*10)
 	c.Abort()
 }

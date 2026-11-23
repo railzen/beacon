@@ -7,8 +7,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 // 敏感操作二次验证授权：会话通过 TOTP 校验后，在 TwoFactorGrantTTL 内可执行

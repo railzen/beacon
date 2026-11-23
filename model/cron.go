@@ -3,7 +3,7 @@ package model
 import (
 	"time"
 
-	"github.com/railzen/nezha-zero/pkg/utils"
+	"github.com/railzen/beacon/pkg/utils"
 	"github.com/robfig/cron/v3"
 	"gorm.io/gorm"
 )

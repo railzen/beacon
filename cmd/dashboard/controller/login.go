@@ -19,20 +19,20 @@ import (
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
-	"github.com/railzen/nezha-zero/pkg/oidc/cloudflare"
-	myOidc "github.com/railzen/nezha-zero/pkg/oidc/general"
+	"github.com/railzen/beacon/pkg/oidc/cloudflare"
+	myOidc "github.com/railzen/beacon/pkg/oidc/general"
 
 	"code.gitea.io/sdk/gitea"
 	"github.com/gin-gonic/gin"
 	GitHubAPI "github.com/google/go-github/v75/github"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/patrickmn/go-cache"
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/audit"
-	"github.com/railzen/nezha-zero/pkg/mygin"
-	"github.com/railzen/nezha-zero/pkg/totp"
-	"github.com/railzen/nezha-zero/pkg/utils"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/audit"
+	"github.com/railzen/beacon/pkg/mygin"
+	"github.com/railzen/beacon/pkg/totp"
+	"github.com/railzen/beacon/pkg/utils"
+	"github.com/railzen/beacon/service/singleton"
 	"github.com/xanzy/go-gitlab"
 	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/oauth2"
@@ -260,7 +260,7 @@ func (oa *oauth2controller) passwordLogin(c *gin.Context) {
 
 	// 确保 bcrypt 比较始终执行（防止时序攻击）
 	if len(passwordBytes) == 0 {
-		passwordBytes = []byte("_nezha_invalid_password_placeholder_")
+		passwordBytes = []byte("_beacon_invalid_password_placeholder_")
 	}
 
 	// 校验密码（bcrypt）；始终使用 AdminPassword，避免 fakeHash cost 不一致泄露用户名
@@ -737,7 +737,7 @@ func (oa *oauth2controller) callback(c *gin.Context) {
 				defer resp.Body.Close()
 				var cloudflareUserInfo *cloudflare.UserInfo
 				if err := utils.Json.NewDecoder(resp.Body).Decode(&cloudflareUserInfo); err == nil {
-					user = cloudflareUserInfo.MapToNezhaUser()
+					user = cloudflareUserInfo.MapToBeaconUser()
 				}
 			}
 		} else if singleton.Conf.Oauth2.Type == model.ConfigTypeOidc {
@@ -756,7 +756,7 @@ func (oa *oauth2controller) callback(c *gin.Context) {
 				autoCreate := singleton.Conf.Oauth2.OidcAutoCreate
 				var oidceUserInfo *myOidc.UserInfo
 				if err := userInfo.Claims(&oidceUserInfo); err == nil {
-					user = oidceUserInfo.MapToNezhaUser(loginClaim, groupClain, adminGroups, autoCreate)
+					user = oidceUserInfo.MapToBeaconUser(loginClaim, groupClain, adminGroups, autoCreate)
 				}
 			}
 		} else {

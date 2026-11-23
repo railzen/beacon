@@ -9,9 +9,9 @@ import (
 	"github.com/patrickmn/go-cache"
 	"gorm.io/gorm"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/audit"
-	"github.com/railzen/nezha-zero/pkg/utils"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/audit"
+	"github.com/railzen/beacon/pkg/utils"
 )
 
 var Version = "debug"
@@ -156,7 +156,7 @@ func RecordTransferHourlyUsage() {
 	if len(txs) == 0 {
 		return
 	}
-	log.Println("NEZHA>> Cron 流量统计入库", len(txs), DB.Create(txs).Error)
+	log.Println("BEACON>> Cron 流量统计入库", len(txs), DB.Create(txs).Error)
 }
 
 func PersistTransfer(transfer model.Transfer) error {
@@ -183,7 +183,7 @@ func CleanMonitorHistory() {
 	var specialServerIDs []uint64
 	var alerts []model.AlertRule
 	if err := DB.Find(&alerts).Error; err != nil {
-		log.Printf("NEZHA>> Failed to load alert rules while cleaning transfer history: %v", err)
+		log.Printf("BEACON>> Failed to load alert rules while cleaning transfer history: %v", err)
 		return
 	}
 	for _, alert := range alerts {

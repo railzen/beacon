@@ -7,8 +7,8 @@ import (
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"golang.org/x/text/language"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/resource"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/resource"
 )
 
 var Localizer *i18n.Localizer
@@ -18,7 +18,7 @@ func InitLocalizer() {
 	bundle.RegisterUnmarshalFunc("toml", toml.Unmarshal)
 
 	if _, exists := model.Languages[Conf.Language]; !exists {
-		log.Println("NEZHA>> language not exists:", Conf.Language)
+		log.Println("BEACON>> language not exists:", Conf.Language)
 		Conf.Language = "zh-CN"
 	} else {
 		_, err := bundle.LoadMessageFileFS(resource.I18nFS, "l10n/"+Conf.Language+".toml")

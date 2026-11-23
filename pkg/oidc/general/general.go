@@ -1,8 +1,8 @@
 package general
 
 import (
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 type UserInfo struct {
@@ -14,7 +14,7 @@ type UserInfo struct {
 	Roles    []string `json:"roles,omitempty"`
 }
 
-func (u UserInfo) MapToNezhaUser(loginClaim string, groupClaim string, adminGroups []string, autoCreate bool) model.User {
+func (u UserInfo) MapToBeaconUser(loginClaim string, groupClaim string, adminGroups []string, autoCreate bool) model.User {
 	var user model.User
 	var login string
 	var groups []string

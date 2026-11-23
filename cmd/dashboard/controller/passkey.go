@@ -17,9 +17,9 @@ import (
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/mygin"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/mygin"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 const (
@@ -83,7 +83,7 @@ func passkeyFail(public string, cause error) error {
 				detail += ": " + pe.DevInfo
 			}
 		}
-		log.Printf("NEZHA>> passkey ceremony failed: %s", detail)
+		log.Printf("BEACON>> passkey ceremony failed: %s", detail)
 	}
 	return &passkeyFailure{msg: public, cause: cause}
 }
@@ -123,7 +123,7 @@ func passkeyRPFromRequest(c *gin.Context) (passkeyRP, error) {
 func newPasskeyWebAuthn(rp passkeyRP) (*webauthn.WebAuthn, error) {
 	name := singleton.Conf.Site.Brand
 	if name == "" {
-		name = "Nezha"
+		name = "beacon"
 	}
 	timeout := webauthn.TimeoutConfig{Enforce: true, Timeout: passkeyCeremonyTimeout, TimeoutUVD: passkeyCeremonyTimeout}
 	return webauthn.New(&webauthn.Config{
@@ -173,7 +173,7 @@ func loadPasskeysForRP(rpID string) ([]model.Passkey, []webauthn.Credential, err
 	for i := range all {
 		cred, err := decodePasskeyCredential(&all[i])
 		if err != nil {
-			log.Printf("NEZHA>> passkey %d has invalid credential data: %v", all[i].ID, err)
+			log.Printf("BEACON>> passkey %d has invalid credential data: %v", all[i].ID, err)
 			continue
 		}
 		rows = append(rows, all[i])

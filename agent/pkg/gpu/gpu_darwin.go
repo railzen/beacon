@@ -9,7 +9,7 @@ import (
 
 	"github.com/ebitengine/purego"
 
-	"github.com/railzen/nezha-zero/agent/pkg/util"
+	"github.com/railzen/beacon/agent/pkg/util"
 )
 
 type (

@@ -15,11 +15,11 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/audit"
-	"github.com/railzen/nezha-zero/pkg/mygin"
-	"github.com/railzen/nezha-zero/pkg/utils"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/audit"
+	"github.com/railzen/beacon/pkg/mygin"
+	"github.com/railzen/beacon/pkg/utils"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 // passkey 管理通行密钥（仅超管）。通行密钥只能在设置页添加：

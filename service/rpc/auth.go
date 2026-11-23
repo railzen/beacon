@@ -8,7 +8,7 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 type authHandler struct {

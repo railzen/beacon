@@ -22,10 +22,10 @@ import (
 	"github.com/shirou/gopsutil/v4/process"
 	"github.com/shirou/gopsutil/v4/sensors"
 
-	"github.com/railzen/nezha-zero/agent/model"
-	"github.com/railzen/nezha-zero/agent/pkg/gpu"
-	gpustat "github.com/railzen/nezha-zero/agent/pkg/gpu/stat"
-	"github.com/railzen/nezha-zero/agent/pkg/util"
+	"github.com/railzen/beacon/agent/model"
+	"github.com/railzen/beacon/agent/pkg/gpu"
+	gpustat "github.com/railzen/beacon/agent/pkg/gpu/stat"
+	"github.com/railzen/beacon/agent/pkg/util"
 )
 
 var (

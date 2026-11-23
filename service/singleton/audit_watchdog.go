@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/audit"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/audit"
 )
 
 const (

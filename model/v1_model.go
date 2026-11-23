@@ -3,7 +3,7 @@ package model
 import (
 	"time"
 
-	pb "github.com/railzen/nezha-zero/proto"
+	pb "github.com/railzen/beacon/proto"
 )
 
 type V1CommonInterface interface {
@@ -99,7 +99,7 @@ type V1Server struct {
 	GeoIP      *V1GeoIP     `gorm:"-" json:"geoip,omitempty"`
 	LastActive time.Time    `gorm:"-" json:"last_active,omitempty"`
 
-	TaskStream pb.NezhaService_RequestTaskServer `gorm:"-" json:"-"`
+	TaskStream pb.BeaconService_RequestTaskServer `gorm:"-" json:"-"`
 
 	PrevTransferInSnapshot  uint64 `gorm:"-" json:"-"` // 上次数据点时的入站使用量
 	PrevTransferOutSnapshot uint64 `gorm:"-" json:"-"` // 上次数据点时的出站使用量

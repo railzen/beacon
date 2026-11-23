@@ -10,9 +10,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/utils"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/utils"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 func (cv *compatV1) listServer(c *gin.Context) {

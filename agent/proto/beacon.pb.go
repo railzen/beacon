@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        v3.21.12
-// source: proto/nezha.proto
+// source: proto/beacon.proto
 
 package proto
 
@@ -32,7 +32,7 @@ type DiscoverServerRequest struct {
 
 func (x *DiscoverServerRequest) Reset() {
 	*x = DiscoverServerRequest{}
-	mi := &file_proto_nezha_proto_msgTypes[0]
+	mi := &file_proto_beacon_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -44,7 +44,7 @@ func (x *DiscoverServerRequest) String() string {
 func (*DiscoverServerRequest) ProtoMessage() {}
 
 func (x *DiscoverServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_nezha_proto_msgTypes[0]
+	mi := &file_proto_beacon_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -57,7 +57,7 @@ func (x *DiscoverServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoverServerRequest.ProtoReflect.Descriptor instead.
 func (*DiscoverServerRequest) Descriptor() ([]byte, []int) {
-	return file_proto_nezha_proto_rawDescGZIP(), []int{0}
+	return file_proto_beacon_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *DiscoverServerRequest) GetDiscoverKey() string {
@@ -90,7 +90,7 @@ type DiscoverServerResponse struct {
 
 func (x *DiscoverServerResponse) Reset() {
 	*x = DiscoverServerResponse{}
-	mi := &file_proto_nezha_proto_msgTypes[1]
+	mi := &file_proto_beacon_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -102,7 +102,7 @@ func (x *DiscoverServerResponse) String() string {
 func (*DiscoverServerResponse) ProtoMessage() {}
 
 func (x *DiscoverServerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_nezha_proto_msgTypes[1]
+	mi := &file_proto_beacon_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -115,7 +115,7 @@ func (x *DiscoverServerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoverServerResponse.ProtoReflect.Descriptor instead.
 func (*DiscoverServerResponse) Descriptor() ([]byte, []int) {
-	return file_proto_nezha_proto_rawDescGZIP(), []int{1}
+	return file_proto_beacon_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *DiscoverServerResponse) GetNewServerSecret() string {
@@ -146,7 +146,7 @@ type Host struct {
 
 func (x *Host) Reset() {
 	*x = Host{}
-	mi := &file_proto_nezha_proto_msgTypes[2]
+	mi := &file_proto_beacon_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -158,7 +158,7 @@ func (x *Host) String() string {
 func (*Host) ProtoMessage() {}
 
 func (x *Host) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_nezha_proto_msgTypes[2]
+	mi := &file_proto_beacon_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -171,7 +171,7 @@ func (x *Host) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Host.ProtoReflect.Descriptor instead.
 func (*Host) Descriptor() ([]byte, []int) {
-	return file_proto_nezha_proto_rawDescGZIP(), []int{2}
+	return file_proto_beacon_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Host) GetPlatform() string {
@@ -290,7 +290,7 @@ type State struct {
 
 func (x *State) Reset() {
 	*x = State{}
-	mi := &file_proto_nezha_proto_msgTypes[3]
+	mi := &file_proto_beacon_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -302,7 +302,7 @@ func (x *State) String() string {
 func (*State) ProtoMessage() {}
 
 func (x *State) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_nezha_proto_msgTypes[3]
+	mi := &file_proto_beacon_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -315,7 +315,7 @@ func (x *State) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use State.ProtoReflect.Descriptor instead.
 func (*State) Descriptor() ([]byte, []int) {
-	return file_proto_nezha_proto_rawDescGZIP(), []int{3}
+	return file_proto_beacon_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *State) GetCpu() float64 {
@@ -447,7 +447,7 @@ type State_SensorTemperature struct {
 
 func (x *State_SensorTemperature) Reset() {
 	*x = State_SensorTemperature{}
-	mi := &file_proto_nezha_proto_msgTypes[4]
+	mi := &file_proto_beacon_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -459,7 +459,7 @@ func (x *State_SensorTemperature) String() string {
 func (*State_SensorTemperature) ProtoMessage() {}
 
 func (x *State_SensorTemperature) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_nezha_proto_msgTypes[4]
+	mi := &file_proto_beacon_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -472,7 +472,7 @@ func (x *State_SensorTemperature) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use State_SensorTemperature.ProtoReflect.Descriptor instead.
 func (*State_SensorTemperature) Descriptor() ([]byte, []int) {
-	return file_proto_nezha_proto_rawDescGZIP(), []int{4}
+	return file_proto_beacon_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *State_SensorTemperature) GetName() string {
@@ -500,7 +500,7 @@ type Task struct {
 
 func (x *Task) Reset() {
 	*x = Task{}
-	mi := &file_proto_nezha_proto_msgTypes[5]
+	mi := &file_proto_beacon_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -512,7 +512,7 @@ func (x *Task) String() string {
 func (*Task) ProtoMessage() {}
 
 func (x *Task) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_nezha_proto_msgTypes[5]
+	mi := &file_proto_beacon_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -525,7 +525,7 @@ func (x *Task) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Task.ProtoReflect.Descriptor instead.
 func (*Task) Descriptor() ([]byte, []int) {
-	return file_proto_nezha_proto_rawDescGZIP(), []int{5}
+	return file_proto_beacon_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Task) GetId() uint64 {
@@ -562,7 +562,7 @@ type TaskResult struct {
 
 func (x *TaskResult) Reset() {
 	*x = TaskResult{}
-	mi := &file_proto_nezha_proto_msgTypes[6]
+	mi := &file_proto_beacon_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -574,7 +574,7 @@ func (x *TaskResult) String() string {
 func (*TaskResult) ProtoMessage() {}
 
 func (x *TaskResult) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_nezha_proto_msgTypes[6]
+	mi := &file_proto_beacon_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -587,7 +587,7 @@ func (x *TaskResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskResult.ProtoReflect.Descriptor instead.
 func (*TaskResult) Descriptor() ([]byte, []int) {
-	return file_proto_nezha_proto_rawDescGZIP(), []int{6}
+	return file_proto_beacon_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *TaskResult) GetId() uint64 {
@@ -634,7 +634,7 @@ type Receipt struct {
 
 func (x *Receipt) Reset() {
 	*x = Receipt{}
-	mi := &file_proto_nezha_proto_msgTypes[7]
+	mi := &file_proto_beacon_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -646,7 +646,7 @@ func (x *Receipt) String() string {
 func (*Receipt) ProtoMessage() {}
 
 func (x *Receipt) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_nezha_proto_msgTypes[7]
+	mi := &file_proto_beacon_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -659,7 +659,7 @@ func (x *Receipt) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Receipt.ProtoReflect.Descriptor instead.
 func (*Receipt) Descriptor() ([]byte, []int) {
-	return file_proto_nezha_proto_rawDescGZIP(), []int{7}
+	return file_proto_beacon_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Receipt) GetProced() bool {
@@ -678,7 +678,7 @@ type IOStreamData struct {
 
 func (x *IOStreamData) Reset() {
 	*x = IOStreamData{}
-	mi := &file_proto_nezha_proto_msgTypes[8]
+	mi := &file_proto_beacon_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -690,7 +690,7 @@ func (x *IOStreamData) String() string {
 func (*IOStreamData) ProtoMessage() {}
 
 func (x *IOStreamData) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_nezha_proto_msgTypes[8]
+	mi := &file_proto_beacon_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -703,7 +703,7 @@ func (x *IOStreamData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IOStreamData.ProtoReflect.Descriptor instead.
 func (*IOStreamData) Descriptor() ([]byte, []int) {
-	return file_proto_nezha_proto_rawDescGZIP(), []int{8}
+	return file_proto_beacon_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *IOStreamData) GetData() []byte {
@@ -723,7 +723,7 @@ type GeoIP struct {
 
 func (x *GeoIP) Reset() {
 	*x = GeoIP{}
-	mi := &file_proto_nezha_proto_msgTypes[9]
+	mi := &file_proto_beacon_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -735,7 +735,7 @@ func (x *GeoIP) String() string {
 func (*GeoIP) ProtoMessage() {}
 
 func (x *GeoIP) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_nezha_proto_msgTypes[9]
+	mi := &file_proto_beacon_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -748,7 +748,7 @@ func (x *GeoIP) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GeoIP.ProtoReflect.Descriptor instead.
 func (*GeoIP) Descriptor() ([]byte, []int) {
-	return file_proto_nezha_proto_rawDescGZIP(), []int{9}
+	return file_proto_beacon_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GeoIP) GetIp() string {
@@ -765,11 +765,11 @@ func (x *GeoIP) GetCountryCode() string {
 	return ""
 }
 
-var File_proto_nezha_proto protoreflect.FileDescriptor
+var File_proto_beacon_proto protoreflect.FileDescriptor
 
-const file_proto_nezha_proto_rawDesc = "" +
+const file_proto_beacon_proto_rawDesc = "" +
 	"\n" +
-	"\x11proto/nezha.proto\x12\x05proto\"s\n" +
+	"\x12proto/beacon.proto\x12\x05proto\"s\n" +
 	"\x15DiscoverServerRequest\x12!\n" +
 	"\fdiscover_key\x18\x01 \x01(\tR\vdiscoverKey\x12\x1b\n" +
 	"\tdevice_id\x18\x02 \x01(\tR\bdeviceId\x12\x1a\n" +
@@ -835,8 +835,8 @@ const file_proto_nezha_proto_rawDesc = "" +
 	"\x04data\x18\x01 \x01(\fR\x04data\":\n" +
 	"\x05GeoIP\x12\x0e\n" +
 	"\x02ip\x18\x01 \x01(\tR\x02ip\x12!\n" +
-	"\fcountry_code\x18\x02 \x01(\tR\vcountryCode2\x90\x03\n" +
-	"\fNezhaService\x123\n" +
+	"\fcountry_code\x18\x02 \x01(\tR\vcountryCode2\x91\x03\n" +
+	"\rBeaconService\x123\n" +
 	"\x11ReportSystemState\x12\f.proto.State\x1a\x0e.proto.Receipt\"\x00\x121\n" +
 	"\x10ReportSystemInfo\x12\v.proto.Host\x1a\x0e.proto.Receipt\"\x00\x121\n" +
 	"\n" +
@@ -847,19 +847,19 @@ const file_proto_nezha_proto_rawDesc = "" +
 	"\x0eDiscoverServer\x12\x1c.proto.DiscoverServerRequest\x1a\x1d.proto.DiscoverServerResponse\"\x00B\tZ\a./protob\x06proto3"
 
 var (
-	file_proto_nezha_proto_rawDescOnce sync.Once
-	file_proto_nezha_proto_rawDescData []byte
+	file_proto_beacon_proto_rawDescOnce sync.Once
+	file_proto_beacon_proto_rawDescData []byte
 )
 
-func file_proto_nezha_proto_rawDescGZIP() []byte {
-	file_proto_nezha_proto_rawDescOnce.Do(func() {
-		file_proto_nezha_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_proto_nezha_proto_rawDesc), len(file_proto_nezha_proto_rawDesc)))
+func file_proto_beacon_proto_rawDescGZIP() []byte {
+	file_proto_beacon_proto_rawDescOnce.Do(func() {
+		file_proto_beacon_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_proto_beacon_proto_rawDesc), len(file_proto_beacon_proto_rawDesc)))
 	})
-	return file_proto_nezha_proto_rawDescData
+	return file_proto_beacon_proto_rawDescData
 }
 
-var file_proto_nezha_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
-var file_proto_nezha_proto_goTypes = []any{
+var file_proto_beacon_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_proto_beacon_proto_goTypes = []any{
 	(*DiscoverServerRequest)(nil),   // 0: proto.DiscoverServerRequest
 	(*DiscoverServerResponse)(nil),  // 1: proto.DiscoverServerResponse
 	(*Host)(nil),                    // 2: proto.Host
@@ -871,22 +871,22 @@ var file_proto_nezha_proto_goTypes = []any{
 	(*IOStreamData)(nil),            // 8: proto.IOStreamData
 	(*GeoIP)(nil),                   // 9: proto.GeoIP
 }
-var file_proto_nezha_proto_depIdxs = []int32{
+var file_proto_beacon_proto_depIdxs = []int32{
 	4, // 0: proto.State.temperatures:type_name -> proto.State_SensorTemperature
-	3, // 1: proto.NezhaService.ReportSystemState:input_type -> proto.State
-	2, // 2: proto.NezhaService.ReportSystemInfo:input_type -> proto.Host
-	6, // 3: proto.NezhaService.ReportTask:input_type -> proto.TaskResult
-	2, // 4: proto.NezhaService.RequestTask:input_type -> proto.Host
-	8, // 5: proto.NezhaService.IOStream:input_type -> proto.IOStreamData
-	9, // 6: proto.NezhaService.LookupGeoIP:input_type -> proto.GeoIP
-	0, // 7: proto.NezhaService.DiscoverServer:input_type -> proto.DiscoverServerRequest
-	7, // 8: proto.NezhaService.ReportSystemState:output_type -> proto.Receipt
-	7, // 9: proto.NezhaService.ReportSystemInfo:output_type -> proto.Receipt
-	7, // 10: proto.NezhaService.ReportTask:output_type -> proto.Receipt
-	5, // 11: proto.NezhaService.RequestTask:output_type -> proto.Task
-	8, // 12: proto.NezhaService.IOStream:output_type -> proto.IOStreamData
-	9, // 13: proto.NezhaService.LookupGeoIP:output_type -> proto.GeoIP
-	1, // 14: proto.NezhaService.DiscoverServer:output_type -> proto.DiscoverServerResponse
+	3, // 1: proto.BeaconService.ReportSystemState:input_type -> proto.State
+	2, // 2: proto.BeaconService.ReportSystemInfo:input_type -> proto.Host
+	6, // 3: proto.BeaconService.ReportTask:input_type -> proto.TaskResult
+	2, // 4: proto.BeaconService.RequestTask:input_type -> proto.Host
+	8, // 5: proto.BeaconService.IOStream:input_type -> proto.IOStreamData
+	9, // 6: proto.BeaconService.LookupGeoIP:input_type -> proto.GeoIP
+	0, // 7: proto.BeaconService.DiscoverServer:input_type -> proto.DiscoverServerRequest
+	7, // 8: proto.BeaconService.ReportSystemState:output_type -> proto.Receipt
+	7, // 9: proto.BeaconService.ReportSystemInfo:output_type -> proto.Receipt
+	7, // 10: proto.BeaconService.ReportTask:output_type -> proto.Receipt
+	5, // 11: proto.BeaconService.RequestTask:output_type -> proto.Task
+	8, // 12: proto.BeaconService.IOStream:output_type -> proto.IOStreamData
+	9, // 13: proto.BeaconService.LookupGeoIP:output_type -> proto.GeoIP
+	1, // 14: proto.BeaconService.DiscoverServer:output_type -> proto.DiscoverServerResponse
 	8, // [8:15] is the sub-list for method output_type
 	1, // [1:8] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
@@ -894,26 +894,26 @@ var file_proto_nezha_proto_depIdxs = []int32{
 	0, // [0:1] is the sub-list for field type_name
 }
 
-func init() { file_proto_nezha_proto_init() }
-func file_proto_nezha_proto_init() {
-	if File_proto_nezha_proto != nil {
+func init() { file_proto_beacon_proto_init() }
+func file_proto_beacon_proto_init() {
+	if File_proto_beacon_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_nezha_proto_rawDesc), len(file_proto_nezha_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_beacon_proto_rawDesc), len(file_proto_beacon_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_proto_nezha_proto_goTypes,
-		DependencyIndexes: file_proto_nezha_proto_depIdxs,
-		MessageInfos:      file_proto_nezha_proto_msgTypes,
+		GoTypes:           file_proto_beacon_proto_goTypes,
+		DependencyIndexes: file_proto_beacon_proto_depIdxs,
+		MessageInfos:      file_proto_beacon_proto_msgTypes,
 	}.Build()
-	File_proto_nezha_proto = out.File
-	file_proto_nezha_proto_goTypes = nil
-	file_proto_nezha_proto_depIdxs = nil
+	File_proto_beacon_proto = out.File
+	file_proto_beacon_proto_goTypes = nil
+	file_proto_beacon_proto_depIdxs = nil
 }

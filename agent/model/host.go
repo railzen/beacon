@@ -1,7 +1,7 @@
 package model
 
 import (
-	pb "github.com/railzen/nezha-zero/agent/proto"
+	pb "github.com/railzen/beacon/agent/proto"
 )
 
 type SensorTemperature struct {

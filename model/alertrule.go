@@ -5,7 +5,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/railzen/nezha-zero/pkg/utils"
+	"github.com/railzen/beacon/pkg/utils"
 	"gorm.io/gorm"
 )
 

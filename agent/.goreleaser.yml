@@ -28,6 +28,6 @@ builds:
       - goos: windows
         goarch: arm
     main: ./cmd/agent
-    binary: nezha-agent
+    binary: beacon-agent
 snapshot:
-  version_template: "nezha-agent"
+  version_template: "beacon-agent"

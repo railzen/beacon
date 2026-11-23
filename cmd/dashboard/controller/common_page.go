@@ -15,14 +15,14 @@ import (
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"golang.org/x/sync/singleflight"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/audit"
-	"github.com/railzen/nezha-zero/pkg/mygin"
-	"github.com/railzen/nezha-zero/pkg/utils"
-	"github.com/railzen/nezha-zero/pkg/websocketx"
-	"github.com/railzen/nezha-zero/proto"
-	"github.com/railzen/nezha-zero/service/rpc"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/audit"
+	"github.com/railzen/beacon/pkg/mygin"
+	"github.com/railzen/beacon/pkg/utils"
+	"github.com/railzen/beacon/pkg/websocketx"
+	"github.com/railzen/beacon/proto"
+	"github.com/railzen/beacon/service/rpc"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 type commonPage struct {
@@ -472,7 +472,7 @@ func (cp *commonPage) terminal(c *gin.Context) {
 		return
 	}
 	streamId := c.Param("id")
-	if _, err := rpc.NezhaHandlerSingleton.GetStream(streamId); err != nil {
+	if _, err := rpc.BeaconHandlerSingleton.GetStream(streamId); err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusForbidden,
 			Title: "无权访问",
@@ -484,11 +484,11 @@ func (cp *commonPage) terminal(c *gin.Context) {
 	}
 	release, ok := acquireWebSocketSlot(c, webSocketAdminSlots, "admin websocket")
 	if !ok {
-		rpc.NezhaHandlerSingleton.CloseStream(streamId)
+		rpc.BeaconHandlerSingleton.CloseStream(streamId)
 		return
 	}
 	defer release()
-	defer rpc.NezhaHandlerSingleton.CloseStream(streamId)
+	defer rpc.BeaconHandlerSingleton.CloseStream(streamId)
 
 	wsConn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
@@ -516,11 +516,11 @@ func (cp *commonPage) terminal(c *gin.Context) {
 		}
 	}()
 
-	if err = rpc.NezhaHandlerSingleton.UserConnected(streamId, conn); err != nil {
+	if err = rpc.BeaconHandlerSingleton.UserConnected(streamId, conn); err != nil {
 		return
 	}
 
-	rpc.NezhaHandlerSingleton.StartTerminalStream(streamId, time.Second*10)
+	rpc.BeaconHandlerSingleton.StartTerminalStream(streamId, time.Second*10)
 }
 
 // showTwoFactorGrantPage 页面类敏感操作未授权时渲染验证页，验证通过后以原参数重新提交到 action。
@@ -588,7 +588,7 @@ func (cp *commonPage) createTerminal(c *gin.Context) {
 		return
 	}
 
-	if err := rpc.NezhaHandlerSingleton.CreateStream(streamId); err != nil {
+	if err := rpc.BeaconHandlerSingleton.CreateStream(streamId); err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusServiceUnavailable,
 			Title: "请求失败",
@@ -603,7 +603,7 @@ func (cp *commonPage) createTerminal(c *gin.Context) {
 	server := singleton.ServerList[createTerminalReq.ID]
 	singleton.ServerLock.RUnlock()
 	if server == nil || server.TaskStream == nil {
-		rpc.NezhaHandlerSingleton.CloseStream(streamId)
+		rpc.BeaconHandlerSingleton.CloseStream(streamId)
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusForbidden,
 			Title: "请求失败",
@@ -621,7 +621,7 @@ func (cp *commonPage) createTerminal(c *gin.Context) {
 		Type: model.TaskTypeTerminalGRPC,
 		Data: string(terminalData),
 	}); err != nil {
-		rpc.NezhaHandlerSingleton.CloseStream(streamId)
+		rpc.BeaconHandlerSingleton.CloseStream(streamId)
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusForbidden,
 			Title: "请求失败",
@@ -657,7 +657,7 @@ func (cp *commonPage) fm(c *gin.Context) {
 		return
 	}
 	streamId := c.Param("id")
-	if _, err := rpc.NezhaHandlerSingleton.GetStream(streamId); err != nil {
+	if _, err := rpc.BeaconHandlerSingleton.GetStream(streamId); err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusForbidden,
 			Title: "无权访问",
@@ -669,11 +669,11 @@ func (cp *commonPage) fm(c *gin.Context) {
 	}
 	release, ok := acquireWebSocketSlot(c, webSocketAdminSlots, "admin websocket")
 	if !ok {
-		rpc.NezhaHandlerSingleton.CloseStream(streamId)
+		rpc.BeaconHandlerSingleton.CloseStream(streamId)
 		return
 	}
 	defer release()
-	defer rpc.NezhaHandlerSingleton.CloseStream(streamId)
+	defer rpc.BeaconHandlerSingleton.CloseStream(streamId)
 
 	wsConn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
@@ -701,11 +701,11 @@ func (cp *commonPage) fm(c *gin.Context) {
 		}
 	}()
 
-	if err = rpc.NezhaHandlerSingleton.UserConnected(streamId, conn); err != nil {
+	if err = rpc.BeaconHandlerSingleton.UserConnected(streamId, conn); err != nil {
 		return
 	}
 
-	rpc.NezhaHandlerSingleton.StartStream(streamId, time.Second*10)
+	rpc.BeaconHandlerSingleton.StartStream(streamId, time.Second*10)
 }
 
 func (cp *commonPage) createFM(c *gin.Context) {
@@ -741,7 +741,7 @@ func (cp *commonPage) createFM(c *gin.Context) {
 		return
 	}
 
-	if err := rpc.NezhaHandlerSingleton.CreateStream(streamId); err != nil {
+	if err := rpc.BeaconHandlerSingleton.CreateStream(streamId); err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusServiceUnavailable,
 			Title: "请求失败",
@@ -754,7 +754,7 @@ func (cp *commonPage) createFM(c *gin.Context) {
 
 	serverId, err := strconv.Atoi(IdString)
 	if err != nil {
-		rpc.NezhaHandlerSingleton.CloseStream(streamId)
+		rpc.BeaconHandlerSingleton.CloseStream(streamId)
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusForbidden,
 			Title: "请求失败",
@@ -769,7 +769,7 @@ func (cp *commonPage) createFM(c *gin.Context) {
 	server := singleton.ServerList[uint64(serverId)]
 	singleton.ServerLock.RUnlock()
 	if server == nil || server.TaskStream == nil {
-		rpc.NezhaHandlerSingleton.CloseStream(streamId)
+		rpc.BeaconHandlerSingleton.CloseStream(streamId)
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusForbidden,
 			Title: "请求失败",
@@ -787,7 +787,7 @@ func (cp *commonPage) createFM(c *gin.Context) {
 		Type: model.TaskTypeFM,
 		Data: string(fmData),
 	}); err != nil {
-		rpc.NezhaHandlerSingleton.CloseStream(streamId)
+		rpc.BeaconHandlerSingleton.CloseStream(streamId)
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusForbidden,
 			Title: "请求失败",

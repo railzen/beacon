@@ -54,7 +54,7 @@
                 <label>{{tr "LinuxOneKeyInstall"}}</label>
                 <div class="ui message">
                     {{if .Conf.GRPCHost}}
-                    curl -L https://raw.githubusercontent.com/railzen/nezha-zero/main/script/naza.sh -o naza.sh && chmod +x naza.sh && ./naza.sh install_agent <code class="command">{{.Conf.GRPCHost}}</code> <code
+                    curl -L https://raw.githubusercontent.com/railzen/beacon/main/script/beacon.sh -o beacon.sh && chmod +x beacon.sh && ./beacon.sh install_agent <code class="command">{{.Conf.GRPCHost}}</code> <code
                         class="command">{{if .Conf.ProxyGRPCPort}}{{.Conf.ProxyGRPCPort}}{{else}}{{.Conf.GRPCPort}}{{end}}</code> <code
                         class="command hostSecret"></code>{{if .Conf.TLS}} <code class="command">--tls</code>{{end}}{{if .Conf.DisableCommandExecuteInInstall}} <code class="command">--disable-command-execute</code>{{end}}
                     {{else}}
@@ -66,7 +66,7 @@
     </div>
     <div class="actions">
         <div class="ui negative button">{{tr "Cancel"}}</div>
-        <button class="ui positive nezha-primary-btn right labeled icon button">{{tr "Confirm"}}<i class="checkmark icon"></i>
+        <button class="ui positive beacon-primary-btn right labeled icon button">{{tr "Confirm"}}<i class="checkmark icon"></i>
         </button>
     </div>
 </div>

@@ -10,10 +10,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/railzen/nezha-zero/pkg/ddns"
-	"github.com/railzen/nezha-zero/pkg/geoip"
-	"github.com/railzen/nezha-zero/pkg/grpcx"
-	"github.com/railzen/nezha-zero/pkg/utils"
+	"github.com/railzen/beacon/pkg/ddns"
+	"github.com/railzen/beacon/pkg/geoip"
+	"github.com/railzen/beacon/pkg/grpcx"
+	"github.com/railzen/beacon/pkg/utils"
 	"golang.org/x/time/rate"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -21,13 +21,13 @@ import (
 	"github.com/jinzhu/copier"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/audit"
-	pb "github.com/railzen/nezha-zero/proto"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/audit"
+	pb "github.com/railzen/beacon/proto"
+	"github.com/railzen/beacon/service/singleton"
 )
 
-var NezhaHandlerSingleton *NezhaHandler
+var BeaconHandlerSingleton *BeaconHandler
 
 // 全局内存缓存 device_id -> secret
 var DeviceIDToSecret = make(map[string]string)
@@ -93,16 +93,16 @@ func settleTransferOnRebootLocked(server *model.Server, host *model.Host, create
 
 var discoverCreateLimiter = rate.NewLimiter(rate.Every(discoverCreateInterval), discoverCreateBurst)
 
-type NezhaHandler struct {
-	pb.UnimplementedNezhaServiceServer
+type BeaconHandler struct {
+	pb.UnimplementedBeaconServiceServer
 	Auth          *authHandler
 	ioStreams     map[string]*ioStreamContext
 	ioStreamMutex *sync.RWMutex
 	ioStreamSlots chan struct{}
 }
 
-func NewNezhaHandler() *NezhaHandler {
-	h := &NezhaHandler{
+func NewBeaconHandler() *BeaconHandler {
+	h := &BeaconHandler{
 		Auth:          &authHandler{},
 		ioStreamMutex: new(sync.RWMutex),
 		ioStreams:     make(map[string]*ioStreamContext),
@@ -155,7 +155,7 @@ func evictOldestDiscoverDeviceSecretLocked() {
 	delete(DeviceIDLastSeen, oldestDeviceID)
 }
 
-func (s *NezhaHandler) ReportTask(c context.Context, r *pb.TaskResult) (*pb.Receipt, error) {
+func (s *BeaconHandler) ReportTask(c context.Context, r *pb.TaskResult) (*pb.Receipt, error) {
 	var err error
 	var clientID uint64
 	if clientID, err = s.Auth.Check(c); err != nil {
@@ -284,7 +284,7 @@ func addDiscoverServer() (string, error) {
 	return s.Secret, nil
 }
 
-func (s *NezhaHandler) DiscoverServer(ctx context.Context, req *pb.DiscoverServerRequest,
+func (s *BeaconHandler) DiscoverServer(ctx context.Context, req *pb.DiscoverServerRequest,
 ) (*pb.DiscoverServerResponse, error) {
 	if req == nil {
 		return nil, status.Error(codes.InvalidArgument, "Discover request required")
@@ -336,7 +336,7 @@ func (s *NezhaHandler) DiscoverServer(ctx context.Context, req *pb.DiscoverServe
 	}, nil
 }
 
-func (s *NezhaHandler) RequestTask(h *pb.Host, stream pb.NezhaService_RequestTaskServer) error {
+func (s *BeaconHandler) RequestTask(h *pb.Host, stream pb.BeaconService_RequestTaskServer) error {
 	var clientID uint64
 	var err error
 	if clientID, err = s.Auth.Check(stream.Context()); err != nil {
@@ -380,7 +380,7 @@ func (s *NezhaHandler) RequestTask(h *pb.Host, stream pb.NezhaService_RequestTas
 	}
 }
 
-func (s *NezhaHandler) ReportSystemState(c context.Context, r *pb.State) (*pb.Receipt, error) {
+func (s *BeaconHandler) ReportSystemState(c context.Context, r *pb.State) (*pb.Receipt, error) {
 	var clientID uint64
 	var err error
 	if clientID, err = s.Auth.Check(c); err != nil {
@@ -408,7 +408,7 @@ func (s *NezhaHandler) ReportSystemState(c context.Context, r *pb.State) (*pb.Re
 	return &pb.Receipt{Proced: true}, nil
 }
 
-func (s *NezhaHandler) ReportSystemInfo(c context.Context, r *pb.Host) (*pb.Receipt, error) {
+func (s *BeaconHandler) ReportSystemInfo(c context.Context, r *pb.Host) (*pb.Receipt, error) {
 	var clientID uint64
 	var err error
 	if clientID, err = s.Auth.Check(c); err != nil {
@@ -432,11 +432,11 @@ func (s *NezhaHandler) ReportSystemInfo(c context.Context, r *pb.Host) (*pb.Rece
 		ipv4, ipv6, _ := utils.SplitIPAddr(host.IP)
 		// IP 会被代入 DDNS webhook 模板，非法值直接放弃本次更新，防止注入请求体/请求头
 		if !isValidDDNSIP(ipv4, false) || !isValidDDNSIP(ipv6, true) {
-			log.Printf("NEZHA>> 服务器 %d 上报的 IP 格式非法，跳过 DDNS 更新", clientID)
+			log.Printf("BEACON>> 服务器 %d 上报的 IP 格式非法，跳过 DDNS 更新", clientID)
 		} else if providers, err := singleton.GetDDNSProvidersFromProfiles(server.DDNSProfiles, &ddns.IP{Ipv4Addr: ipv4, Ipv6Addr: ipv6}); err == nil {
 			ddnsProviders = providers
 		} else {
-			log.Printf("NEZHA>> 获取DDNS配置时发生错误: %v", err)
+			log.Printf("BEACON>> 获取DDNS配置时发生错误: %v", err)
 		}
 	}
 
@@ -501,7 +501,7 @@ func (s *NezhaHandler) ReportSystemInfo(c context.Context, r *pb.Host) (*pb.Rece
 	return &pb.Receipt{Proced: true}, nil
 }
 
-func (s *NezhaHandler) IOStream(stream pb.NezhaService_IOStreamServer) error {
+func (s *BeaconHandler) IOStream(stream pb.BeaconService_IOStreamServer) error {
 	if _, err := s.Auth.Check(stream.Context()); err != nil {
 		return err
 	}
@@ -552,7 +552,7 @@ func (s *NezhaHandler) IOStream(stream pb.NezhaService_IOStreamServer) error {
 	return nil
 }
 
-func (s *NezhaHandler) LookupGeoIP(c context.Context, r *pb.GeoIP) (*pb.GeoIP, error) {
+func (s *BeaconHandler) LookupGeoIP(c context.Context, r *pb.GeoIP) (*pb.GeoIP, error) {
 	var clientID uint64
 	var err error
 	if clientID, err = s.Auth.Check(c); err != nil {

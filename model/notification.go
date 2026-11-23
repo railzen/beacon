@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/railzen/nezha-zero/pkg/utils"
+	"github.com/railzen/beacon/pkg/utils"
 )
 
 const (
@@ -201,7 +201,7 @@ func (ns *NotificationServerBundle) replaceParamsInString(str string, message st
 		}
 	}
 
-	str = strings.ReplaceAll(str, "#NEZHA#", mod(message))
+	str = strings.ReplaceAll(str, "#BEACON#", mod(message))
 	str = strings.ReplaceAll(str, "#DATETIME#", mod(time.Now().In(ns.Loc).String()))
 
 	if ns.Server != nil {
@@ -344,7 +344,7 @@ func (ns *NotificationServerBundle) sendEmail(message string) error {
 	if err != nil {
 		return err
 	}
-	subject := "Nezha Notification"
+	subject := "beacon notification"
 	if firstLine := strings.TrimSpace(strings.SplitN(message, "\n", 2)[0]); firstLine != "" {
 		subject = firstLine
 	}

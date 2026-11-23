@@ -1,4 +1,4 @@
-module github.com/railzen/nezha-zero/agent/pkg/xsyslog
+module github.com/railzen/beacon/agent/pkg/xsyslog
 
 go 1.26.0
 

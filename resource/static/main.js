@@ -16,7 +16,7 @@ function setFormSelectValue(select, value) {
 
 // CSRF 保护：从 Cookie 读取 CSRF token
 function getCSRFToken() {
-  var match = document.cookie.match(new RegExp('(^| )nz-csrf=([^;]+)'));
+  var match = document.cookie.match(new RegExp('(^| )beacon-csrf=([^;]+)'));
   return match ? decodeURIComponent(match[2]) : '';
 }
 
@@ -57,7 +57,7 @@ function readableBytes(bytes) {
   return parseFloat((bytes / Math.pow(1024, i)).toFixed(2)) + sizes[i];
 }
 
-const confirmBtn = $(".mini.confirm.modal .nezha-primary-btn.button");
+const confirmBtn = $(".mini.confirm.modal .beacon-primary-btn.button");
 
 function showConfirm(title, content, callFn, extData) {
   const modal = $(".mini.confirm.modal");
@@ -169,7 +169,7 @@ function showFormModal(modelSelector, formID, URL, getData, onSuccess, onVisible
 
       onApprove: function () {
         let success = false;
-        const btn = $(modelSelector + " .nezha-primary-btn.button");
+        const btn = $(modelSelector + " .beacon-primary-btn.button");
         const form = $(modelSelector + " form");
         if (btn.hasClass("loading")) {
           return success;
@@ -347,7 +347,7 @@ function addOrEditAlertRule(rule, alertType) {
   const form = $("#ruleForm");
   const type = alertType || 0;
   modal.children(".header").text((rule ? LANG.Edit : LANG.Add) + ' ' + LANG.AlarmRule);
-  modal.find(".nezha-primary-btn.button").html(
+  modal.find(".beacon-primary-btn.button").html(
     rule ? LANG.Edit + '<i class="edit icon"></i>' : LANG.Add + '<i class="add icon"></i>'
   );
   const alertTypeSelect = form.find("select[name=AlertType]");
@@ -435,7 +435,7 @@ function addOrEditNotification(notification) {
   const current = notification || {};
   modal.children(".header").text((notification ? LANG.Edit : LANG.Add) + ' ' + LANG.Notification);
   modal
-    .find(".nezha-primary-btn.button")
+    .find(".beacon-primary-btn.button")
     .html(
       notification
         ? LANG.Edit + '<i class="edit icon"></i>'
@@ -534,7 +534,7 @@ function addOrEditDDNS(ddns) {
   const modal = $(".ddns.modal");
   modal.children(".header").text((ddns ? LANG.Edit : LANG.Add));
   modal
-    .find(".nezha-primary-btn.button")
+    .find(".beacon-primary-btn.button")
     .html(
       ddns
         ? LANG.Edit + '<i class="edit icon"></i>'
@@ -589,7 +589,7 @@ function showNATModal(nat) {
   const modal = $(".nat.modal");
   modal.children(".header").text((nat ? LANG.Edit : LANG.Add));
   modal
-    .find(".nezha-primary-btn.button")
+    .find(".beacon-primary-btn.button")
     .html(
       nat
         ? LANG.Edit + '<i class="edit icon"></i>'
@@ -807,7 +807,7 @@ function verifyTwoFactorGrantWithPasskey() {
 function showTwoFactorGrantModal(callback, openWindow) {
   const modal = $(".two-factor-grant.modal");
   const form = modal.find("form");
-  const btn = modal.find(".nezha-primary-btn.button");
+  const btn = modal.find(".beacon-primary-btn.button");
   const input = form.find("input[name=TwoFactorCode]");
   let verified = false;
   let pendingOpen = false;
@@ -881,7 +881,7 @@ function showTwoFactorGrantModal(callback, openWindow) {
         }
         form.children(".message").remove();
         btn.addClass("loading");
-        const targetName = "nezha-grant-" + Date.now();
+        const targetName = "beacon-grant-" + Date.now();
         // 触屏浏览器在异步回调里打开新窗口会被拦截，点击确认时先同步打开空白窗口；
         // 桌面浏览器点击后数秒内仍允许打开，验证通过后再开，避免先跳到空白页
         let target = openWindow && window.matchMedia("(pointer: coarse)").matches ? window.open("", targetName) : null;
@@ -982,7 +982,7 @@ function issueNewApiToken(apiToken) {
   const modal = $(".api.modal");
   modal.children(".header").text((apiToken ? LANG.Edit : LANG.Add) + ' ' + "API Token");
   modal
-    .find(".nezha-primary-btn.button")
+    .find(".beacon-primary-btn.button")
     .html(
       apiToken ? LANG.Edit + '<i class="edit icon"></i>' : LANG.Add + '<i class="add icon"></i>'
     );
@@ -1003,7 +1003,7 @@ function issueNewApiTokenWithPasskey(button) {
   nzPasskey.verify()
     .then(function (assertion) {
       field.val(assertion);
-      modal.find(".nezha-primary-btn.button").trigger("click");
+      modal.find(".beacon-primary-btn.button").trigger("click");
     })
     .catch(function (err) {
       modal.find("form").append(
@@ -1052,7 +1052,7 @@ function addOrEditServer(server, conf) {
   const modal = $(".server.modal");
   modal.children(".header").text((server ? LANG.Edit : LANG.Add) + ' ' + LANG.Server);
   modal
-    .find(".nezha-primary-btn.button")
+    .find(".beacon-primary-btn.button")
     .html(
       server ? LANG.Edit + '<i class="edit icon"></i>' : LANG.Add + '<i class="add icon"></i>'
     );
@@ -1094,7 +1094,7 @@ function addOrEditMonitor(monitor) {
   const modal = $(".monitor.modal");
   modal.children(".header").text((monitor ? LANG.Edit : LANG.Add) + ' ' + LANG.Monitor);
   modal
-    .find(".nezha-primary-btn.button")
+    .find(".beacon-primary-btn.button")
     .html(
       monitor ? LANG.Edit + '<i class="edit icon"></i>' : LANG.Add + '<i class="add icon"></i>'
     );
@@ -1143,7 +1143,7 @@ function showCronModal(cron) {
   const modal = $(".cron.modal");
   modal.children(".header").text((cron ? LANG.Edit : LANG.Add) + ' ' + LANG.Cron);
   modal
-    .find(".nezha-primary-btn.button")
+    .find(".beacon-primary-btn.button")
     .html(
       cron ? LANG.Edit + '<i class="edit icon"></i>' : LANG.Add + '<i class="add icon"></i>'
     );
@@ -1393,7 +1393,7 @@ const searchPicker = (function () {
         $('<div class="item"></div>')
           .attr("data-value", item.id)
           .toggleClass("selected", i === highlight)
-          .append($('<i class="icon"></i>').addClass(checked ? "nezha-primary-font check square" : "square outline"))
+          .append($('<i class="icon"></i>').addClass(checked ? "beacon-primary-font check square" : "square outline"))
           .append($('<span class="description"></span>').css({ color: "inherit", opacity: .6 }).text("ID:" + item.id))
           .append(document.createTextNode(item.name))
           .appendTo($menu);

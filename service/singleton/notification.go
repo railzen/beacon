@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/audit"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/audit"
 )
 
 const firstNotificationDelay = time.Minute * 15
@@ -48,7 +48,7 @@ func loadNotifications() {
 func SetDefaultNotificationTagInDB(n *model.Notification) {
 	n.Tag = "default"
 	if err := DB.Save(n).Error; err != nil {
-		log.Println("NEZHA>> SetDefaultNotificationTagInDB 错误: ", err)
+		log.Println("BEACON>> SetDefaultNotificationTagInDB 错误: ", err)
 	}
 }
 
@@ -137,7 +137,7 @@ func SendNotification(notificationTag string, desc string, muteLabel *string, ex
 
 		if !flag {
 			if Conf.Debug {
-				log.Println("NEZHA>> 静音的重复通知：", desc, muteLabel)
+				log.Println("BEACON>> 静音的重复通知：", desc, muteLabel)
 			}
 			return
 		}
@@ -151,7 +151,7 @@ func SendNotification(notificationTag string, desc string, muteLabel *string, ex
 	NotificationsLock.RUnlock()
 
 	for _, n := range nsList {
-		log.Println("NEZHA>> 尝试通知", n.Name)
+		log.Println("BEACON>> 尝试通知", n.Name)
 	}
 	for _, n := range nsList {
 		ns := model.NotificationServerBundle{
@@ -163,10 +163,10 @@ func SendNotification(notificationTag string, desc string, muteLabel *string, ex
 			ns.Server = ext[0]
 		}
 		if err := ns.Send(desc); err != nil {
-			log.Println("NEZHA>> 向 ", n.Name, " 发送通知失败：", err)
+			log.Println("BEACON>> 向 ", n.Name, " 发送通知失败：", err)
 			recordNotificationFailureAudit(n, err)
 		} else {
-			log.Println("NEZHA>> 向 ", n.Name, " 发送通知成功：")
+			log.Println("BEACON>> 向 ", n.Name, " 发送通知成功：")
 		}
 	}
 }

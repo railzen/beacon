@@ -10,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
-	"github.com/railzen/nezha-zero/model"
+	"github.com/railzen/beacon/model"
 )
 
 const (

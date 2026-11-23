@@ -8,11 +8,11 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/audit"
-	"github.com/railzen/nezha-zero/pkg/mygin"
-	"github.com/railzen/nezha-zero/pkg/utils"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/audit"
+	"github.com/railzen/beacon/pkg/mygin"
+	"github.com/railzen/beacon/pkg/utils"
+	"github.com/railzen/beacon/service/singleton"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -129,7 +129,7 @@ func (cv *compatV1) login(c *gin.Context) {
 	}
 
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie("nz-jwt", sessionToken.Plain, 60*60*24*3, "/", "", mygin.CookieSecure(c), true)
+	c.SetCookie("beacon-jwt", sessionToken.Plain, 60*60*24*3, "/", "", mygin.CookieSecure(c), true)
 	mygin.SetCSRFCookie(c)
 
 	c.Set(model.CtxKeyAuthorizedUser, &u)
@@ -175,7 +175,7 @@ func (cv *compatV1) refreshToken(c *gin.Context) {
 		singleton.DB.Save(&user)
 
 		c.SetSameSite(http.SameSiteLaxMode)
-		c.SetCookie("nz-jwt", sessionToken.Plain, 60*60*24*14, "/", "", mygin.CookieSecure(c), true)
+		c.SetCookie("beacon-jwt", sessionToken.Plain, 60*60*24*14, "/", "", mygin.CookieSecure(c), true)
 		mygin.SetCSRFCookie(c)
 		c.JSON(200, V1Response[model.V1LoginResponse]{
 			Success: true,

@@ -78,14 +78,14 @@ jobs:
           args: build --single-target --clean
 
       - name: Archive
-        run: zip -jr dist/nezha-agent_${GOOS}_${GOARCH}.zip dist/*/*
+        run: zip -jr dist/beacon-agent_${GOOS}_${GOARCH}.zip dist/*/*
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: nezha-agent_${{ env.GOOS }}_${{ env.GOARCH }}
+          name: beacon-agent_${{ env.GOOS }}_${{ env.GOARCH }}
           path: |
-            ./dist/nezha-agent_${{ env.GOOS }}_${{ env.GOARCH }}.zip
+            ./dist/beacon-agent_${{ env.GOOS }}_${{ env.GOARCH }}.zip
 
   release:
     runs-on: ubuntu-latest

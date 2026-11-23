@@ -1,5 +1,5 @@
 .DS_Store
-nezha-agent
+beacon-agent
 /agent
 /cmd/agent/agent
 *.pprof

@@ -170,7 +170,7 @@
     display: none !important;
   }
 
-  .ui.table.dashboard-mobile-table > tbody > tr.subscription-row:not(:has(input.nezha-subscriptions)) > td:nth-child(3) {
+  .ui.table.dashboard-mobile-table > tbody > tr.subscription-row:not(:has(input.beacon-subscriptions)) > td:nth-child(3) {
     padding-left: 0 !important;
   }
 

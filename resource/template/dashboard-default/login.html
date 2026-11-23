@@ -4,7 +4,7 @@
   <div class="ui center aligned grid">
     <div class="column">
       <h2 class="ui image header">
-        <a href="/" class="image"><img src="/static/logo.svg?v20210804" alt=""></a>
+        <a href="/" class="image"><img src="/static/logo.svg?v20210804" alt="BEACON"></a>
         <div class="content">
           {{if .SecondFactorMode}}
             {{tr "TwoFactorLoginTitle"}}
@@ -46,10 +46,10 @@
             >
           </div>
         </div>
-        <button type="submit" class="ui fluid large nezha-primary-btn button">{{tr "Login"}}</button>
+        <button type="submit" class="ui fluid large beacon-primary-btn button">{{tr "Login"}}</button>
       </form>
       {{if .PasskeyEnabled}}
-      <button type="button" id="passkeyLoginBtn" class="ui fluid large button nezha-passkey-btn passkey-login-btn"><i class="key icon"></i>{{tr "PasskeyLogin"}}</button>
+      <button type="button" id="passkeyLoginBtn" class="ui fluid large button beacon-passkey-btn passkey-login-btn"><i class="key icon"></i>{{tr "PasskeyLogin"}}</button>
       {{end}}
 
 
@@ -61,7 +61,7 @@
       {{end}}
 
       {{if .OauthEnabled}}
-      <a href="/oauth2/login" class="ui fluid large nezha-primary-btn submit button">
+      <a href="/oauth2/login" class="ui fluid large beacon-primary-btn submit button">
           {{if .PasswordEnabled}}
             {{tr "Use"}} {{.LoginType}} {{tr "Login"}}
           {{else}}
@@ -111,7 +111,7 @@
       </div>
       {{if .PasskeyEnabled}}
       <div class="ui horizontal divider">{{tr "PasskeyOr"}}</div>
-      <button type="button" id="twoFactorPasskeyBtn" class="ui fluid button nezha-passkey-btn"><i class="key icon"></i>{{tr "PasskeyVerify"}}</button>
+      <button type="button" id="twoFactorPasskeyBtn" class="ui fluid button beacon-passkey-btn"><i class="key icon"></i>{{tr "PasskeyVerify"}}</button>
       {{end}}
     </form>
     {{end}}
@@ -122,7 +122,7 @@
   <div class="actions">
     <a href="/login" class="ui cancel button">{{tr "TwoFactorLoginRestart"}}</a>
     {{if .Ticket}}
-    <button type="submit" form="twoFactorForm" class="ui nezha-primary-btn button">{{tr "Login"}}</button>
+    <button type="submit" form="twoFactorForm" class="ui beacon-primary-btn button">{{tr "Login"}}</button>
     {{end}}
   </div>
 </div>
@@ -160,7 +160,7 @@
     if (form) {
       form.addEventListener('submit', function() {
         const csrfInput = document.getElementById('twoFactorCSRF');
-        const csrfMatch = document.cookie.match(/(^| )nz-csrf=([^;]+)/);
+        const csrfMatch = document.cookie.match(/(^| )beacon-csrf=([^;]+)/);
         if (csrfInput && csrfMatch) {
           csrfInput.value = decodeURIComponent(csrfMatch[2]);
         }
@@ -181,7 +181,7 @@
           passkeyForm.method = 'post';
           passkeyForm.action = '/auth/passkey';
           passkeyForm.hidden = true;
-          const csrfMatch = document.cookie.match(/(^| )nz-csrf=([^;]+)/);
+          const csrfMatch = document.cookie.match(/(^| )beacon-csrf=([^;]+)/);
           [['ticket', ticket], ['passkey', assertion], ['_csrf', csrfMatch ? decodeURIComponent(csrfMatch[2]) : '']].forEach(function(pair) {
             const input = document.createElement('input');
             input.type = 'hidden';
@@ -294,8 +294,8 @@
     try {
       const formData = new FormData(this);
 
-      // /authinfo（GET）已自愈下发 nz-csrf，此处随登录请求回传以通过 CSRF 校验
-      const csrfToken = (document.cookie.match(/(^| )nz-csrf=([^;]+)/) || [])[2] || '';
+      // /authinfo（GET）已自愈下发 beacon-csrf，此处随登录请求回传以通过 CSRF 校验
+      const csrfToken = (document.cookie.match(/(^| )beacon-csrf=([^;]+)/) || [])[2] || '';
 
       const response = await fetch('/auth', {
         method: 'POST',

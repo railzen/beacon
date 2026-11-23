@@ -28,7 +28,7 @@ import (
 	"github.com/ebi-yade/altsvc-go"
 	ping "github.com/prometheus-community/pro-bing"
 	"github.com/quic-go/quic-go/http3"
-	"github.com/railzen/nezha-zero/agent/pkg/service"
+	"github.com/railzen/beacon/agent/pkg/service"
 	utls "github.com/refraction-networking/utls"
 	"github.com/shirou/gopsutil/v4/host"
 	"github.com/spf13/cobra"
@@ -38,14 +38,14 @@ import (
 	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/resolver"
 
-	"github.com/railzen/nezha-zero/agent/model"
-	fm "github.com/railzen/nezha-zero/agent/pkg/fm"
-	"github.com/railzen/nezha-zero/agent/pkg/monitor"
-	"github.com/railzen/nezha-zero/agent/pkg/processgroup"
-	"github.com/railzen/nezha-zero/agent/pkg/pty"
-	"github.com/railzen/nezha-zero/agent/pkg/util"
-	utlsx "github.com/railzen/nezha-zero/agent/pkg/utls"
-	pb "github.com/railzen/nezha-zero/agent/proto"
+	"github.com/railzen/beacon/agent/model"
+	fm "github.com/railzen/beacon/agent/pkg/fm"
+	"github.com/railzen/beacon/agent/pkg/monitor"
+	"github.com/railzen/beacon/agent/pkg/processgroup"
+	"github.com/railzen/beacon/agent/pkg/pty"
+	"github.com/railzen/beacon/agent/pkg/util"
+	utlsx "github.com/railzen/beacon/agent/pkg/utls"
+	pb "github.com/railzen/beacon/agent/proto"
 )
 
 // Agent 运行时参数。如需添加新参数，记得同时在 service.go 中添加
@@ -84,7 +84,7 @@ type GitHubRelease struct {
 var (
 	version     string
 	arch        string
-	client      pb.NezhaServiceClient
+	client      pb.BeaconServiceClient
 	initialized bool
 	dnsResolver = &net.Resolver{PreferGo: true}
 )
@@ -314,7 +314,7 @@ func CallDiscoverServer(grpcAddr, discoverKey string) (string, error) {
 	}
 	defer conn.Close()
 
-	client := pb.NewNezhaServiceClient(conn)
+	client := pb.NewBeaconServiceClient(conn)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -509,7 +509,7 @@ func run() {
 			retry()
 			continue
 		}
-		client = pb.NewNezhaServiceClient(conn)
+		client = pb.NewBeaconServiceClient(conn)
 		// 第一步注册
 		timeOutCtx, cancel := context.WithTimeout(context.Background(), networkTimeOut)
 		_, err = client.ReportSystemInfo(timeOutCtx, monitor.GetHost().PB())
@@ -546,9 +546,9 @@ func runService(action string, flags []string) {
 	}
 
 	svcConfig := &service.Config{
-		Name:             "nezha-agent",
-		DisplayName:      "Nezha Agent",
-		Description:      "哪吒探针监控端",
+		Name:             "beacon-agent",
+		DisplayName:      "beacon agent",
+		Description:      "beacon 探针",
 		Arguments:        flags,
 		WorkingDirectory: dir,
 		Option:           winConfig,
@@ -593,7 +593,7 @@ func runService(action string, flags []string) {
 	}
 }
 
-func receiveTasks(tasks pb.NezhaService_RequestTaskClient) error {
+func receiveTasks(tasks pb.BeaconService_RequestTaskClient) error {
 	var err error
 	defer printf("receiveTasks exit %v => %v", time.Now(), err)
 	for {
@@ -721,7 +721,7 @@ func doSelfUpdate(useLocalVersion bool) {
 	}
 
 	// 1. 获取最新 release 信息
-	release, err := getLatestRelease("railzen", "nezha-zero")
+	release, err := getLatestRelease("railzen", "beacon")
 	if err != nil {
 		fmt.Fprintf(os.Stdout, "Get version failed: %v\n", err)
 		return
@@ -741,7 +741,7 @@ func doSelfUpdate(useLocalVersion bool) {
 	}
 
 	// 4. 查找正确的文件
-	expectedName := fmt.Sprintf("nezha-agent_%s_%s.zip", runtime.GOOS, runtime.GOARCH)
+	expectedName := fmt.Sprintf("beacon-agent_%s_%s.zip", runtime.GOOS, runtime.GOARCH)
 	var assetURL, assetName, assetDigest string
 	for _, asset := range release.Assets {
 		if asset.Name == expectedName {
@@ -767,7 +767,7 @@ func doSelfUpdate(useLocalVersion bool) {
 	}
 
 	// 6. 创建临时目录
-	tmpDir, err := os.MkdirTemp("", "nezha-update-*")
+	tmpDir, err := os.MkdirTemp("", "beacon-update-*")
 	if err != nil {
 		fmt.Fprintf(os.Stdout, "Make temp dir failed: %v\n", err)
 		return
@@ -803,8 +803,8 @@ func doSelfUpdate(useLocalVersion bool) {
 
 	for _, file := range files {
 		if !file.IsDir() {
-			// 查找 nezha-agent 相关的可执行文件
-			if strings.Contains(file.Name(), "nezha-agent") &&
+			// 查找 beacon-agent 相关的可执行文件
+			if strings.Contains(file.Name(), "beacon-agent") &&
 				!strings.HasSuffix(file.Name(), ".zip") {
 				binaryPath = filepath.Join(tmpDir, file.Name())
 			}
@@ -812,10 +812,10 @@ func doSelfUpdate(useLocalVersion bool) {
 	}
 
 	if binaryPath == "" {
-		// 尝试查找任何名为 nezha-agent 的文件
+		// 尝试查找任何名为 beacon-agent 的文件
 		for _, file := range files {
-			if !file.IsDir() && (file.Name() == "nezha-agent" ||
-				strings.HasPrefix(file.Name(), "nezha-agent")) {
+			if !file.IsDir() && (file.Name() == "beacon-agent" ||
+				strings.HasPrefix(file.Name(), "beacon-agent")) {
 				binaryPath = filepath.Join(tmpDir, file.Name())
 				break
 			}
@@ -865,7 +865,7 @@ func getLatestRelease(owner, repo string) (*GitHubRelease, error) {
 	}
 
 	// 添加 User-Agent 头（GitHub API 要求）
-	req.Header.Set("User-Agent", "Nezha-Agent-Updater")
+	req.Header.Set("User-Agent", "beacon-agent-updater")
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -892,7 +892,7 @@ func downloadFile(url, filepath string) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "Nezha-Agent-Updater")
+	req.Header.Set("User-Agent", "beacon-agent-updater")
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -1023,7 +1023,7 @@ func copyFile(src, dst string) error {
 	return err
 }
 
-// restartService 重启 nezha-agent 服务，跨平台支持
+// restartService 重启 beacon-agent 服务，跨平台支持
 func restartService() {
 	switch runtime.GOOS {
 	case "linux", "freebsd", "netbsd", "openbsd", "dragonfly", "solaris":
@@ -1038,11 +1038,11 @@ func restartService() {
 
 func restartUnixService() bool {
 	cmds := [][]string{
-		{"systemctl", "restart", "nezha-agent.service"},
-		{"systemctl", "restart", "nezha-agent"},
-		{"service", "nezha-agent", "restart"},
-		{"rc-service", "nezha-agent", "restart"},
-		{"initctl", "restart", "nezha-agent"},
+		{"systemctl", "restart", "beacon-agent.service"},
+		{"systemctl", "restart", "beacon-agent"},
+		{"service", "beacon-agent", "restart"},
+		{"rc-service", "beacon-agent", "restart"},
+		{"initctl", "restart", "beacon-agent"},
 	}
 	for _, args := range cmds {
 		cmd := exec.Command(args[0], args[1:]...)

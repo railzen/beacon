@@ -1,10 +1,10 @@
 #!/bin/sh
 
-NZ_BASE_PATH="/opt/nezha"
-NZ_DASHBOARD_PATH="${NZ_BASE_PATH}/dashboard"
-NZ_AGENT_PATH="${NZ_BASE_PATH}/agent"
-NZ_DASHBOARD_SERVICE="/etc/systemd/system/nezha-dashboard.service"
-NZ_DASHBOARD_SERVICERC="/etc/init.d/nezha-dashboard"
+BEACON_BASE_PATH="/opt/beacon"
+BEACON_DASHBOARD_PATH="${BEACON_BASE_PATH}/dashboard"
+BEACON_AGENT_PATH="${BEACON_BASE_PATH}/agent"
+BEACON_DASHBOARD_SERVICE="/etc/systemd/system/beacon-dashboard.service"
+BEACON_DASHBOARD_SERVICERC="/etc/init.d/beacon-dashboard"
 
 red='\033[0;31m'
 green='\033[0;32m'
@@ -12,8 +12,8 @@ yellow='\033[0;33m'
 plain='\033[0m'
 export PATH="$PATH:/usr/local/bin"
 
-NZ_MAIN_DEFAULT_VERSION="v0.20.27"
-NZ_AGENT_DEFAULT_VERSION="v0.20.27"
+BEACON_MAIN_DEFAULT_VERSION="v0.20.27"
+BEACON_AGENT_DEFAULT_VERSION="v0.20.27"
 
 os_arch=""
 [ -e /etc/os-release ] && grep -i "PRETTY_NAME" /etc/os-release | grep -qi "alpine" && os_alpine='1'
@@ -122,42 +122,42 @@ pre_check() {
         fi
     fi
 
-    NZ_MAIN_VERSION=$(curl -m 10 -sL "https://api.github.com/repos/railzen/nezha-zero/releases/latest" | grep "tag_name" | head -n 1 | awk -F ":" '{print $2}' | sed 's/\"//g;s/,//g;s/ //g')
-    if [ -z "$NZ_MAIN_VERSION" ]; then
-        NZ_MAIN_VERSION=$NZ_MAIN_DEFAULT_VERSION
-        err "获取 Agent 版本号失败，使用默认版本号${NZ_MAIN_VERSION}"
+    BEACON_MAIN_VERSION=$(curl -m 10 -sL "https://api.github.com/repos/railzen/beacon/releases/latest" | grep "tag_name" | head -n 1 | awk -F ":" '{print $2}' | sed 's/\"//g;s/,//g;s/ //g')
+    if [ -z "$BEACON_MAIN_VERSION" ]; then
+        BEACON_MAIN_VERSION=$BEACON_MAIN_DEFAULT_VERSION
+        err "获取 Agent 版本号失败，使用默认版本号${BEACON_MAIN_VERSION}"
         sleep 1
 
     fi
 
-    local _version=${NZ_MAIN_VERSION}
-    NZ_AGENT_DEFAULT_VERSION=${NZ_MAIN_VERSION}
-    
-    GITHUB_RAW_URL="raw.githubusercontent.com/railzen/nezha-zero/main/script"
+    local _version=${BEACON_MAIN_VERSION}
+    BEACON_AGENT_DEFAULT_VERSION=${BEACON_MAIN_VERSION}
+
+    GITHUB_RAW_URL="raw.githubusercontent.com/railzen/beacon/main/script"
     GITHUB_URL="github.com"
     Get_Docker_URL="get.docker.com"
     Get_Docker_Argu=" "
-    Docker_IMG="railzen/nezha-zero-dashboard:${_version}"
+    Docker_IMG="railzen/beacon-dashboard:${_version}"
 
     if [ -n "$CUSTOM_MIRROR" ]; then
-        GITHUB_RAW_URL="raw.githubusercontent.com/railzen/nezha-zero/main/script"
+        GITHUB_RAW_URL="raw.githubusercontent.com/railzen/beacon/main/script"
         GITHUB_URL=$CUSTOM_MIRROR
         Get_Docker_URL="get.docker.com"
         Get_Docker_Argu=" "
-        Docker_IMG="railzen\/nezha-zero-dashboard:${_version}"
+        Docker_IMG="railzen\/beacon-dashboard:${_version}"
     else
         if [ -z "$CN" ]; then
-            GITHUB_RAW_URL="raw.githubusercontent.com/railzen/nezha-zero/main/script"
+            GITHUB_RAW_URL="raw.githubusercontent.com/railzen/beacon/main/script"
             GITHUB_URL="github.com"
             Get_Docker_URL="get.docker.com"
             Get_Docker_Argu=" "
-            Docker_IMG="railzen\/nezha-zero-dashboard:${_version}"
+            Docker_IMG="railzen\/beacon-dashboard:${_version}"
         else
-            GITHUB_RAW_URL="git-api.oauz.com/https://raw.githubusercontent.com/railzen/nezha-zero/main/script"
+            GITHUB_RAW_URL="git-api.oauz.com/https://raw.githubusercontent.com/railzen/beacon/main/script"
             GITHUB_URL="git-api.oauz.com/https://github.com"
             Get_Docker_URL="git-api.oauz.com"
             Get_Docker_Argu=" "
-            Docker_IMG="git-api.oauz.com\/railzen\/nezha-zero-dashboard:${_version}"
+            Docker_IMG="git-api.oauz.com\/railzen\/beacon-dashboard:${_version}"
         fi
     fi
 }
@@ -165,47 +165,47 @@ pre_check() {
 installation_check() {
     if docker compose version >/dev/null 2>&1; then
         DOCKER_COMPOSE_COMMAND="docker compose"
-        if sudo test -f "$NZ_DASHBOARD_PATH/docker-compose.yaml" && [ -n "$(sudo $DOCKER_COMPOSE_COMMAND -f "$NZ_DASHBOARD_PATH/docker-compose.yaml" ps -aq 2>/dev/null)" ]; then
-            NEZHA_IMAGES=$(sudo docker images --format "{{.Repository}}:{{.Tag}}" | grep -w "nezha-zero-dashboard")
-            if [ -n "$NEZHA_IMAGES" ]; then
-                echo "存在带有 nezha-zero-dashboard 仓库的 Docker 镜像："
-                echo "$NEZHA_IMAGES"
-                IS_DOCKER_NEZHA=1
+        if sudo test -f "$BEACON_DASHBOARD_PATH/docker-compose.yaml" && [ -n "$(sudo $DOCKER_COMPOSE_COMMAND -f "$BEACON_DASHBOARD_PATH/docker-compose.yaml" ps -aq 2>/dev/null)" ]; then
+            BEACON_IMAGES=$(sudo docker images --format "{{.Repository}}:{{.Tag}}" | grep -w "beacon-dashboard")
+            if [ -n "$BEACON_IMAGES" ]; then
+                echo "存在带有 beacon-dashboard 仓库的 Docker 镜像："
+                echo "$BEACON_IMAGES"
+                IS_DOCKER_BEACON=1
                 FRESH_INSTALL=0
                 return
             else
-                echo "未找到带有 nezha-zero-dashboard 仓库的 Docker 镜像。"
+                echo "未找到带有 beacon-dashboard 仓库的 Docker 镜像。"
             fi
         fi
     elif command -v docker-compose >/dev/null 2>&1; then
         DOCKER_COMPOSE_COMMAND="docker-compose"
-        if sudo $DOCKER_COMPOSE_COMMAND -f "$NZ_DASHBOARD_PATH/docker-compose.yaml" config >/dev/null 2>&1; then
-            NEZHA_IMAGES=$(sudo docker images --format "{{.Repository}}:{{.Tag}}" | grep -w "nezha-zero-dashboard")
-            if [ -n "$NEZHA_IMAGES" ]; then
-                echo "存在带有 nezha-zero-dashboard 仓库的 Docker 镜像："
-                echo "$NEZHA_IMAGES"
-                IS_DOCKER_NEZHA=1
+        if sudo $DOCKER_COMPOSE_COMMAND -f "$BEACON_DASHBOARD_PATH/docker-compose.yaml" config >/dev/null 2>&1; then
+            BEACON_IMAGES=$(sudo docker images --format "{{.Repository}}:{{.Tag}}" | grep -w "beacon-dashboard")
+            if [ -n "$BEACON_IMAGES" ]; then
+                echo "存在带有 beacon-dashboard 仓库的 Docker 镜像："
+                echo "$BEACON_IMAGES"
+                IS_DOCKER_BEACON=1
                 FRESH_INSTALL=0
                 return
             else
-                echo "未找到带有 nezha-zero-dashboard 仓库的 Docker 镜像。"
+                echo "未找到带有 beacon-dashboard 仓库的 Docker 镜像。"
             fi
         fi
     fi
 
-    if [ -f "$NZ_DASHBOARD_PATH/app" ]; then
-        IS_DOCKER_NEZHA=0
+    if [ -f "$BEACON_DASHBOARD_PATH/app" ]; then
+        IS_DOCKER_BEACON=0
         FRESH_INSTALL=0
     fi
 
-    if sudo test -f "$NZ_DASHBOARD_PATH/app"; then
-        IS_DOCKER_NEZHA=0
+    if sudo test -f "$BEACON_DASHBOARD_PATH/app"; then
+        IS_DOCKER_BEACON=0
         FRESH_INSTALL=0
     fi
 }
 
 select_version() {
-    if [ -z "$IS_DOCKER_NEZHA" ]; then
+    if [ -z "$IS_DOCKER_BEACON" ]; then
         info "请自行选择您的安装方式（如果你是安装Agent，输入哪个都是一样的）："
         info "1. Docker"
         info "2. 独立安装"
@@ -214,11 +214,11 @@ select_version() {
             read -r option
             case "${option}" in
                 1)
-                    IS_DOCKER_NEZHA=1
+                    IS_DOCKER_BEACON=1
                     break
                     ;;
                 2)
-                    IS_DOCKER_NEZHA=0
+                    IS_DOCKER_BEACON=0
                     break
                     ;;
                 *)
@@ -232,13 +232,13 @@ select_version() {
 update_script() {
     echo "> 更新脚本"
 
-    curl -sL https://${GITHUB_RAW_URL}/naza.sh -o /tmp/naza.sh
-    mv -f /tmp/naza.sh ./naza.sh && chmod a+x ./naza.sh
+    curl -sL https://${GITHUB_RAW_URL}/beacon.sh -o /tmp/beacon.sh
+    mv -f /tmp/beacon.sh ./beacon.sh && chmod a+x ./beacon.sh
 
     echo "3s后执行新脚本"
     sleep 3s
     clear
-    exec ./naza.sh
+    exec ./beacon.sh
     exit 0
 }
 
@@ -253,18 +253,18 @@ install_base() {
 }
 
 install_arch() {
-    info "提示：Arch安装libselinux需添加nezha-agent用户，安装完会自动删除，建议手动检查一次"
+    info "提示：Arch安装libselinux需添加beacon-agent用户，安装完会自动删除，建议手动检查一次"
     read -r -p "是否安装libselinux? [Y/n] " input
     case $input in
     [yY][eE][sS] | [yY])
-        useradd -m nezha-agent
-        sed -i "$ a\nezha-agent ALL=(ALL ) NOPASSWD:ALL" /etc/sudoers
-        sudo -iu nezha-agent bash -c 'gpg --keyserver keys.gnupg.net --recv-keys 4695881C254508D1;
+        useradd -m beacon-agent
+        sed -i "$ a\beacon-agent ALL=(ALL ) NOPASSWD:ALL" /etc/sudoers
+        sudo -iu beacon-agent bash -c 'gpg --keyserver keys.gnupg.net --recv-keys 4695881C254508D1;
                                         cd /tmp; git clone https://aur.archlinux.org/libsepol.git; cd libsepol; makepkg -si --noconfirm --asdeps; cd ..;
                                         git clone https://aur.archlinux.org/libselinux.git; cd libselinux; makepkg -si --noconfirm; cd ..;
                                         rm -rf libsepol libselinux'
-        sed -i '/nezha-agent/d' /etc/sudoers && sleep 30s && killall -u nezha-agent && userdel -r nezha-agent
-        info "提示: 已删除用户nezha-agent，请务必手动核查一遍！"
+        sed -i '/beacon-agent/d' /etc/sudoers && sleep 30s && killall -u beacon-agent && userdel -r beacon-agent
+        info "提示: 已删除用户beacon-agent，请务必手动核查一遍！"
         ;;
     [nN][oO] | [nN])
         echo "不安装libselinux"
@@ -290,9 +290,9 @@ install_dashboard() {
 
     echo "> 安装面板"
 
-    # Nezha Monitoring Folder
+    # beacon Folder
     if [ ! "$FRESH_INSTALL" = 0 ]; then
-        sudo mkdir -p $NZ_DASHBOARD_PATH
+        sudo mkdir -p $BEACON_DASHBOARD_PATH
     else
         echo "您可能已经安装过面板端，重复安装会覆盖数据，请注意备份。"
         printf "是否退出安装? [Y/n] "
@@ -312,13 +312,13 @@ install_dashboard() {
         esac
     fi
 
-    if [ -z "$IS_DOCKER_NEZHA" ]; then
+    if [ -z "$IS_DOCKER_BEACON" ]; then
         select_version
     fi
 
-    if [ "$IS_DOCKER_NEZHA" = 1 ]; then
+    if [ "$IS_DOCKER_BEACON" = 1 ]; then
         install_dashboard_docker
-    elif [ "$IS_DOCKER_NEZHA" = 0 ]; then
+    elif [ "$IS_DOCKER_BEACON" = 0 ]; then
         install_dashboard_standalone
     fi
 
@@ -352,8 +352,8 @@ install_dashboard_docker() {
 }
 
 install_dashboard_standalone() {
-    if [ ! -d "${NZ_DASHBOARD_PATH}/resource/template/theme-custom" ] || [ ! -d "${NZ_DASHBOARD_PATH}/resource/static/custom" ]; then
-        sudo mkdir -p "${NZ_DASHBOARD_PATH}/resource/template/theme-custom" "${NZ_DASHBOARD_PATH}/resource/static/custom" >/dev/null 2>&1
+    if [ ! -d "${BEACON_DASHBOARD_PATH}/resource/template/theme-custom" ] || [ ! -d "${BEACON_DASHBOARD_PATH}/resource/static/custom" ]; then
+        sudo mkdir -p "${BEACON_DASHBOARD_PATH}/resource/template/theme-custom" "${BEACON_DASHBOARD_PATH}/resource/static/custom" >/dev/null 2>&1
     fi
 }
 
@@ -371,10 +371,10 @@ selinux() {
 
 pre_install_agent_bin() {
 
-    if [ -d "${NZ_AGENT_PATH}" ]; then
+    if [ -d "${BEACON_AGENT_PATH}" ]; then
         echo "> 已存在旧版Agent，将在卸载后重新安装"
-        sudo ${NZ_AGENT_PATH}/nezha-agent service uninstall
-        sudo rm -rf $NZ_AGENT_PATH
+        sudo ${BEACON_AGENT_PATH}/beacon-agent service uninstall
+        sudo rm -rf $BEACON_AGENT_PATH
         clean_all
     fi
 
@@ -387,36 +387,36 @@ pre_install_agent_bin() {
     # echo "正在获取监控Agent版本号"
 
 
-    # _version=$(curl -m 10 -sL "https://api.github.com/repos/railzen/nezha-zero/releases/latest" | grep "tag_name" | head -n 1 | awk -F ":" '{print $2}' | sed 's/\"//g;s/,//g;s/ //g')
+    # _version=$(curl -m 10 -sL "https://api.github.com/repos/railzen/beacon/releases/latest" | grep "tag_name" | head -n 1 | awk -F ":" '{print $2}' | sed 's/\"//g;s/,//g;s/ //g')
 
     # if [ -z "$_version" ]; then
-    #     err "获取 Agent 版本号失败，请检查本机能否链接 https://api.github.com/repos/railzen/nezha-zero/releases/latest"
+    #     err "获取 Agent 版本号失败，请检查本机能否链接 https://api.github.com/repos/railzen/beacon/releases/latest"
     #     return 1
     # else
     #     echo "当前最新版本为： ${_version}"
     # fi
 
-    _version=${NZ_AGENT_DEFAULT_VERSION}
+    _version=${BEACON_AGENT_DEFAULT_VERSION}
 
-    # Nezha Monitoring Folder
-    sudo mkdir -p $NZ_AGENT_PATH
+    # beacon Folder
+    sudo mkdir -p $BEACON_AGENT_PATH
 
     echo "正在下载监控端"
     if [ -z "$CN" ]; then
-        NZ_AGENT_URL="https://${GITHUB_URL}/railzen/nezha-zero/releases/download/${_version}/nezha-agent_linux_${os_arch}.zip"
+        BEACON_AGENT_URL="https://${GITHUB_URL}/railzen/beacon/releases/download/${_version}/beacon-agent_linux_${os_arch}.zip"
     else
-        NZ_AGENT_URL="https://${GITHUB_URL}/railzen/nezha-zero/releases/download/${_version}/nezha-agent_linux_${os_arch}.zip"
+        BEACON_AGENT_URL="https://${GITHUB_URL}/railzen/beacon/releases/download/${_version}/beacon-agent_linux_${os_arch}.zip"
     fi
 
-    _cmd="wget -t 2 -T 60 -O nezha-agent_linux_${os_arch}.zip $NZ_AGENT_URL >/dev/null 2>&1"
+    _cmd="wget -t 2 -T 60 -O beacon-agent_linux_${os_arch}.zip $BEACON_AGENT_URL >/dev/null 2>&1"
     if ! eval "$_cmd"; then
         err "Release 下载失败，请检查本机能否连接 ${GITHUB_URL}"
         return 1
     fi
 
-    sudo unzip -qo nezha-agent_linux_${os_arch}.zip &&
-        sudo mv nezha-agent $NZ_AGENT_PATH &&
-        sudo rm -rf nezha-agent_linux_${os_arch}.zip
+    sudo unzip -qo beacon-agent_linux_${os_arch}.zip &&
+        sudo mv beacon-agent $BEACON_AGENT_PATH &&
+        sudo rm -rf beacon-agent_linux_${os_arch}.zip
 }
 
 install_agent() {
@@ -437,18 +437,18 @@ discover_agent() {
     pre_install_agent_bin
 
     echo "> 修改 Agent 配置"
-    nz_grpc_host=$1
-    nz_grpc_port=$2
-    nz_discover_secret=$3
+    beacon_grpc_host=$1
+    beacon_grpc_port=$2
+    beacon_discover_secret=$3
     shift 3
     if [ $# -gt 0 ]; then
         args="$*"
     fi
 
-    _cmd="sudo ${NZ_AGENT_PATH}/nezha-agent service install -s $nz_grpc_host:$nz_grpc_port --auto-discover $nz_discover_secret $args >/dev/null 2>&1"
+    _cmd="sudo ${BEACON_AGENT_PATH}/beacon-agent service install -s $beacon_grpc_host:$beacon_grpc_port --auto-discover $beacon_discover_secret $args >/dev/null 2>&1"
 
     if ! eval "$_cmd"; then
-        sudo "${NZ_AGENT_PATH}"/nezha-agent service uninstall >/dev/null 2>&1
+        sudo "${BEACON_AGENT_PATH}"/beacon-agent service uninstall >/dev/null 2>&1
 
         if ! eval "$_cmd"; then
             err "Agent 自动发现失败，服务未能重新安装"
@@ -471,43 +471,43 @@ modify_agent_config() {
     if [ $# -lt 3 ]; then
         echo "请先在管理面板上添加Agent，记录下密钥"
             printf "请输入一个解析到面板所在IP的域名（不可套CDN）: "
-            read -r nz_grpc_host
+            read -r beacon_grpc_host
             printf "请输入面板RPC端口 (默认值 5555): "
-            read -r nz_grpc_port
+            read -r beacon_grpc_port
             printf "请输入Agent 密钥: "
-            read -r nz_client_secret
+            read -r beacon_client_secret
             printf "是否启用针对 gRPC 端口的 SSL/TLS加密 (--tls)，需要请按 [y]，默认是不需要，不理解用户可回车跳过: "
-            read -r nz_grpc_proxy
-        echo "${nz_grpc_proxy}" | grep -qiw 'Y' && args='--tls'
-        if [ -z "$nz_grpc_host" ] || [ -z "$nz_client_secret" ]; then
+            read -r beacon_grpc_proxy
+        echo "${beacon_grpc_proxy}" | grep -qiw 'Y' && args='--tls'
+        if [ -z "$beacon_grpc_host" ] || [ -z "$beacon_client_secret" ]; then
             err "所有选项都不能为空"
             before_show_menu
             return 1
         fi
-        if [ -z "$nz_grpc_port" ]; then
-            nz_grpc_port=5555
+        if [ -z "$beacon_grpc_port" ]; then
+            beacon_grpc_port=5555
         fi
     else
-        nz_grpc_host=$1
-        nz_grpc_port=$2
-        nz_client_secret=$3
+        beacon_grpc_host=$1
+        beacon_grpc_port=$2
+        beacon_client_secret=$3
         shift 3
         if [ $# -gt 0 ]; then
             args="$*"
         fi
     fi
 
-    _cmd="sudo ${NZ_AGENT_PATH}/nezha-agent service install -s $nz_grpc_host:$nz_grpc_port -p $nz_client_secret $args >/dev/null 2>&1"
+    _cmd="sudo ${BEACON_AGENT_PATH}/beacon-agent service install -s $beacon_grpc_host:$beacon_grpc_port -p $beacon_client_secret $args >/dev/null 2>&1"
 
     if ! eval "$_cmd"; then
-        sudo "${NZ_AGENT_PATH}"/nezha-agent service uninstall >/dev/null 2>&1
+        sudo "${BEACON_AGENT_PATH}"/beacon-agent service uninstall >/dev/null 2>&1
 
         if ! eval "$_cmd"; then
             err "Agent 配置修改失败，服务未能重新安装"
             return 1
         fi
     fi
-    
+
     success "Agent 配置 修改成功，请稍等 Agent 重启生效"
 
     #if [[ $# == 0 ]]; then
@@ -518,15 +518,15 @@ modify_agent_config() {
 modify_dashboard_config() {
     echo "> 修改 Dashboard 配置"
 
-    if [ -z "$IS_DOCKER_NEZHA" ]; then
+    if [ -z "$IS_DOCKER_BEACON" ]; then
         select_version
     fi
 
 
-    if [ "$IS_DOCKER_NEZHA" = 1 ]; then
+    if [ "$IS_DOCKER_BEACON" = 1 ]; then
         if [ -n "$DOCKER_COMPOSE_COMMAND" ]; then
             echo "正在下载 Docker 脚本"
-            _cmd="wget -t 2 -T 60 -O /tmp/nezha-docker-compose.yaml https://${GITHUB_RAW_URL}/extras/docker-compose.yaml >/dev/null 2>&1"
+            _cmd="wget -t 2 -T 60 -O /tmp/beacon-docker-compose.yaml https://${GITHUB_RAW_URL}/extras/docker-compose.yaml >/dev/null 2>&1"
             if ! eval "$_cmd"; then
                 err "脚本获取失败，请检查本机能否链接  ${GITHUB_RAW_URL}"
                 return 0
@@ -537,57 +537,57 @@ modify_dashboard_config() {
         fi
     fi
 
-    _cmd="wget -t 2 -T 60 -O /tmp/nezha-config.yaml https://${GITHUB_RAW_URL}/extras/config.yaml >/dev/null 2>&1"
+    _cmd="wget -t 2 -T 60 -O /tmp/beacon-config.yaml https://${GITHUB_RAW_URL}/extras/config.yaml >/dev/null 2>&1"
     if ! eval "$_cmd"; then
         err "脚本获取失败，请检查本机能否链接  ${GITHUB_RAW_URL}"
         return 0
     fi
 
     printf "是否配置 OAuth 登录？[Y/n]: "
-    read -r nz_enable_oauth_login
-    case "$nz_enable_oauth_login" in
+    read -r beacon_enable_oauth_login
+    case "$beacon_enable_oauth_login" in
         [Nn]*)
-            nz_oauth2_type=""
-            nz_github_oauth_client_id=""
-            nz_github_oauth_client_secret=""
+            beacon_oauth2_type=""
+            beacon_github_oauth_client_id=""
+            beacon_github_oauth_client_secret=""
             printf "Oauth登陆已禁用，将配置密码登录。"
             ;;
         *)
             echo "关于 GitHub Oauth2 应用：在 https://github.com/settings/developers 创建，无需审核，Callback 填 http(s)://域名或IP/oauth2/callback"
             echo "关于 Gitee Oauth2 应用：在 https://gitee.com/oauth/applications 创建，无需审核，Callback 填 http(s)://域名或IP/oauth2/callback"
             printf "请输入 OAuth2 提供商(github/gitlab/jihulab/gitee，默认 github): "
-            read -r nz_oauth2_type
+            read -r beacon_oauth2_type
             printf "请输入 Oauth2 应用的 Client ID: "
-            read -r nz_github_oauth_client_id
+            read -r beacon_github_oauth_client_id
             printf "请输入 Oauth2 应用的 Client Secret: "
-            read -r nz_github_oauth_client_secret
+            read -r beacon_github_oauth_client_secret
             ;;
     esac
 
     printf "请输入管理员用户名，多个以逗号隔开: "
-    read -r nz_admin_logins
+    read -r beacon_admin_logins
 
-    case "$nz_enable_oauth_login" in
+    case "$beacon_enable_oauth_login" in
         [Nn]*)
-            nz_enable_password_login=Y
+            beacon_enable_password_login=Y
             printf "请输入面板密码(默认随机生成): "
-            read -r nz_admin_panel_passwd
+            read -r beacon_admin_panel_passwd
             ;;
         *)
             printf "是否配置密码登录？[Y/n]: "
-            read -r nz_enable_password_login
-            case "$nz_enable_password_login" in
+            read -r beacon_enable_password_login
+            case "$beacon_enable_password_login" in
                 [Nn]*)
-                    nz_admin_panel_passwd=""
+                    beacon_admin_panel_passwd=""
                     ;;
                 *)
                     printf "请输入面板密码(默认随机生成): "
-                    read -r nz_admin_panel_passwd
+                    read -r beacon_admin_panel_passwd
                     ;;
             esac
             ;;
     esac
-    case "$nz_enable_oauth_login:$nz_enable_password_login" in
+    case "$beacon_enable_oauth_login:$beacon_enable_password_login" in
         [Nn]*:[Nn]*)
             err "OAuth 登录和密码登录不能同时都不配置"
             before_show_menu
@@ -596,21 +596,21 @@ modify_dashboard_config() {
     esac
 
     printf "请输入站点标题: "
-    read -r nz_site_title
+    read -r beacon_site_title
     printf "请输入站点访问端口: (默认 8008)"
-    read -r nz_site_port
+    read -r beacon_site_port
     printf "请输入用于 Agent 接入的 RPC 端口: (默认 5555)"
-    read -r nz_grpc_port
+    read -r beacon_grpc_port
 
-    if [ -z "$nz_admin_logins" ] || [ -z "$nz_site_title" ]; then
+    if [ -z "$beacon_admin_logins" ] || [ -z "$beacon_site_title" ]; then
         err "管理员用户名和站点标题不能为空"
         before_show_menu
         return 1
     fi
-    case "$nz_enable_oauth_login" in
+    case "$beacon_enable_oauth_login" in
         [Nn]*) ;;
         *)
-            if [ -z "$nz_github_oauth_client_id" ] || [ -z "$nz_github_oauth_client_secret" ]; then
+            if [ -z "$beacon_github_oauth_client_id" ] || [ -z "$beacon_github_oauth_client_secret" ]; then
                 err "配置 OAuth 登录时 OAuth2 应用信息不能为空"
                 before_show_menu
                 return 1
@@ -618,87 +618,87 @@ modify_dashboard_config() {
             ;;
     esac
 
-    if [ -z "$nz_site_port" ]; then
-        nz_site_port=8008
+    if [ -z "$beacon_site_port" ]; then
+        beacon_site_port=8008
     fi
-    if [ -z "$nz_grpc_port" ]; then
-        nz_grpc_port=5555
+    if [ -z "$beacon_grpc_port" ]; then
+        beacon_grpc_port=5555
     fi
-    case "$nz_enable_oauth_login" in
+    case "$beacon_enable_oauth_login" in
         [Nn]*) ;;
         *)
-            if [ -z "$nz_oauth2_type" ]; then
-                nz_oauth2_type=github
+            if [ -z "$beacon_oauth2_type" ]; then
+                beacon_oauth2_type=github
             fi
             ;;
     esac
-    case "$nz_enable_password_login" in
+    case "$beacon_enable_password_login" in
         [Nn]*) ;;
         *)
-            if [ -z "$nz_admin_panel_passwd" ]; then
-                nz_admin_panel_passwd=$(cat /dev/urandom | tr -dc 'a-zA-Z0-9' | fold -w 16 | head -n 1)
+            if [ -z "$beacon_admin_panel_passwd" ]; then
+                beacon_admin_panel_passwd=$(cat /dev/urandom | tr -dc 'a-zA-Z0-9' | fold -w 16 | head -n 1)
             fi
             ;;
     esac
-    sed -i "s/nz_oauth2_type/${nz_oauth2_type}/" /tmp/nezha-config.yaml
-    sed -i "s/nz_admin_logins/${nz_admin_logins}/" /tmp/nezha-config.yaml
-    nz_admin_panel_passwd_escaped=$(printf '%s\n' "$nz_admin_panel_passwd" | sed 's/[\\/&]/\\\\&/g')
-    sed -i "s/nz_admin_panel_passwd/${nz_admin_panel_passwd_escaped}/" /tmp/nezha-config.yaml
-    sed -i "s/nz_grpc_port/${nz_grpc_port}/" /tmp/nezha-config.yaml
-    sed -i "s/nz_github_oauth_client_id/${nz_github_oauth_client_id}/" /tmp/nezha-config.yaml
-    sed -i "s/nz_github_oauth_client_secret/${nz_github_oauth_client_secret}/" /tmp/nezha-config.yaml
-    sed -i "s/nz_language/zh-CN/" /tmp/nezha-config.yaml
-    sed -i "s/nz_site_title/${nz_site_title}/" /tmp/nezha-config.yaml
-    if [ "$IS_DOCKER_NEZHA" = 1 ]; then
-        sed -i "s/nz_site_port/${nz_site_port}/" /tmp/nezha-docker-compose.yaml
-        if [ "$nz_grpc_port" = "$nz_site_port" ]; then
+    sed -i "s/beacon_oauth2_type/${beacon_oauth2_type}/" /tmp/beacon-config.yaml
+    sed -i "s/beacon_admin_logins/${beacon_admin_logins}/" /tmp/beacon-config.yaml
+    beacon_admin_panel_passwd_escaped=$(printf '%s\n' "$beacon_admin_panel_passwd" | sed 's/[\\/&]/\\\\&/g')
+    sed -i "s/beacon_admin_panel_passwd/${beacon_admin_panel_passwd_escaped}/" /tmp/beacon-config.yaml
+    sed -i "s/beacon_grpc_port/${beacon_grpc_port}/" /tmp/beacon-config.yaml
+    sed -i "s/beacon_github_oauth_client_id/${beacon_github_oauth_client_id}/" /tmp/beacon-config.yaml
+    sed -i "s/beacon_github_oauth_client_secret/${beacon_github_oauth_client_secret}/" /tmp/beacon-config.yaml
+    sed -i "s/beacon_language/zh-CN/" /tmp/beacon-config.yaml
+    sed -i "s/beacon_site_title/${beacon_site_title}/" /tmp/beacon-config.yaml
+    if [ "$IS_DOCKER_BEACON" = 1 ]; then
+        sed -i "s/beacon_site_port/${beacon_site_port}/" /tmp/beacon-docker-compose.yaml
+        if [ "$beacon_grpc_port" = "$beacon_site_port" ]; then
             # 如果 RPC 端口和站点访问端口相同，则将 RPC 端口设置为 80同步HTTP端口
-        	sed -i "s/nz_grpc_port/5555/g" /tmp/nezha-docker-compose.yaml
-            sed -i "s/${nz_grpc_port}/80/g" /tmp/nezha-config.yaml
-            echo "proxygrpcport: ${nz_grpc_port:?nz_grpc_port 0}" >> /tmp/nezha-config.yaml
+            sed -i "s/beacon_grpc_port/5555/g" /tmp/beacon-docker-compose.yaml
+            sed -i "s/${beacon_grpc_port}/80/g" /tmp/beacon-config.yaml
+            echo "proxygrpcport: ${beacon_grpc_port:?beacon_grpc_port 0}" >> /tmp/beacon-config.yaml
         else
-			sed -i "s/nz_grpc_port/${nz_grpc_port}/g" /tmp/nezha-docker-compose.yaml
-		fi
-        sed -i "s|nz_image_url|${Docker_IMG}|" /tmp/nezha-docker-compose.yaml
-    elif [ "$IS_DOCKER_NEZHA" = 0 ]; then
-        sed -i "s/80/${nz_site_port}/" /tmp/nezha-config.yaml
+            sed -i "s/beacon_grpc_port/${beacon_grpc_port}/g" /tmp/beacon-docker-compose.yaml
+        fi
+        sed -i "s|beacon_image_url|${Docker_IMG}|" /tmp/beacon-docker-compose.yaml
+    elif [ "$IS_DOCKER_BEACON" = 0 ]; then
+        sed -i "s/80/${beacon_site_port}/" /tmp/beacon-config.yaml
     fi
 
-    sudo mkdir -p $NZ_DASHBOARD_PATH/data
-    sudo mv -f /tmp/nezha-config.yaml ${NZ_DASHBOARD_PATH}/data/config.yaml
-    if [ "$IS_DOCKER_NEZHA" = 1 ]; then
-        sudo mv -f /tmp/nezha-docker-compose.yaml ${NZ_DASHBOARD_PATH}/docker-compose.yaml
+    sudo mkdir -p $BEACON_DASHBOARD_PATH/data
+    sudo mv -f /tmp/beacon-config.yaml ${BEACON_DASHBOARD_PATH}/data/config.yaml
+    if [ "$IS_DOCKER_BEACON" = 1 ]; then
+        sudo mv -f /tmp/beacon-docker-compose.yaml ${BEACON_DASHBOARD_PATH}/docker-compose.yaml
     fi
 
-    if [ "$IS_DOCKER_NEZHA" = 0 ]; then
+    if [ "$IS_DOCKER_BEACON" = 0 ]; then
         echo "正在下载服务文件"
         if [ "$os_alpine" != 1 ]; then
-            _download="sudo wget -t 2 -T 60 -O $NZ_DASHBOARD_SERVICE https://${GITHUB_RAW_URL}/services/nezha-dashboard.service >/dev/null 2>&1"
+            _download="sudo wget -t 2 -T 60 -O $BEACON_DASHBOARD_SERVICE https://${GITHUB_RAW_URL}/services/beacon-dashboard.service >/dev/null 2>&1"
             if ! eval "$_download"; then
                 err "文件下载失败，请检查本机能否连接 ${GITHUB_RAW_URL}"
                 return 0
             fi
         else
-            _download="sudo wget -t 2 -T 60 -O $NZ_DASHBOARD_SERVICERC https://${GITHUB_RAW_URL}/services/nezha-dashboard >/dev/null 2>&1"
+            _download="sudo wget -t 2 -T 60 -O $BEACON_DASHBOARD_SERVICERC https://${GITHUB_RAW_URL}/services/beacon-dashboard >/dev/null 2>&1"
             if ! eval "$_download"; then
                 err "文件下载失败，请检查本机能否连接 ${GITHUB_RAW_URL}"
                 return 0
             fi
-            sudo chmod +x $NZ_DASHBOARD_SERVICERC
+            sudo chmod +x $BEACON_DASHBOARD_SERVICERC
         fi
     fi
 
     success "=================================================="
     success "Dashboard 配置已保存"
-    success "管理员用户名: $nz_admin_logins"
-    if [ -n "$nz_admin_panel_passwd" ]; then
-        success "管理员密码: $nz_admin_panel_passwd"
+    success "管理员用户名: $beacon_admin_logins"
+    if [ -n "$beacon_admin_panel_passwd" ]; then
+        success "管理员密码: $beacon_admin_panel_passwd"
     else
         success "管理员密码: 未配置密码登录"
     fi
-    success "面板端口: http://[IP]:$nz_site_port"
-    success "RPC 端口: $nz_grpc_port"
-    case "$nz_enable_oauth_login" in
+    success "面板端口: http://[IP]:$beacon_site_port"
+    success "RPC 端口: $beacon_grpc_port"
+    case "$beacon_enable_oauth_login" in
         [Nn]*) success "OAuth 登录: 未配置" ;;
         *) success "OAuth 登录: 已配置" ;;
     esac
@@ -715,14 +715,14 @@ modify_dashboard_config() {
 restart_and_update() {
     echo "> 重启并更新面板"
 
-    if [ "$IS_DOCKER_NEZHA" = 1 ]; then
+    if [ "$IS_DOCKER_BEACON" = 1 ]; then
         _cmd="restart_and_update_docker"
-    elif [ "$IS_DOCKER_NEZHA" = 0 ]; then
+    elif [ "$IS_DOCKER_BEACON" = 0 ]; then
         _cmd="restart_and_update_standalone"
     fi
 
     if eval "$_cmd"; then
-        success "哪吒监控 重启成功"
+        success "beacon 重启成功"
         info "默认管理面板地址：域名:站点访问端口"
     else
         err "重启失败，可能是因为启动时间超过了两秒，请稍后查看日志信息"
@@ -735,36 +735,28 @@ restart_and_update() {
 
 restart_and_update_docker() {
     update_docker_compose_image
-    sudo $DOCKER_COMPOSE_COMMAND -f ${NZ_DASHBOARD_PATH}/docker-compose.yaml pull
-    sudo $DOCKER_COMPOSE_COMMAND -f ${NZ_DASHBOARD_PATH}/docker-compose.yaml down
-    sudo $DOCKER_COMPOSE_COMMAND -f ${NZ_DASHBOARD_PATH}/docker-compose.yaml up -d
+    sudo $DOCKER_COMPOSE_COMMAND -f ${BEACON_DASHBOARD_PATH}/docker-compose.yaml pull
+    sudo $DOCKER_COMPOSE_COMMAND -f ${BEACON_DASHBOARD_PATH}/docker-compose.yaml down
+    sudo $DOCKER_COMPOSE_COMMAND -f ${BEACON_DASHBOARD_PATH}/docker-compose.yaml up -d
 }
 
 update_docker_compose_image() {
-    yaml_file_path="${NZ_DASHBOARD_PATH}/docker-compose.yaml"
+    yaml_file_path="${BEACON_DASHBOARD_PATH}/docker-compose.yaml"
 
     # 镜像使用 :dev 标签时不改 compose，仅 pull 拉取最新 dev
     if grep -qE ':dev([[:space:]]|$|#)' "$yaml_file_path"; then
         return 0
     fi
 
-    if grep -q "ghcr.io/railzen/nezha-zero-dashboard" "$yaml_file_path"; then
-    	sed -i "s|ghcr.io/railzen/nezha-zero-dashboard[^ ]*|ghcr.io/railzen/nezha-zero-dashboard:latest|" "$yaml_file_path"
-    elif grep -q "railzen/nezha-zero-dashboard" "$yaml_file_path"; then
-    	sed -i "s|railzen/nezha-zero-dashboard[^ ]*|${Docker_IMG}|" "$yaml_file_path"
+    if grep -q "ghcr.io/railzen/beacon-dashboard" "$yaml_file_path"; then
+        sed -i "s|ghcr.io/railzen/beacon-dashboard[^ ]*|ghcr.io/railzen/beacon-dashboard:latest|" "$yaml_file_path"
+    elif grep -q "railzen/beacon-dashboard" "$yaml_file_path"; then
+        sed -i "s|railzen/beacon-dashboard[^ ]*|${Docker_IMG}|" "$yaml_file_path"
     fi
 }
 
 restart_and_update_standalone() {
-    # _version=$(curl -m 10 -sL "https://api.github.com/repos/naiba/nezha/releases/latest" | grep "tag_name" | head -n 1 | awk -F ":" '{print $2}' | sed 's/\"//g;s/,//g;s/ //g')
-    # if [ -z "$_version" ]; then
-    #     _version=$(curl -m 10 -sL "https://fastly.jsdelivr.net/gh/naiba/nezha/" | grep "option\.value" | awk -F "'" '{print $2}' | sed 's/naiba\/nezha@/v/g')
-    # fi
-    # if [ -z "$_version" ]; then
-    #     _version=$(curl -m 10 -sL "https://gcore.jsdelivr.net/gh/naiba/nezha/" | grep "option\.value" | awk -F "'" '{print $2}' | sed 's/naiba\/nezha@/v/g')
-    # fi
-
-    _version=${NZ_MAIN_VERSION}
+    _version=${BEACON_MAIN_VERSION}
 
     if [ -z "$_version" ]; then
         err "获取 Dashboard 版本号失败，请检查本机能否链接 https://api.github.com/"
@@ -775,40 +767,40 @@ restart_and_update_standalone() {
 
     if [ "$os_alpine" != 1 ]; then
         sudo systemctl daemon-reload
-        sudo systemctl stop nezha-dashboard
+        sudo systemctl stop beacon-dashboard
     else
-        sudo rc-service nezha-dashboard stop
+        sudo rc-service beacon-dashboard stop
     fi
 
     if [ -z "$CN" ]; then
-        NZ_DASHBOARD_URL="https://${GITHUB_URL}/railzen/nezha-zero/releases/download/${_version}/dashboard-linux-${os_arch}.zip"
+        BEACON_DASHBOARD_URL="https://${GITHUB_URL}/railzen/beacon/releases/download/${_version}/beacon-dashboard-linux-${os_arch}.zip"
     else
-        NZ_DASHBOARD_URL="https://${GITHUB_URL}/railzen/nezha-zero/releases/download/${_version}/dashboard-linux-${os_arch}.zip"
+        BEACON_DASHBOARD_URL="https://${GITHUB_URL}/railzen/beacon/releases/download/${_version}/beacon-dashboard-linux-${os_arch}.zip"
     fi
 
-    sudo wget -qO $NZ_DASHBOARD_PATH/app.zip "$NZ_DASHBOARD_URL" >/dev/null 2>&1 && sudo unzip -qq -o $NZ_DASHBOARD_PATH/app.zip -d $NZ_DASHBOARD_PATH && sudo mv $NZ_DASHBOARD_PATH/dashboard-linux-$os_arch $NZ_DASHBOARD_PATH/app && sudo rm $NZ_DASHBOARD_PATH/app.zip
-    sudo chmod +x $NZ_DASHBOARD_PATH/app
+    sudo wget -qO $BEACON_DASHBOARD_PATH/app.zip "$BEACON_DASHBOARD_URL" >/dev/null 2>&1 && sudo unzip -qq -o $BEACON_DASHBOARD_PATH/app.zip -d $BEACON_DASHBOARD_PATH && sudo mv $BEACON_DASHBOARD_PATH/beacon-dashboard-linux-$os_arch $BEACON_DASHBOARD_PATH/app && sudo rm $BEACON_DASHBOARD_PATH/app.zip
+    sudo chmod +x $BEACON_DASHBOARD_PATH/app
 
     if [ "$os_alpine" != 1 ]; then
-        sudo systemctl enable nezha-dashboard
-        sudo systemctl restart nezha-dashboard
+        sudo systemctl enable beacon-dashboard
+        sudo systemctl restart beacon-dashboard
     else
-        sudo rc-update add nezha-dashboard
-        sudo rc-service nezha-dashboard restart
+        sudo rc-update add beacon-dashboard
+        sudo rc-service beacon-dashboard restart
     fi
 }
 
 start_dashboard() {
     echo "> 启动面板"
 
-    if [ "$IS_DOCKER_NEZHA" = 1 ]; then
+    if [ "$IS_DOCKER_BEACON" = 1 ]; then
         _cmd="start_dashboard_docker"
-    elif [ "$IS_DOCKER_NEZHA" = 0 ]; then
+    elif [ "$IS_DOCKER_BEACON" = 0 ]; then
         _cmd="start_dashboard_standalone"
     fi
 
     if eval "$_cmd"; then
-        success "哪吒监控 启动成功"
+        success "beacon 启动成功"
     else
         err "启动失败，请稍后查看日志信息"
     fi
@@ -819,28 +811,28 @@ start_dashboard() {
 }
 
 start_dashboard_docker() {
-    sudo $DOCKER_COMPOSE_COMMAND -f ${NZ_DASHBOARD_PATH}/docker-compose.yaml up -d
+    sudo $DOCKER_COMPOSE_COMMAND -f ${BEACON_DASHBOARD_PATH}/docker-compose.yaml up -d
 }
 
 start_dashboard_standalone() {
     if [ "$os_alpine" != 1 ]; then
-        sudo systemctl start nezha-dashboard
+        sudo systemctl start beacon-dashboard
     else
-        sudo rc-service nezha-dashboard start
+        sudo rc-service beacon-dashboard start
     fi
 }
 
 stop_dashboard() {
     echo "> 停止面板"
 
-    if [ "$IS_DOCKER_NEZHA" = 1 ]; then
+    if [ "$IS_DOCKER_BEACON" = 1 ]; then
         _cmd="stop_dashboard_docker"
-    elif [ "$IS_DOCKER_NEZHA" = 0 ]; then
+    elif [ "$IS_DOCKER_BEACON" = 0 ]; then
         _cmd="stop_dashboard_standalone"
     fi
 
     if eval "$_cmd"; then
-        success "哪吒监控 停止成功"
+        success "beacon 停止成功"
     else
         err "停止失败，请稍后查看日志信息"
     fi
@@ -851,31 +843,31 @@ stop_dashboard() {
 }
 
 stop_dashboard_docker() {
-    sudo $DOCKER_COMPOSE_COMMAND -f ${NZ_DASHBOARD_PATH}/docker-compose.yaml stop
+    sudo $DOCKER_COMPOSE_COMMAND -f ${BEACON_DASHBOARD_PATH}/docker-compose.yaml stop
 }
 
 stop_dashboard_standalone() {
     if [ "$os_alpine" != 1 ]; then
-        sudo systemctl stop nezha-dashboard
+        sudo systemctl stop beacon-dashboard
     else
-        sudo rc-service nezha-dashboard stop
+        sudo rc-service beacon-dashboard stop
     fi
 }
 
 restart_dashboard() {
     echo "> 重启面板"
 
-    if [ "$IS_DOCKER_NEZHA" = 1 ]; then
+    if [ "$IS_DOCKER_BEACON" = 1 ]; then
         stop_dashboard_docker
         if start_dashboard_docker; then
-            success "哪吒监控 重启成功"
+            success "beacon 重启成功"
         else
             err "重启失败，请稍后查看日志信息"
         fi
-    elif [ "$IS_DOCKER_NEZHA" = 0 ]; then
+    elif [ "$IS_DOCKER_BEACON" = 0 ]; then
         stop_dashboard_standalone
         if start_dashboard_standalone; then
-            success "哪吒监控 重启成功"
+            success "beacon 重启成功"
         else
             err "重启失败，请稍后查看日志信息"
         fi
@@ -889,9 +881,9 @@ restart_dashboard() {
 show_dashboard_log() {
     echo "> 获取 Dashboard 日志"
 
-    if [ "$IS_DOCKER_NEZHA" = 1 ]; then
+    if [ "$IS_DOCKER_BEACON" = 1 ]; then
         show_dashboard_log_docker
-    elif [ "$IS_DOCKER_NEZHA" = 0 ]; then
+    elif [ "$IS_DOCKER_BEACON" = 0 ]; then
         show_dashboard_log_standalone
     fi
 
@@ -901,23 +893,23 @@ show_dashboard_log() {
 }
 
 show_dashboard_log_docker() {
-    sudo $DOCKER_COMPOSE_COMMAND -f ${NZ_DASHBOARD_PATH}/docker-compose.yaml logs -f
+    sudo $DOCKER_COMPOSE_COMMAND -f ${BEACON_DASHBOARD_PATH}/docker-compose.yaml logs -f
 }
 
 show_dashboard_log_standalone() {
     if [ "$os_alpine" != 1 ]; then
-        sudo journalctl -xf -u nezha-dashboard.service
+        sudo journalctl -xf -u beacon-dashboard.service
     else
-        sudo tail -n 10 /var/log/nezha-dashboard.err
+        sudo tail -n 10 /var/log/beacon-dashboard.err
     fi
 }
 
 uninstall_dashboard() {
     echo "> 卸载 Dashboard"
 
-    if [ "$IS_DOCKER_NEZHA" = 1 ]; then
+    if [ "$IS_DOCKER_BEACON" = 1 ]; then
         uninstall_dashboard_docker
-    elif [ "$IS_DOCKER_NEZHA" = 0 ]; then
+    elif [ "$IS_DOCKER_BEACON" = 0 ]; then
         uninstall_dashboard_standalone
     fi
 
@@ -930,27 +922,27 @@ uninstall_dashboard() {
 }
 
 uninstall_dashboard_docker() {
-    sudo $DOCKER_COMPOSE_COMMAND -f ${NZ_DASHBOARD_PATH}/docker-compose.yaml down
-    sudo rm -rf $NZ_DASHBOARD_PATH
-    sudo docker rmi -f railzen/nezha-zero-dashboard >/dev/null 2>&1
-    sudo docker rmi -f registry.cn-shanghai.aliyuncs.com/railzen/nezha-zero-dashboard >/dev/null 2>&1
+    sudo $DOCKER_COMPOSE_COMMAND -f ${BEACON_DASHBOARD_PATH}/docker-compose.yaml down
+    sudo rm -rf $BEACON_DASHBOARD_PATH
+    sudo docker rmi -f railzen/beacon-dashboard >/dev/null 2>&1
+    sudo docker rmi -f registry.cn-shanghai.aliyuncs.com/railzen/beacon-dashboard >/dev/null 2>&1
 }
 
 uninstall_dashboard_standalone() {
-    sudo rm -rf $NZ_DASHBOARD_PATH
+    sudo rm -rf $BEACON_DASHBOARD_PATH
 
     if [ "$os_alpine" != 1 ]; then
-        sudo systemctl disable nezha-dashboard
-        sudo systemctl stop nezha-dashboard
+        sudo systemctl disable beacon-dashboard
+        sudo systemctl stop beacon-dashboard
     else
-        sudo rc-update del nezha-dashboard
-        sudo rc-service nezha-dashboard stop
+        sudo rc-update del beacon-dashboard
+        sudo rc-service beacon-dashboard stop
     fi
 
     if [ "$os_alpine" != 1 ]; then
-        sudo rm $NZ_DASHBOARD_SERVICE
+        sudo rm $BEACON_DASHBOARD_SERVICE
     else
-        sudo rm $NZ_DASHBOARD_SERVICERC
+        sudo rm $BEACON_DASHBOARD_SERVICERC
     fi
 }
 
@@ -958,9 +950,9 @@ show_agent_log() {
     echo "> 获取 Agent 日志"
 
     if [ "$os_alpine" != 1 ]; then
-        sudo journalctl -xf -u nezha-agent.service
+        sudo journalctl -xf -u beacon-agent.service
     else
-        sudo tail -n 10 /var/log/nezha-agent.err
+        sudo tail -n 10 /var/log/beacon-agent.err
     fi
 
     if [ $# = 0 ]; then
@@ -971,9 +963,9 @@ show_agent_log() {
 uninstall_agent() {
     echo "> 卸载 Agent"
 
-    sudo ${NZ_AGENT_PATH}/nezha-agent service uninstall
+    sudo ${BEACON_AGENT_PATH}/beacon-agent service uninstall
 
-    sudo rm -rf $NZ_AGENT_PATH
+    sudo rm -rf $BEACON_AGENT_PATH
     clean_all
 
     if [ $# = 0 ]; then
@@ -984,33 +976,33 @@ uninstall_agent() {
 update_agent(){
     install_base
     selinux
-    _version=${NZ_AGENT_DEFAULT_VERSION}
+    _version=${BEACON_AGENT_DEFAULT_VERSION}
 
-    # Nezha Monitoring Folder
-    sudo mkdir -p $NZ_AGENT_PATH
+    # beacon Folder
+    sudo mkdir -p $BEACON_AGENT_PATH
 
     if [ -z "$CN" ]; then
-        NZ_AGENT_URL="https://${GITHUB_URL}/railzen/nezha-zero/releases/download/${_version}/nezha-agent_linux_${os_arch}.zip"
+        BEACON_AGENT_URL="https://${GITHUB_URL}/railzen/beacon/releases/download/${_version}/beacon-agent_linux_${os_arch}.zip"
     else
-        NZ_AGENT_URL="https://${GITHUB_URL}/railzen/nezha-zero/releases/download/${_version}/nezha-agent_linux_${os_arch}.zip"
+        BEACON_AGENT_URL="https://${GITHUB_URL}/railzen/beacon/releases/download/${_version}/beacon-agent_linux_${os_arch}.zip"
     fi
 
-    _cmd="wget -t 2 -T 60 -O nezha-agent_linux_${os_arch}.zip $NZ_AGENT_URL >/dev/null 2>&1"
+    _cmd="wget -t 2 -T 60 -O beacon-agent_linux_${os_arch}.zip $BEACON_AGENT_URL >/dev/null 2>&1"
     if ! eval "$_cmd"; then
         return 1
     fi
 
-    sudo unzip -qo nezha-agent_linux_${os_arch}.zip &&
-        sudo mv -f nezha-agent $NZ_AGENT_PATH &&
-        sudo rm -rf nezha-agent_linux_${os_arch}.zip
-        
-    [ -f "${NZ_AGENT_PATH}/nezha-agent" ] && sudo ${NZ_AGENT_PATH}/nezha-agent service restart
+    sudo unzip -qo beacon-agent_linux_${os_arch}.zip &&
+        sudo mv -f beacon-agent $BEACON_AGENT_PATH &&
+        sudo rm -rf beacon-agent_linux_${os_arch}.zip
+
+    [ -f "${BEACON_AGENT_PATH}/beacon-agent" ] && sudo ${BEACON_AGENT_PATH}/beacon-agent service restart
 }
 
 restart_agent() {
     echo "> 重启 Agent"
 
-    sudo ${NZ_AGENT_PATH}/nezha-agent service restart
+    sudo ${BEACON_AGENT_PATH}/beacon-agent service restart
 
     if [ $# = 0 ]; then
         before_show_menu
@@ -1018,113 +1010,38 @@ restart_agent() {
 }
 
 clean_all() {
-    if [ -z "$(ls -A ${NZ_BASE_PATH})" ]; then
-        sudo rm -rf ${NZ_BASE_PATH}
+    if [ -z "$(ls -A ${BEACON_BASE_PATH})" ]; then
+        sudo rm -rf ${BEACON_BASE_PATH}
     fi
-}
-
-migrate_to_nezha_zero() {
-    # 操作前先备份一下，万一失败了可以用来恢复
-    local NZ_DASHBOARD_MIGRATE_PATH="${NZ_DASHBOARD_PATH}_migrate_backup"
-    # 修正拼写错误并使用取反逻辑
-    if ! [ -d "$NZ_DASHBOARD_MIGRATE_PATH" ]; then
-        sudo cp -rf $NZ_DASHBOARD_PATH $NZ_DASHBOARD_MIGRATE_PATH
-    fi
-    
-    # 检查旧版哪吒的安装形式
-    if sudo test -f "$NZ_DASHBOARD_PATH/app"; then
-        local IS_STANDALONE_NAIBA_NEZHA=1
-    fi
-
-    # 检查旧版哪吒的安装形式-Docker
-    if docker compose version >/dev/null 2>&1; then
-        DOCKER_COMPOSE_COMMAND="docker compose"
-        if sudo $DOCKER_COMPOSE_COMMAND ls | grep -qw "$NZ_DASHBOARD_PATH/docker-compose.yaml" >/dev/null 2>&1; then
-            NEZHA_IMAGES=$(sudo docker images --format "{{.Repository}}:{{.Tag}}" | grep -w "nezha-dashboard")
-            echo "CMD:$DOCKER_COMPOSE_COMMAND IMAGE:$NEZHA_IMAGES"
-            if [ -n "$NEZHA_IMAGES" ]; then
-                echo "$NEZHA_IMAGES"
-                local IS_DOCKER_NAIBA_NEZHA=1
-            fi
-        fi
-    elif command -v docker-compose >/dev/null 2>&1; then
-        DOCKER_COMPOSE_COMMAND="docker-compose"
-        if sudo $DOCKER_COMPOSE_COMMAND -f "$NZ_DASHBOARD_PATH/docker-compose.yaml" config >/dev/null 2>&1; then
-            NEZHA_IMAGES=$(sudo docker images --format "{{.Repository}}:{{.Tag}}" | grep -w "nezha-dashboard")
-            echo "CMD:$DOCKER_COMPOSE_COMMAND IMAGE:$NEZHA_IMAGES"
-            if [ -n "$NEZHA_IMAGES" ]; then
-                echo "$NEZHA_IMAGES"
-                local IS_DOCKER_NAIBA_NEZHA=1
-            fi
-        fi
-    fi
-    
-    if [ "$IS_STANDALONE_NAIBA_NEZHA" = "1" ]; then
-        # 直接更新成最新版的app即可
-        restart_and_update_standalone 0
-    fi
-    
-    if [ "$IS_DOCKER_NAIBA_NEZHA" = "1" ]; then
-        # 删除以前的安装
-        sudo $DOCKER_COMPOSE_COMMAND -f ${NZ_DASHBOARD_PATH}/docker-compose.yaml down
-        sudo docker rmi -f ghcr.io/naiba/nezha-dashboard >/dev/null 2>&1
-        sudo docker rmi -f registry.cn-shanghai.aliyuncs.com/naibahq/nezha-dashboard >/dev/null 2>&1
-        
-        # 修改Docker Compose到新版
-        yaml_file_path="${NZ_DASHBOARD_PATH}/docker-compose.yaml"
-        if sudo grep -q "registry.cn-shanghai.aliyuncs.com/naibahq/nezha-dashboard" "$yaml_file_path"; then
-            sudo sed -i "s|registry.cn-shanghai.aliyuncs.com/naibahq/nezha-dashboard[^ ]*|${Docker_IMG}|" "$yaml_file_path"
-        fi
-        if sudo grep -q "ghcr.io/naiba/nezha-dashboard" "$yaml_file_path"; then
-            sudo sed -i "s|ghcr.io/naiba/nezha-dashboard[^ ]*|${Docker_IMG}|" "$yaml_file_path"
-        fi
-        if sudo grep -q "railzen/nezha-zero-dashboard" "$yaml_file_path"; then
-            sudo sed -i "s|railzen/nezha-zero-dashboard[^ ]*|${Docker_IMG}|" "$yaml_file_path"
-        fi
-        
-        # 执行Docker Compose
-        sudo $DOCKER_COMPOSE_COMMAND -f ${NZ_DASHBOARD_PATH}/docker-compose.yaml pull
-        sudo $DOCKER_COMPOSE_COMMAND -f ${NZ_DASHBOARD_PATH}/docker-compose.yaml down
-        sudo $DOCKER_COMPOSE_COMMAND -f ${NZ_DASHBOARD_PATH}/docker-compose.yaml up -d
-    fi
-    
-    if [ "$IS_DOCKER_NAIBA_NEZHA" != "1" ] && [ "$IS_STANDALONE_NAIBA_NEZHA" != "1" ]; then
-        # 两种都没有，没检测到安装
-        err "No installation was found. Please check_systemd your installation!"
-        exit -1
-    fi
-
-    success "Migrate success!"
-    exit 0     
 }
 
 show_usage() {
-    echo "哪吒监控 管理脚本使用方法: "
+    echo "beacon 管理脚本使用方法: "
     echo "--------------------------------------------------------"
-    echo "./naza.sh                            - 显示管理菜单"
-    echo "./naza.sh install_dashboard          - 安装面板端"
-    echo "./naza.sh modify_dashboard_config    - 修改面板配置"
-    echo "./naza.sh start_dashboard            - 启动面板"
-    echo "./naza.sh stop_dashboard             - 停止面板"
-    echo "./naza.sh restart_dashboard          - 重启面板"
-    echo "./naza.sh restart_and_update         - 更新面板"
-    echo "./naza.sh show_dashboard_log         - 查看面板日志"
-    echo "./naza.sh uninstall_dashboard        - 卸载管理面板"
+    echo "./beacon.sh                            - 显示管理菜单"
+    echo "./beacon.sh install_dashboard          - 安装面板端"
+    echo "./beacon.sh modify_dashboard_config    - 修改面板配置"
+    echo "./beacon.sh start_dashboard            - 启动面板"
+    echo "./beacon.sh stop_dashboard             - 停止面板"
+    echo "./beacon.sh restart_dashboard          - 重启面板"
+    echo "./beacon.sh restart_and_update         - 更新面板"
+    echo "./beacon.sh show_dashboard_log         - 查看面板日志"
+    echo "./beacon.sh uninstall_dashboard        - 卸载管理面板"
     echo "--------------------------------------------------------"
-    echo "./naza.sh install_agent              - 安装监控Agent"
-    echo "./naza.sh modify_agent_config        - 修改Agent配置"
-    echo "./naza.sh show_agent_log             - 查看Agent日志"
-    echo "./naza.sh uninstall_agent            - 卸载Agent"
-    echo "./naza.sh restart_agent              - 重启Agent"
-    echo "./naza.sh update_script              - 更新脚本"
+    echo "./beacon.sh install_agent              - 安装监控Agent"
+    echo "./beacon.sh modify_agent_config        - 修改Agent配置"
+    echo "./beacon.sh show_agent_log             - 查看Agent日志"
+    echo "./beacon.sh uninstall_agent            - 卸载Agent"
+    echo "./beacon.sh restart_agent              - 重启Agent"
+    echo "./beacon.sh update_script              - 更新脚本"
     echo "--------------------------------------------------------"
 }
 
 show_menu() {
     clear
     printf "
-    ${green}哪吒监控管理脚本 ${NZ_MAIN_VERSION} ${plain}
-    --- https://github.com/railzen/nezha-zero ---
+    ${green}beacon管理脚本 ${BEACON_MAIN_VERSION} ${plain}
+    --- https://github.com/railzen/beacon ---
     ${green}1.${plain}  安装面板端
     ${green}2.${plain}  修改面板配置
     ${green}3.${plain}  重启面板
@@ -1199,9 +1116,6 @@ installation_check
 
 if [ $# -gt 0 ]; then
     case $1 in
-        "migrate_to_nezha_zero")
-            migrate_to_nezha_zero 0
-            ;;
         "install_dashboard")
             select_version
             install_dashboard 0

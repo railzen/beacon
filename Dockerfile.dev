@@ -20,7 +20,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 RUN --mount=type=cache,target=/go/pkg/mod \
     CGO_ENABLED=0 GOOS=linux go build -trimpath \
     -ldflags "-s -w" \
-    -o dashboard cmd/dashboard/main.go
+    -o beacon-dashboard ./cmd/dashboard
 
 
 # Stage 2: Create the final image
@@ -36,7 +36,7 @@ RUN if [ "$COUNTRY" = "CN" ] ; then \
     cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime && \
     echo 'Asia/Shanghai' >/etc/timezone && \
     rm -rf /var/cache/apk/* && \
-    mkdir -p /dashboard/data
+    mkdir -p /opt/beacon/dashboard/data
 
 
 # Copy the entrypoint script and ensure it is executable
@@ -45,17 +45,16 @@ COPY ./script/extras/entrypoint.sh /entrypoint.sh
 # Set up the entrypoint script
 RUN chmod +x /entrypoint.sh 
 
-WORKDIR /dashboard
+WORKDIR /opt/beacon/dashboard
 
 # Copy the statically linked binary from the builder stage
-COPY --from=builder /app/dashboard ./app
-# Copy the configuration file and the resource directory
-COPY ./script/extras/config.yaml ./data/config.yaml
+COPY --from=builder /app/beacon-dashboard ./app
+# Copy the resource directory
 COPY ./resource ./resource
 
 
 # Set up volume and expose ports
-VOLUME ["/dashboard/data"]
+VOLUME ["/opt/beacon/dashboard/data"]
 EXPOSE 80 5555 443
 
 # Define the entrypoint

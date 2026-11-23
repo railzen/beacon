@@ -221,7 +221,7 @@
         <form id="settingForm" class="ui large form" onsubmit="return false;" autocomplete="off">
             <div class="field">
                 <label>{{tr "SiteTitle"}}</label>
-                <input type="text" name="Title" placeholder="{{tr "NezhaMonitoring"}}" value="{{.Conf.Site.Brand}}">
+                <input type="text" name="Title" placeholder="{{tr "BeaconBrand"}}" value="{{.Conf.Site.Brand}}">
             </div>
             <div class="field">
                 <label>{{tr "AdministratorSettings"}}</label>
@@ -504,7 +504,7 @@
     </div>
     <div class="actions">
         <div class="ui cancel button">{{tr "Cancel"}}</div>
-        <div class="ui nezha-primary-btn button" id="twoFactorConfirmBtn">{{tr "TwoFactorConfirmEnable"}}</div>
+        <div class="ui beacon-primary-btn button" id="twoFactorConfirmBtn">{{tr "TwoFactorConfirmEnable"}}</div>
     </div>
 </div>
 <div class="ui small modal" id="twoFactorDisableModal">
@@ -520,7 +520,7 @@
     </div>
     <div class="actions">
         <div class="ui cancel button">{{tr "Cancel"}}</div>
-        <div class="ui nezha-primary-btn button" id="twoFactorDisableConfirmBtn">{{tr "TwoFactorConfirmDisable"}}</div>
+        <div class="ui beacon-primary-btn button" id="twoFactorDisableConfirmBtn">{{tr "TwoFactorConfirmDisable"}}</div>
     </div>
 </div>
 <div class="ui small modal" id="twoFactorPasswordModal">
@@ -535,12 +535,12 @@
         </div>
         {{if .PasskeyEnabled}}
         <div class="ui horizontal divider">{{tr "PasskeyOr"}}</div>
-        <button type="button" class="ui fluid button nezha-passkey-btn" id="twoFactorPasswordPasskeyBtn"><i class="key icon"></i>{{tr "PasskeyVerify"}}</button>
+        <button type="button" class="ui fluid button beacon-passkey-btn" id="twoFactorPasswordPasskeyBtn"><i class="key icon"></i>{{tr "PasskeyVerify"}}</button>
         {{end}}
     </div>
     <div class="actions">
         <div class="ui cancel button">{{tr "Cancel"}}</div>
-        <div class="ui nezha-primary-btn button" id="twoFactorPasswordConfirmBtn">{{tr "Save"}}</div>
+        <div class="ui beacon-primary-btn button" id="twoFactorPasswordConfirmBtn">{{tr "Save"}}</div>
     </div>
 </div>
 <div class="ui small modal" id="passkeyManageModal">
@@ -573,7 +573,7 @@
     <div class="actions">
         <div class="ui cancel button">{{tr "Cancel"}}</div>
         {{if or .Conf.PasswordLoginActive .Conf.Site.TwoFactorSecret}}
-        <div class="ui nezha-primary-btn button" id="passkeyAddBtn"><i class="add icon"></i>{{tr "PasskeyAdd"}}</div>
+        <div class="ui beacon-primary-btn button" id="passkeyAddBtn"><i class="add icon"></i>{{tr "PasskeyAdd"}}</div>
         {{end}}
     </div>
 </div>
@@ -602,7 +602,7 @@
     </div>
     <div class="actions">
         <div class="ui cancel button">{{tr "Cancel"}}</div>
-        <div class="ui nezha-primary-btn button" id="passkeyAddConfirmBtn">{{tr "PasskeyAdd"}}</div>
+        <div class="ui beacon-primary-btn button" id="passkeyAddConfirmBtn">{{tr "PasskeyAdd"}}</div>
     </div>
 </div>
 <div class="ui small modal" id="passkeyDeleteModal">
@@ -619,7 +619,7 @@
         </div>
         {{if .PasskeyEnabled}}
         <div class="ui horizontal divider">{{tr "PasskeyOr"}}</div>
-        <button type="button" class="ui fluid button nezha-passkey-btn" id="passkeyDeletePasskeyBtn"><i class="key icon"></i>{{tr "PasskeyVerify"}}</button>
+        <button type="button" class="ui fluid button beacon-passkey-btn" id="passkeyDeletePasskeyBtn"><i class="key icon"></i>{{tr "PasskeyVerify"}}</button>
         {{end}}
         {{end}}
     </div>

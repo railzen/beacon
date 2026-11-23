@@ -43,7 +43,7 @@ const (
 // 未知首字节会被新旧版本 agent 直接忽略；不能为空，空包会让 agent 退出终端
 var terminalKeepalivePayload = []byte{0xff}
 
-func (s *NezhaHandler) CreateStream(streamId string) error {
+func (s *BeaconHandler) CreateStream(streamId string) error {
 	s.ioStreamMutex.Lock()
 	defer s.ioStreamMutex.Unlock()
 
@@ -58,7 +58,7 @@ func (s *NezhaHandler) CreateStream(streamId string) error {
 	return nil
 }
 
-func (s *NezhaHandler) GetStream(streamId string) (*ioStreamContext, error) {
+func (s *BeaconHandler) GetStream(streamId string) (*ioStreamContext, error) {
 	s.ioStreamMutex.RLock()
 	defer s.ioStreamMutex.RUnlock()
 
@@ -69,7 +69,7 @@ func (s *NezhaHandler) GetStream(streamId string) (*ioStreamContext, error) {
 	return nil, errors.New("stream not found")
 }
 
-func (s *NezhaHandler) CloseStream(streamId string) error {
+func (s *BeaconHandler) CloseStream(streamId string) error {
 	s.ioStreamMutex.Lock()
 	defer s.ioStreamMutex.Unlock()
 
@@ -80,7 +80,7 @@ func (s *NezhaHandler) CloseStream(streamId string) error {
 	return nil
 }
 
-func (s *NezhaHandler) closeStreamLocked(streamId string, ctx *ioStreamContext) {
+func (s *BeaconHandler) closeStreamLocked(streamId string, ctx *ioStreamContext) {
 	if ctx.userIo != nil {
 		ctx.userIo.Close()
 	}
@@ -90,7 +90,7 @@ func (s *NezhaHandler) closeStreamLocked(streamId string, ctx *ioStreamContext) 
 	delete(s.ioStreams, streamId)
 }
 
-func (s *NezhaHandler) cleanupStaleStreams() {
+func (s *BeaconHandler) cleanupStaleStreams() {
 	ticker := time.NewTicker(ioStreamCleanupInterval)
 	defer ticker.Stop()
 
@@ -106,7 +106,7 @@ func (s *NezhaHandler) cleanupStaleStreams() {
 	}
 }
 
-func (s *NezhaHandler) UserConnected(streamId string, userIo io.ReadWriteCloser) error {
+func (s *BeaconHandler) UserConnected(streamId string, userIo io.ReadWriteCloser) error {
 	s.ioStreamMutex.Lock()
 	defer s.ioStreamMutex.Unlock()
 
@@ -123,7 +123,7 @@ func (s *NezhaHandler) UserConnected(streamId string, userIo io.ReadWriteCloser)
 	return nil
 }
 
-func (s *NezhaHandler) AgentConnected(streamId string, agentIo io.ReadWriteCloser) error {
+func (s *BeaconHandler) AgentConnected(streamId string, agentIo io.ReadWriteCloser) error {
 	s.ioStreamMutex.Lock()
 	defer s.ioStreamMutex.Unlock()
 
@@ -140,17 +140,17 @@ func (s *NezhaHandler) AgentConnected(streamId string, agentIo io.ReadWriteClose
 	return nil
 }
 
-func (s *NezhaHandler) StartStream(streamId string, timeout time.Duration) error {
+func (s *BeaconHandler) StartStream(streamId string, timeout time.Duration) error {
 	return s.startStream(streamId, timeout, false)
 }
 
 // StartTerminalStream 同 StartStream，额外定期向 agent 发送终端心跳；
 // 仅适用于终端流，文件管理/NAT 的数据会被注入的心跳污染
-func (s *NezhaHandler) StartTerminalStream(streamId string, timeout time.Duration) error {
+func (s *BeaconHandler) StartTerminalStream(streamId string, timeout time.Duration) error {
 	return s.startStream(streamId, timeout, true)
 }
 
-func (s *NezhaHandler) startStream(streamId string, timeout time.Duration, terminalKeepalive bool) error {
+func (s *BeaconHandler) startStream(streamId string, timeout time.Duration, terminalKeepalive bool) error {
 	stream, err := s.GetStream(streamId)
 	if err != nil {
 		return err

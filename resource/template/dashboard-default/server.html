@@ -18,20 +18,20 @@ table.ui.basic.table th:nth-child(5) {
     <div class="ui container">
         <div class="ui grid">
             <div class="right floated right aligned twelve wide column dashboard-mobile-toolbar">
-                <button class="ui right labeled nezha-primary-btn icon button"
-                            data-clipboard-text="{{if $.Conf.GRPCHost}}{{if $.Conf.GRPCDiscoverKey}}{{if eq $.Conf.Language "zh-CN"}}curl -L https://raw.githubusercontent.com/railzen/nezha-zero/main/script/naza.sh{{else}}curl -L https://raw.githubusercontent.com/railzen/nezha-zero/main/script/install_en.sh{{end}} -o naza.sh && chmod +x naza.sh && ./naza.sh discover_agent {{$.Conf.GRPCHost}} {{if $.Conf.ProxyGRPCPort}}{{$.Conf.ProxyGRPCPort}}{{else}}{{$.Conf.GRPCPort}}{{end}} {{$.Conf.GRPCDiscoverKey}}{{if $.Conf.TLS}} --tls{{end}}{{if $.Conf.DisableCommandExecuteInInstall}} --disable-command-execute{{end}}{{else}}{{tr "DiscoverDisabledAlert"}}{{end}}{{else}}{{tr "NoDomainAlert"}}{{end}}">
+                <button class="ui right labeled beacon-primary-btn icon button"
+                            data-clipboard-text="{{if $.Conf.GRPCHost}}{{if $.Conf.GRPCDiscoverKey}}{{if eq $.Conf.Language "zh-CN"}}curl -L https://raw.githubusercontent.com/railzen/beacon/main/script/beacon.sh{{else}}curl -L https://raw.githubusercontent.com/railzen/beacon/main/script/install_en.sh{{end}} -o beacon.sh && chmod +x beacon.sh && ./beacon.sh discover_agent {{$.Conf.GRPCHost}} {{if $.Conf.ProxyGRPCPort}}{{$.Conf.ProxyGRPCPort}}{{else}}{{$.Conf.GRPCPort}}{{end}} {{$.Conf.GRPCDiscoverKey}}{{if $.Conf.TLS}} --tls{{end}}{{if $.Conf.DisableCommandExecuteInInstall}} --disable-command-execute{{end}}{{else}}{{tr "DiscoverDisabledAlert"}}{{end}}{{else}}{{tr "NoDomainAlert"}}{{end}}">
                             <i class="copy icon"></i> {{tr "AutoDiscover"}}
                 </button>
-                <button class="ui right labeled nezha-primary-btn icon button" onclick="batchEditServerGroup()"><i
+                <button class="ui right labeled beacon-primary-btn icon button" onclick="batchEditServerGroup()"><i
                         class="edit icon"></i> {{tr "BatchEditServerGroup"}}
                 </button>
-                <button class="ui right labeled nezha-primary-btn icon button" onclick="batchDeleteServer()"><i
+                <button class="ui right labeled beacon-primary-btn icon button" onclick="batchDeleteServer()"><i
                         class="trash icon"></i> {{tr "BatchDeleteServer"}}
                 </button>
-                <button class="ui right labeled nezha-primary-btn icon button" onclick="addOrEditServer()"><i
+                <button class="ui right labeled beacon-primary-btn icon button" onclick="addOrEditServer()"><i
                         class="add icon"></i> {{tr "AddServer"}}
                 </button>
-                <button class="ui right labeled nezha-primary-btn icon button" onclick="forceUpdate()"><i
+                <button class="ui right labeled beacon-primary-btn icon button" onclick="forceUpdate()"><i
                         class="arrow alternate circle up outline icon"></i> {{tr "ForceUpdate"}}
                 </button>
             </div>
@@ -39,7 +39,7 @@ table.ui.basic.table th:nth-child(5) {
         <table class="ui basic selectable table dashboard-mobile-table">
             <thead>
                 <tr>
-                    <th class="dashboard-mobile-control"><button onclick="checkAllServer()" class="ui mini nezha-primary-btn button">{{tr "SelectAll"}}</button></th>
+                    <th class="dashboard-mobile-control"><button onclick="checkAllServer()" class="ui mini beacon-primary-btn button">{{tr "SelectAll"}}</button></th>
                     <th>ID({{tr "DisplayIndex"}})</th>
                     <th>{{tr "Name"}}</th>
                     <th>{{tr "ServerGroup"}}</th>
@@ -58,7 +58,7 @@ table.ui.basic.table th:nth-child(5) {
                 {{range $server := .Servers}}
                 <tr class="server-row">
                     <td data-label="{{tr "SelectAll"}}">
-                        <input type="checkbox" class="nezha-servers" value="{{$server.ID}}" style="margin-right: 10px;"/>
+                        <input type="checkbox" class="beacon-servers" value="{{$server.ID}}" style="margin-right: 10px;"/>
                         {{if $server.ShowCountryFlag}}
                         <i class="fi fi-{{if $server.Host.CountryCode}}{{$server.Host.CountryCode}}{{else}}un{{end}}"></i>
                         {{end}}
@@ -89,17 +89,17 @@ table.ui.basic.table th:nth-child(5) {
                     </td>
                     <td data-label="{{tr "OneKeyInstall"}}">
                         <button class="ui icon green mini button"
-                            data-clipboard-text="{{if $.Conf.GRPCHost}}{{if eq $.Conf.Language "zh-CN"}}curl -L https://raw.githubusercontent.com/railzen/nezha-zero/main/script/naza.sh{{else}}curl -L https://raw.githubusercontent.com/railzen/nezha-zero/main/script/install_en.sh{{end}} -o naza.sh && chmod +x naza.sh && ./naza.sh install_agent {{$.Conf.GRPCHost}} {{if $.Conf.ProxyGRPCPort}}{{$.Conf.ProxyGRPCPort}}{{else}}{{$.Conf.GRPCPort}}{{end}} {{$server.Secret}}{{if $.Conf.TLS}} --tls{{end}}{{if $.Conf.DisableCommandExecuteInInstall}} --disable-command-execute{{end}}{{else}}{{tr "NoDomainAlert"}}{{end}}"
+                            data-clipboard-text="{{if $.Conf.GRPCHost}}{{if eq $.Conf.Language "zh-CN"}}curl -L https://raw.githubusercontent.com/railzen/beacon/main/script/beacon.sh{{else}}curl -L https://raw.githubusercontent.com/railzen/beacon/main/script/install_en.sh{{end}} -o beacon.sh && chmod +x beacon.sh && ./beacon.sh install_agent {{$.Conf.GRPCHost}} {{if $.Conf.ProxyGRPCPort}}{{$.Conf.ProxyGRPCPort}}{{else}}{{$.Conf.GRPCPort}}{{end}} {{$server.Secret}}{{if $.Conf.TLS}} --tls{{end}}{{if $.Conf.DisableCommandExecuteInInstall}} --disable-command-execute{{end}}{{else}}{{tr "NoDomainAlert"}}{{end}}"
                             data-tooltip="{{tr "ClickToCopy"}}">
                             <i class="linux icon"></i>
                         </button>
                         <button class="ui icon green mini button"
-                            data-clipboard-text="{{if $.Conf.GRPCHost}}[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Ssl3 -bor [Net.SecurityProtocolType]::Tls -bor [Net.SecurityProtocolType]::Tls11 -bor [Net.SecurityProtocolType]::Tls12;set-ExecutionPolicy RemoteSigned;Invoke-WebRequest https://raw.githubusercontent.com/railzen/nezha-zero/main/script/extras/install.ps1 -OutFile C:\install.ps1;powershell.exe C:\install.ps1 {{$.Conf.GRPCHost}}:{{if $.Conf.ProxyGRPCPort}}{{$.Conf.ProxyGRPCPort}}{{else}}{{$.Conf.GRPCPort}}{{end}} {{$server.Secret}}{{if $.Conf.TLS}} --tls{{end}}{{if $.Conf.DisableCommandExecuteInInstall}} --disable-command-execute{{end}}{{else}}{{tr "NoDomainAlert"}}{{end}}"
+                            data-clipboard-text="{{if $.Conf.GRPCHost}}[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Ssl3 -bor [Net.SecurityProtocolType]::Tls -bor [Net.SecurityProtocolType]::Tls11 -bor [Net.SecurityProtocolType]::Tls12;set-ExecutionPolicy RemoteSigned;Invoke-WebRequest https://raw.githubusercontent.com/railzen/beacon/main/script/extras/install.ps1 -OutFile C:\beacon-install.ps1;powershell.exe C:\beacon-install.ps1 {{$.Conf.GRPCHost}}:{{if $.Conf.ProxyGRPCPort}}{{$.Conf.ProxyGRPCPort}}{{else}}{{$.Conf.GRPCPort}}{{end}} {{$server.Secret}}{{if $.Conf.TLS}} --tls{{end}}{{if $.Conf.DisableCommandExecuteInInstall}} --disable-command-execute{{end}}{{else}}{{tr "NoDomainAlert"}}{{end}}"
                             data-tooltip="{{tr "ClickToCopy"}}">
                             <i class="windows icon"></i>
                         </button>
                         <button class="ui icon green mini button"
-                            data-clipboard-text="{{if $.Conf.GRPCHost}}curl -L https://raw.githubusercontent.com/railzen/nezha-zero/main/script/extras/install.command -o nezha.command && chmod +x nezha.command && sudo ./nezha.command install_agent {{$.Conf.GRPCHost}} {{if $.Conf.ProxyGRPCPort}}{{$.Conf.ProxyGRPCPort}}{{else}}{{$.Conf.GRPCPort}}{{end}} {{$server.Secret}}{{if $.Conf.TLS}} --tls{{end}}{{if $.Conf.DisableCommandExecuteInInstall}} --disable-command-execute{{end}}{{else}}{{tr "NoDomainAlert"}}{{end}}"
+                            data-clipboard-text="{{if $.Conf.GRPCHost}}curl -L https://raw.githubusercontent.com/railzen/beacon/main/script/extras/install.command -o beacon.command && chmod +x beacon.command && sudo ./beacon.command install_agent {{$.Conf.GRPCHost}} {{if $.Conf.ProxyGRPCPort}}{{$.Conf.ProxyGRPCPort}}{{else}}{{$.Conf.GRPCPort}}{{end}} {{$server.Secret}}{{if $.Conf.TLS}} --tls{{end}}{{if $.Conf.DisableCommandExecuteInInstall}} --disable-command-execute{{end}}{{else}}{{tr "NoDomainAlert"}}{{end}}"
                             data-tooltip="{{tr "ClickToCopy"}}">
                             <i class="apple icon"></i>
                         </button>
@@ -144,7 +144,7 @@ table.ui.basic.table th:nth-child(5) {
     var clipboard = new ClipboardJS('.ui.icon.green.mini.button');
     var clipboardip = new ClipboardJS('.ui.icon.mini.button');
     var clipboardAll = new ClipboardJS('button[data-clipboard-text]');
-    const checkBoxList = document.querySelectorAll('tbody > tr > td > input.nezha-servers[type=checkbox]')
+    const checkBoxList = document.querySelectorAll('tbody > tr > td > input.beacon-servers[type=checkbox]')
     function checkAllServer() {
         const shouldCheck = Array.from(checkBoxList).some(cb => !cb.checked)
         checkBoxList.forEach(cb => {

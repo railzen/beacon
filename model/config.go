@@ -10,7 +10,7 @@ import (
 	"github.com/knadh/koanf/providers/env"
 	"github.com/knadh/koanf/providers/file"
 	"github.com/knadh/koanf/v2"
-	"github.com/railzen/nezha-zero/pkg/utils"
+	"github.com/railzen/beacon/pkg/utils"
 	"golang.org/x/crypto/bcrypt"
 	"gopkg.in/yaml.v3"
 )
@@ -154,11 +154,11 @@ func (c *Config) Read(path string) error {
 	c.k = koanf.New(".")
 	c.filePath = path
 
-	// 先读取环境变量，然后读取配置文件；后者可以覆盖前者，因为哪吒支持在线修改配置
+	// 先读取环境变量，然后读取配置文件；后者可以覆盖前者，因为面板支持在线修改配置
 	haveParaChange := false
 
-	err := c.k.Load(env.Provider("NZ_", ".", func(s string) string {
-		return strings.Replace(strings.ToLower(strings.TrimPrefix(s, "NZ_")), "_", ".", -1)
+	err := c.k.Load(env.Provider("BEACON_", ".", func(s string) string {
+		return strings.Replace(strings.ToLower(strings.TrimPrefix(s, "BEACON_")), "_", ".", -1)
 	}), nil)
 	if err != nil {
 		return err
@@ -201,12 +201,11 @@ func (c *Config) Read(path string) error {
 	}
 
 	if c.Site.Brand == "" {
-		c.Site.Brand = "Nezha Monitoring"
+		c.Site.Brand = "BEACON"
 	}
 
-	if c.Site.CookieName == "" || c.Site.CookieName == "nezha-dashboard" {
-		// 默认设置为 nz-jwt 以保证 v1 兼容性
-		c.Site.CookieName = "nz-jwt"
+	if c.Site.CookieName == "" {
+		c.Site.CookieName = "beacon-jwt"
 	}
 
 	if c.Site.Theme == "" {
@@ -345,7 +344,7 @@ func (c *Config) TwoFactorActive() bool {
 }
 
 // updateIgnoredIPNotificationID 更新用于判断服务器ID是否属于特定服务器的map。
-// 必须在本地构建完成后一次性整体赋值：ReportSystemInfo 热路径（rpc/nezha.go）会
+// 必须在本地构建完成后一次性整体赋值：ReportSystemInfo 热路径（rpc/beacon.go）会
 // 无锁并发读取该字段，若先赋值再逐项写入，会触发不可 recover 的
 // concurrent map read and map write 致命错误。
 func (c *Config) updateIgnoredIPNotificationID() {

@@ -5,13 +5,16 @@ services:
       dockerfile: Dockerfile.dev
       args:
         COUNTRY: CN
-    image: nezha:dev
-    container_name: nezha-dev
+    image: beacon-dashboard:dev
+    container_name: beacon-dashboard-dev
+    environment:
+      BEACON_OAUTH2_ADMIN: ${BEACON_ADMIN:-admin}
+      BEACON_SITE_ADMINPASSWORD: ${BEACON_ADMIN_PASSWORD:-}
     ports:
-      - ${NEZHA_PORT:-80}:18080
+      - ${BEACON_PORT:-80}:80
       - 5555:5555
     volumes:
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
-      - ./data:/dashboard/data
-      # - ./resource:/dashboard/resource
+      - ./data:/opt/beacon/dashboard/data
+      # - ./resource:/opt/beacon/dashboard/resource

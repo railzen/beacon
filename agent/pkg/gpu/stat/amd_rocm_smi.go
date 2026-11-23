@@ -9,7 +9,7 @@ import (
 	"os/exec"
 	"strconv"
 
-	"github.com/railzen/nezha-zero/agent/pkg/util"
+	"github.com/railzen/beacon/agent/pkg/util"
 )
 
 type ROCmSMI struct {

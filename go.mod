@@ -1,4 +1,4 @@
-module github.com/railzen/nezha-zero
+module github.com/railzen/beacon
 
 go 1.27.3
 

@@ -11,12 +11,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 const (
-	CSRFCookieName = "nz-csrf"
+	CSRFCookieName = "beacon-csrf"
 	CSRFHeaderName = "X-CSRF-Token"
 )
 
@@ -100,7 +100,7 @@ func isAPICredential(c *gin.Context) bool {
 // 对基于 Cookie 的 POST/PUT/DELETE/PATCH 请求校验 X-CSRF-Token 头与 CSRF Cookie 是否一致且签名有效
 func CSRFMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// 安全方法直接放行；缺失或过期的 nz-csrf 在此自愈，避免仅 nz-jwt 仍有效时 POST 403
+		// 安全方法直接放行；缺失或过期的 beacon-csrf 在此自愈，避免仅 beacon-jwt 仍有效时 POST 403
 		switch c.Request.Method {
 		case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodTrace:
 			if cookie, err := c.Cookie(CSRFCookieName); err != nil || cookie == "" || !validateCSRFToken(cookie) {

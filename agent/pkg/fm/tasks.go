@@ -12,38 +12,38 @@ import (
 	"sync"
 	"time"
 
-	pb "github.com/railzen/nezha-zero/agent/proto"
+	pb "github.com/railzen/beacon/agent/proto"
 )
 
 // lockedStream 串行化 Send/CloseSend：download 在独立协程中发送，gRPC 流不允许并发写
 type lockedStream struct {
-	pb.NezhaService_IOStreamClient
+	pb.BeaconService_IOStreamClient
 	mu sync.Mutex
 }
 
-func NewLockedStream(stream pb.NezhaService_IOStreamClient) pb.NezhaService_IOStreamClient {
-	return &lockedStream{NezhaService_IOStreamClient: stream}
+func NewLockedStream(stream pb.BeaconService_IOStreamClient) pb.BeaconService_IOStreamClient {
+	return &lockedStream{BeaconService_IOStreamClient: stream}
 }
 
 func (s *lockedStream) Send(data *pb.IOStreamData) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.NezhaService_IOStreamClient.Send(data)
+	return s.BeaconService_IOStreamClient.Send(data)
 }
 
 func (s *lockedStream) CloseSend() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.NezhaService_IOStreamClient.CloseSend()
+	return s.BeaconService_IOStreamClient.CloseSend()
 }
 
 type Task struct {
-	taskClient pb.NezhaService_IOStreamClient
+	taskClient pb.BeaconService_IOStreamClient
 	printf     func(string, ...interface{})
 	remoteData *pb.IOStreamData
 }
 
-func NewFMClient(client pb.NezhaService_IOStreamClient, printFunc func(string, ...interface{})) *Task {
+func NewFMClient(client pb.BeaconService_IOStreamClient, printFunc func(string, ...interface{})) *Task {
 	return &Task{
 		taskClient: client,
 		printf:     printFunc,

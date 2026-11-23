@@ -8,7 +8,7 @@ builds:
       - CGO_ENABLED=0
     ldflags:
       - -s -w
-      - -X github.com/railzen/nezha-zero/service/singleton.Version={{.Version}}
+      - -X github.com/railzen/beacon/service/singleton.Version={{.Version}}
     flags:
       - -trimpath
     goos:
@@ -16,13 +16,13 @@ builds:
     goarch:
       - arm64
     main: ./cmd/dashboard
-    binary: dashboard-{{ .Os }}-{{ .Arch }}
+    binary: beacon-dashboard-{{ .Os }}-{{ .Arch }}
   - id: linux_amd64
     env:
       - CGO_ENABLED=0
     ldflags:
       - -s -w
-      - -X github.com/railzen/nezha-zero/service/singleton.Version={{.Version}}
+      - -X github.com/railzen/beacon/service/singleton.Version={{.Version}}
     flags:
       - -trimpath
     goos:
@@ -30,13 +30,13 @@ builds:
     goarch:
       - amd64
     main: ./cmd/dashboard
-    binary: dashboard-{{ .Os }}-{{ .Arch }}
+    binary: beacon-dashboard-{{ .Os }}-{{ .Arch }}
   - id: linux_s390x
     env:
       - CGO_ENABLED=0
     ldflags:
       - -s -w
-      - -X github.com/railzen/nezha-zero/service/singleton.Version={{.Version}}
+      - -X github.com/railzen/beacon/service/singleton.Version={{.Version}}
     flags:
       - -trimpath
     goos:
@@ -44,13 +44,13 @@ builds:
     goarch:
       - s390x
     main: ./cmd/dashboard
-    binary: dashboard-{{ .Os }}-{{ .Arch }}
+    binary: beacon-dashboard-{{ .Os }}-{{ .Arch }}
   - id: windows_amd64
     env:
       - CGO_ENABLED=0
     ldflags:
       - -s -w
-      - -X github.com/railzen/nezha-zero/service/singleton.Version={{.Version}}
+      - -X github.com/railzen/beacon/service/singleton.Version={{.Version}}
     flags:
       - -trimpath
     goos:
@@ -58,6 +58,6 @@ builds:
     goarch:
       - amd64
     main: ./cmd/dashboard
-    binary: dashboard-{{ .Os }}-{{ .Arch }}
+    binary: beacon-dashboard-{{ .Os }}-{{ .Arch }}
 snapshot:
-  version_template: "dashboard"
+  version_template: "beacon-dashboard"

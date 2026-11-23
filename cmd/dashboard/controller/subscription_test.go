@@ -12,9 +12,9 @@ import (
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/resource"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/resource"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 func TestEmbeddedTemplatesParse(t *testing.T) {

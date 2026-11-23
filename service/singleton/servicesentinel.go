@@ -10,9 +10,9 @@ import (
 
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/audit"
-	pb "github.com/railzen/nezha-zero/proto"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/audit"
+	pb "github.com/railzen/beacon/proto"
 )
 
 const (
@@ -193,7 +193,7 @@ func (ss *ServiceSentinel) Dispatch(r ReportData) {
 	select {
 	case ss.serviceReportChannel <- serviceReportMessage{report: r}:
 	default:
-		log.Printf("NEZHA>> Service report channel full, dropped monitor report: monitor=%d reporter=%d type=%d", r.Data.GetId(), r.Reporter, r.Data.GetType())
+		log.Printf("BEACON>> Service report channel full, dropped monitor report: monitor=%d reporter=%d type=%d", r.Data.GetId(), r.Reporter, r.Data.GetType())
 	}
 }
 
@@ -294,7 +294,7 @@ func (ss *ServiceSentinel) flushMonitorHistory(force bool) error {
 			ss.monitorHistoryBatchLock.Unlock()
 			audit.Record(nil, audit.TypeEvent, "Monitor history persistence failed",
 				fmt.Sprintf("dropped %d monitor history records: %v", len(batch), err))
-			log.Println("NEZHA>> 服务监控数据批量持久化失败：", err)
+			log.Println("BEACON>> 服务监控数据批量持久化失败：", err)
 			return err
 		}
 		ss.monitorHistoryBatchLock.Lock()
@@ -525,7 +525,7 @@ func (ss *ServiceSentinel) worker() {
 		ss.monitorsLock.RUnlock()
 
 		if monitorSnapshot.ID == 0 {
-			log.Printf("NEZHA>> 错误的服务监控上报 %+v", r)
+			log.Printf("BEACON>> 错误的服务监控上报 %+v", r)
 			continue
 		}
 
@@ -709,7 +709,7 @@ func (ss *ServiceSentinel) worker() {
 
 		if historyToPersist != nil {
 			if err := DB.Create(historyToPersist).Error; err != nil {
-				log.Println("NEZHA>> 服务监控数据持久化失败：", err)
+				log.Println("BEACON>> 服务监控数据持久化失败：", err)
 			}
 		}
 

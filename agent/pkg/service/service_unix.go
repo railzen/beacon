@@ -16,7 +16,7 @@ import (
 	"os/exec"
 	"syscall"
 
-	"github.com/railzen/nezha-zero/agent/pkg/xsyslog"
+	"github.com/railzen/beacon/agent/pkg/xsyslog"
 )
 
 const defaultLogDirectory = "/var/log"

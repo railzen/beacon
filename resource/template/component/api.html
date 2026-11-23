@@ -17,14 +17,14 @@
             {{if and .Conf.Site.TwoFactorSecret .PasskeyEnabled}}
             <input type="hidden" name="PasskeyAssertion" value="">
             <div class="field">
-                <button type="button" class="ui fluid button nezha-passkey-btn" onclick="issueNewApiTokenWithPasskey(this)"><i class="key icon"></i>{{tr "PasskeyVerifyAndSubmit"}}</button>
+                <button type="button" class="ui fluid button beacon-passkey-btn" onclick="issueNewApiTokenWithPasskey(this)"><i class="key icon"></i>{{tr "PasskeyVerifyAndSubmit"}}</button>
             </div>
             {{end}}
         </form>
     </div>
     <div class="actions">
         <div class="ui negative button">{{tr "Cancel"}}</div>
-        <button class="ui positive nezha-primary-btn right labeled icon button">{{tr "Confirm"}}<i class="checkmark icon"></i>
+        <button class="ui positive beacon-primary-btn right labeled icon button">{{tr "Confirm"}}<i class="checkmark icon"></i>
         </button>
     </div>
 </div>
@@ -40,7 +40,7 @@
         </div>
     </div>
     <div class="actions">
-        <button class="ui positive nezha-primary-btn button">{{tr "Confirm"}}</button>
+        <button class="ui positive beacon-primary-btn button">{{tr "Confirm"}}</button>
     </div>
 </div>
 {{end}}

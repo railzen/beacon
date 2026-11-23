@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/railzen/nezha-zero/model"
+	"github.com/railzen/beacon/model"
 )
 
 var (

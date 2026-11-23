@@ -3,7 +3,7 @@
 package stat
 
 import (
-	"github.com/railzen/nezha-zero/agent/pkg/gpu"
+	"github.com/railzen/beacon/agent/pkg/gpu"
 )
 
 func GetGPUStat() (float64, error) {

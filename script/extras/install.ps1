@@ -10,24 +10,23 @@ param(
 # Download latest release from github
 if($PSVersionTable.PSVersion.Major -lt 5){
     Write-Host "Require PS >= 5,your PSVersion:"$PSVersionTable.PSVersion.Major -BackgroundColor DarkGreen -ForegroundColor White
-    Write-Host "Refer to the community article and install manually! https://nyko.me/2020/12/13/nezha-windows-client.html" -BackgroundColor DarkRed -ForegroundColor Green
     exit
 }
-$agentrepo = "railzen/nezha-zero"
+$agentrepo = "railzen/beacon"
 #  x86 or x64 or arm64
 if ([System.Environment]::Is64BitOperatingSystem) {
     if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") {
-        $file = "nezha-agent_windows_arm64.zip"
+        $file = "beacon-agent_windows_arm64.zip"
     } else {
-        $file = "nezha-agent_windows_amd64.zip"
+        $file = "beacon-agent_windows_amd64.zip"
     }
 }
 else {
-    $file = "nezha-agent_windows_386.zip"
+    $file = "beacon-agent_windows_386.zip"
 }
 $agentreleases = "https://api.github.com/repos/$agentrepo/releases/latest"
 #TLS/SSL
-Write-Host "Determining latest nezha release" -BackgroundColor DarkGreen -ForegroundColor White
+Write-Host "Determining latest beacon release" -BackgroundColor DarkGreen -ForegroundColor White
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 # releases/latest excludes prereleases and drafts; exit on failure instead of falling back to sources that may return a prerelease tag
 $agenttag = (Invoke-WebRequest -Uri $agentreleases -UseBasicParsing | ConvertFrom-Json).tag_name
@@ -37,10 +36,10 @@ if ($agenttag -notmatch '^v\d+\.\d+\.\d+$') {
 }
 #重复运行自动更新
 # Uninstall only after the version is resolved, so a failed lookup keeps the existing agent
-if (Test-Path "C:\nezha\nezha-agent.exe") {
-    Write-Host "Nezha monitoring already exists, delete and reinstall" -BackgroundColor DarkGreen -ForegroundColor White
-    C:\nezha\nezha-agent.exe service uninstall
-    Remove-Item "C:\nezha" -Recurse
+if (Test-Path "C:\beacon\beacon-agent.exe") {
+    Write-Host "Updating the existing beacon agent" -BackgroundColor DarkGreen -ForegroundColor White
+    C:\beacon\beacon-agent.exe service uninstall
+    Remove-Item "C:\beacon" -Recurse
 }
 #Region判断
 #$ipapi = ""
@@ -64,21 +63,21 @@ Write-Host "Location:$region,connect directly!" -BackgroundColor DarkRed -Foregr
 
 echo $download
 # Use a private per-run temp dir and only ever delete that dir
-$tmpdir = Join-Path $env:TEMP ("nezha-" + [guid]::NewGuid().ToString())
+$tmpdir = Join-Path $env:TEMP ("beacon-" + [guid]::NewGuid().ToString())
 New-Item -Path $tmpdir -ItemType Directory | Out-Null
 try {
-    Invoke-WebRequest $download -OutFile "$tmpdir\nezha.zip"
+    Invoke-WebRequest $download -OutFile "$tmpdir\beacon.zip"
 #解压
-    Expand-Archive "$tmpdir\nezha.zip" -DestinationPath "$tmpdir\extract" -Force
-    if (!(Test-Path "C:\nezha")) { New-Item -Path "C:\nezha" -type directory }
-    icacls "C:\nezha" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX" | Out-Null
+    Expand-Archive "$tmpdir\beacon.zip" -DestinationPath "$tmpdir\extract" -Force
+    if (!(Test-Path "C:\beacon")) { New-Item -Path "C:\beacon" -type directory }
+    icacls "C:\beacon" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX" | Out-Null
 #整理文件
-    Copy-Item -Path "$tmpdir\extract\nezha-agent.exe" -Destination "C:\nezha\nezha-agent.exe"
+    Copy-Item -Path "$tmpdir\extract\beacon-agent.exe" -Destination "C:\beacon\beacon-agent.exe"
 } finally {
 #清理垃圾
     Remove-Item $tmpdir -Recurse -Force -ErrorAction SilentlyContinue
 }
 #安装部分
-C:\nezha\nezha-agent.exe service install -s $server -p $key @extra
+C:\beacon\beacon-agent.exe service install -s $server -p $key @extra
 #enjoy
 Write-Host "Enjoy It!" -BackgroundColor DarkGreen -ForegroundColor Red

@@ -3,7 +3,7 @@ package singleton
 import (
 	"sync"
 
-	"github.com/railzen/nezha-zero/model"
+	"github.com/railzen/beacon/model"
 )
 
 var natCache = make(map[string]*model.NAT)

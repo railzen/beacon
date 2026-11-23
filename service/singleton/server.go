@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/railzen/nezha-zero/model"
+	"github.com/railzen/beacon/model"
 )
 
 var (
@@ -45,7 +45,7 @@ func loadServers() {
 		ServerList[innerS.ID] = &innerS
 		innerS.Secret = strings.TrimSpace(innerS.Secret)
 		if innerS.Secret == "" {
-			log.Printf("NEZHA>> Server %d has empty secret, agent authentication disabled until secret is reset", innerS.ID)
+			log.Printf("BEACON>> Server %d has empty secret, agent authentication disabled until secret is reset", innerS.ID)
 		} else {
 			SecretToID[innerS.Secret] = innerS.ID
 		}

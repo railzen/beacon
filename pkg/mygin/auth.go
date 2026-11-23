@@ -7,8 +7,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 type AuthorizeOption struct {
@@ -42,7 +42,7 @@ func Authorize(opt AuthorizeOption) func(*gin.Context) {
 		token, _ := c.Cookie(singleton.Conf.Site.CookieName)
 		token = strings.TrimSpace(token)
 		if token == "" && boolIsV1Api {
-			token, _ = c.Cookie("nz-jwt")
+			token, _ = c.Cookie("beacon-jwt")
 			token = strings.TrimSpace(token)
 		}
 		if token == "" {

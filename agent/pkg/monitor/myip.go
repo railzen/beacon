@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/railzen/nezha-zero/agent/pkg/util"
+	"github.com/railzen/beacon/agent/pkg/util"
 )
 
 var (

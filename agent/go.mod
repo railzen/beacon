@@ -1,4 +1,4 @@
-module github.com/railzen/nezha-zero/agent
+module github.com/railzen/beacon/agent
 
 go 1.27.3
 
@@ -16,7 +16,7 @@ require (
 	github.com/json-iterator/go v1.1.12
 	github.com/prometheus-community/pro-bing v0.4.1
 	github.com/quic-go/quic-go v0.59.1
-	github.com/railzen/nezha-zero/agent/pkg/service v0.0.0-20260212021917-05681318be5d
+	github.com/railzen/beacon/agent/pkg/service v0.0.0
 	github.com/refraction-networking/utls v1.8.2
 	github.com/shirou/gopsutil/v4 v4.24.10
 	github.com/spf13/cobra v1.8.1
@@ -53,7 +53,7 @@ require (
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/power-devops/perfstat v0.0.0-20221212215047-62379fc7944b // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
-	github.com/railzen/nezha-zero/agent/pkg/xsyslog v0.0.0-20260212021917-05681318be5d // indirect
+	github.com/railzen/beacon/agent/pkg/xsyslog v0.0.0 // indirect
 	github.com/sagikazarmark/locafero v0.4.0 // indirect
 	github.com/sagikazarmark/slog-shim v0.1.0 // indirect
 	github.com/sourcegraph/conc v0.3.0 // indirect
@@ -77,3 +77,7 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	howett.net/plist v1.0.0 // indirect
 )
+
+replace github.com/railzen/beacon/agent/pkg/service => ./pkg/service
+
+replace github.com/railzen/beacon/agent/pkg/xsyslog => ./pkg/xsyslog

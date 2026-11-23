@@ -1,8 +1,8 @@
 package cloudflare
 
 import (
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 type UserInfo struct {
@@ -12,7 +12,7 @@ type UserInfo struct {
 	Groups []string `json:"groups"`
 }
 
-func (u UserInfo) MapToNezhaUser() model.User {
+func (u UserInfo) MapToBeaconUser() model.User {
 	var user model.User
 	singleton.DB.Where("login = ?", u.Sub).First(&user)
 	user.Login = u.Sub

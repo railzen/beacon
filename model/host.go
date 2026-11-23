@@ -3,7 +3,7 @@ package model
 import (
 	"math"
 
-	pb "github.com/railzen/nezha-zero/proto"
+	pb "github.com/railzen/beacon/proto"
 )
 
 const (

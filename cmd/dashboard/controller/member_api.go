@@ -19,15 +19,15 @@ import (
 	"golang.org/x/net/idna"
 	"gorm.io/gorm"
 
-	"github.com/railzen/nezha-zero/model"
-	"github.com/railzen/nezha-zero/pkg/audit"
-	"github.com/railzen/nezha-zero/pkg/geoip"
-	"github.com/railzen/nezha-zero/pkg/mygin"
-	"github.com/railzen/nezha-zero/pkg/totp"
-	"github.com/railzen/nezha-zero/pkg/utils"
-	"github.com/railzen/nezha-zero/proto"
-	"github.com/railzen/nezha-zero/resource"
-	"github.com/railzen/nezha-zero/service/singleton"
+	"github.com/railzen/beacon/model"
+	"github.com/railzen/beacon/pkg/audit"
+	"github.com/railzen/beacon/pkg/geoip"
+	"github.com/railzen/beacon/pkg/mygin"
+	"github.com/railzen/beacon/pkg/totp"
+	"github.com/railzen/beacon/pkg/utils"
+	"github.com/railzen/beacon/proto"
+	"github.com/railzen/beacon/resource"
+	"github.com/railzen/beacon/service/singleton"
 )
 
 type memberAPI struct {
@@ -1894,7 +1894,7 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 	}
 	if oldConf.CurrencyProvider != singleton.Conf.CurrencyProvider || oldConf.CurrencyAPIKey != singleton.Conf.CurrencyAPIKey {
 		if err := singleton.DB.Delete(&model.CurrencySnapshot{}, model.CurrentCurrencySnapshotID).Error; err != nil {
-			log.Printf("NEZHA>> clear currency snapshot after settings update failed: %v", err)
+			log.Printf("BEACON>> clear currency snapshot after settings update failed: %v", err)
 		}
 	}
 	if !oldConf.EnableSubscription && singleton.Conf.EnableSubscription {
@@ -1905,7 +1905,7 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 			oldConf.CurrencyAPIKey != singleton.Conf.CurrencyAPIKey || oldConf.BaseCurrency != singleton.Conf.BaseCurrency) {
 		go func() {
 			if err := singleton.RefreshCurrencyRates(); err != nil {
-				log.Printf("NEZHA>> refresh currency rates after settings update failed: %v", err)
+				log.Printf("BEACON>> refresh currency rates after settings update failed: %v", err)
 			}
 		}()
 	}
@@ -1944,7 +1944,7 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 	// 更新DNS服务器
 	singleton.OnNameserverUpdate()
 	if err := geoip.ReloadExternal(singleton.Conf.UseExternalGeoIP); err != nil {
-		log.Printf("NEZHA>> GeoIP reload failed: %v", err)
+		log.Printf("BEACON>> GeoIP reload failed: %v", err)
 	}
 	c.JSON(http.StatusOK, model.Response{
 		Code: http.StatusOK,
@@ -1997,7 +1997,7 @@ func (ma *memberAPI) updateGeoIP(c *gin.Context) {
 		return
 	}
 	if err := geoip.ReloadExternal(singleton.Conf.UseExternalGeoIP); err != nil {
-		log.Printf("NEZHA>> GeoIP reload failed: %v", err)
+		log.Printf("BEACON>> GeoIP reload failed: %v", err)
 	}
 	audit.Record(c, audit.TypeConfig, "GeoIP database updated", "GeoIP database updated")
 	c.JSON(http.StatusOK, model.Response{
@@ -2091,9 +2091,9 @@ func (ma *memberAPI) totp(c *gin.Context) {
 		singleton.Cache.Set(twoFactorSetupCachePrefix+setupID, secret, twoFactorSetupTTL)
 		issuer := singleton.Conf.Site.Brand
 		if issuer == "" {
-			issuer = "Nezha"
+			issuer = "beacon"
 		}
-		otpauth := totp.BuildOTPAuthURL(issuer, "Nezha", secret)
+		otpauth := totp.BuildOTPAuthURL(issuer, "beacon", secret)
 		png, err := qrcode.Encode(otpauth, qrcode.Medium, 220)
 		if err != nil {
 			singleton.Cache.Delete(twoFactorSetupCachePrefix + setupID)

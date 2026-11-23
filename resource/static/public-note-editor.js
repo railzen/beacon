@@ -1052,5 +1052,5 @@
   }
 
   global.PublicNoteEditor = { open: open };
-  global.NezhaDateWheel = { init: initDateWheels };
+  global.BeaconDateWheel = { init: initDateWheels };
 })(window);

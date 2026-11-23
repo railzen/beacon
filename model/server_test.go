@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/railzen/nezha-zero/pkg/utils"
+	"github.com/railzen/beacon/pkg/utils"
 )
 
 func TestServerMarshal(t *testing.T) {

@@ -42,7 +42,7 @@ func embeddedData() ([]byte, error) {
 
 	data, err := geoDBFS.ReadFile("geoip.db")
 	if err != nil {
-		log.Printf("NEZHA>> Failed to open geoip database: %v", err)
+		log.Printf("BEACON>> Failed to open geoip database: %v", err)
 		return nil, err
 	}
 	dbData = data

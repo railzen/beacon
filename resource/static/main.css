@@ -119,66 +119,66 @@ body {
   background-color: orange !important;
 }
 
-.nezha-primary-btn {
+.beacon-primary-btn {
   background-color: #0338d6 !important;
   color: white !important;
 }
 
 /* 鼠标悬停效果 */
-.nezha-primary-btn:hover {
+.beacon-primary-btn:hover {
   background-color: #2f5fe2 !important;
 }
 
 /* 鼠标按下效果 */
-.nezha-primary-btn:active {
+.beacon-primary-btn:active {
   background-color: #022288 !important; /* 进一步加深 */
 }
 
 /* 通行密钥按钮：深色实心（暗色主题反色为浅底深字），与蓝色主按钮区分开 */
-.ui.button.nezha-passkey-btn {
+.ui.button.beacon-passkey-btn {
   background-color: #1b1c1d !important;
   color: #fff !important;
   box-shadow: none !important;
 }
 
-.ui.button.nezha-passkey-btn:hover,
-.ui.button.nezha-passkey-btn:focus {
+.ui.button.beacon-passkey-btn:hover,
+.ui.button.beacon-passkey-btn:focus {
   background-color: #333537 !important;
 }
 
-.ui.button.nezha-passkey-btn:active {
+.ui.button.beacon-passkey-btn:active {
   background-color: #000 !important;
 }
 
-.ui.button.nezha-passkey-btn > .icon {
+.ui.button.beacon-passkey-btn > .icon {
   color: inherit !important;
   opacity: 1 !important;
 }
 
-.ui.loading.button.nezha-passkey-btn {
+.ui.loading.button.beacon-passkey-btn {
   color: transparent !important;
 }
 
-html[nz-theme='dark'] .ui.button.nezha-passkey-btn {
+html[nz-theme='dark'] .ui.button.beacon-passkey-btn {
   background-color: #e8e8e8 !important;
   color: #111 !important;
 }
 
-html[nz-theme='dark'] .ui.button.nezha-passkey-btn:hover,
-html[nz-theme='dark'] .ui.button.nezha-passkey-btn:focus {
+html[nz-theme='dark'] .ui.button.beacon-passkey-btn:hover,
+html[nz-theme='dark'] .ui.button.beacon-passkey-btn:focus {
   background-color: #f5f5f5 !important;
 }
 
-html[nz-theme='dark'] .ui.button.nezha-passkey-btn:active {
+html[nz-theme='dark'] .ui.button.beacon-passkey-btn:active {
   background-color: #d4d4d4 !important;
 }
 
-html[nz-theme='dark'] .ui.loading.button.nezha-passkey-btn {
+html[nz-theme='dark'] .ui.loading.button.beacon-passkey-btn {
   color: transparent !important;
 }
 
 /* 浅底上默认的白色加载圈看不见，改为深色 */
-html[nz-theme='dark'] .ui.loading.button.nezha-passkey-btn:after {
+html[nz-theme='dark'] .ui.loading.button.beacon-passkey-btn:after {
   border-color: #111 transparent transparent !important;
 }
 
@@ -187,10 +187,10 @@ html[nz-theme='dark'] .ui.loading.button.nezha-passkey-btn:after {
   margin-top: 1em;
 }
 
-.nezha-primary-font {
+.beacon-primary-font {
   color: #0338d6 !important;
 }
 
-.nezha-secondary-font {
+.beacon-secondary-font {
   color: rgb(10, 148, 242) !important;
 }
