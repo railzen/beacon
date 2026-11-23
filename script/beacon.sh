@@ -137,27 +137,27 @@ pre_check() {
     GITHUB_URL="github.com"
     Get_Docker_URL="get.docker.com"
     Get_Docker_Argu=" "
-    Docker_IMG="railzen/beacon-dashboard:${_version}"
+    Docker_IMG="railzen/beacon:${_version}"
 
     if [ -n "$CUSTOM_MIRROR" ]; then
         GITHUB_RAW_URL="raw.githubusercontent.com/railzen/beacon/main/script"
         GITHUB_URL=$CUSTOM_MIRROR
         Get_Docker_URL="get.docker.com"
         Get_Docker_Argu=" "
-        Docker_IMG="railzen\/beacon-dashboard:${_version}"
+        Docker_IMG="railzen\/beacon:${_version}"
     else
         if [ -z "$CN" ]; then
             GITHUB_RAW_URL="raw.githubusercontent.com/railzen/beacon/main/script"
             GITHUB_URL="github.com"
             Get_Docker_URL="get.docker.com"
             Get_Docker_Argu=" "
-            Docker_IMG="railzen\/beacon-dashboard:${_version}"
+            Docker_IMG="railzen\/beacon:${_version}"
         else
             GITHUB_RAW_URL="git-api.oauz.com/https://raw.githubusercontent.com/railzen/beacon/main/script"
             GITHUB_URL="git-api.oauz.com/https://github.com"
             Get_Docker_URL="git-api.oauz.com"
             Get_Docker_Argu=" "
-            Docker_IMG="git-api.oauz.com\/railzen\/beacon-dashboard:${_version}"
+            Docker_IMG="git-api.oauz.com\/railzen\/beacon:${_version}"
         fi
     fi
 }
@@ -166,29 +166,29 @@ installation_check() {
     if docker compose version >/dev/null 2>&1; then
         DOCKER_COMPOSE_COMMAND="docker compose"
         if sudo test -f "$BEACON_DASHBOARD_PATH/docker-compose.yaml" && [ -n "$(sudo $DOCKER_COMPOSE_COMMAND -f "$BEACON_DASHBOARD_PATH/docker-compose.yaml" ps -aq 2>/dev/null)" ]; then
-            BEACON_IMAGES=$(sudo docker images --format "{{.Repository}}:{{.Tag}}" | grep -w "beacon-dashboard")
+            BEACON_IMAGES=$(sudo docker images --format "{{.Repository}}:{{.Tag}}" | grep -E '(^|/)beacon:')
             if [ -n "$BEACON_IMAGES" ]; then
-                echo "存在带有 beacon-dashboard 仓库的 Docker 镜像："
+                echo "存在带有 beacon 仓库的 Docker 镜像："
                 echo "$BEACON_IMAGES"
                 IS_DOCKER_BEACON=1
                 FRESH_INSTALL=0
                 return
             else
-                echo "未找到带有 beacon-dashboard 仓库的 Docker 镜像。"
+                echo "未找到带有 beacon 仓库的 Docker 镜像。"
             fi
         fi
     elif command -v docker-compose >/dev/null 2>&1; then
         DOCKER_COMPOSE_COMMAND="docker-compose"
         if sudo $DOCKER_COMPOSE_COMMAND -f "$BEACON_DASHBOARD_PATH/docker-compose.yaml" config >/dev/null 2>&1; then
-            BEACON_IMAGES=$(sudo docker images --format "{{.Repository}}:{{.Tag}}" | grep -w "beacon-dashboard")
+            BEACON_IMAGES=$(sudo docker images --format "{{.Repository}}:{{.Tag}}" | grep -E '(^|/)beacon:')
             if [ -n "$BEACON_IMAGES" ]; then
-                echo "存在带有 beacon-dashboard 仓库的 Docker 镜像："
+                echo "存在带有 beacon 仓库的 Docker 镜像："
                 echo "$BEACON_IMAGES"
                 IS_DOCKER_BEACON=1
                 FRESH_INSTALL=0
                 return
             else
-                echo "未找到带有 beacon-dashboard 仓库的 Docker 镜像。"
+                echo "未找到带有 beacon 仓库的 Docker 镜像。"
             fi
         fi
     fi
@@ -748,10 +748,10 @@ update_docker_compose_image() {
         return 0
     fi
 
-    if grep -q "ghcr.io/railzen/beacon-dashboard" "$yaml_file_path"; then
-        sed -i "s|ghcr.io/railzen/beacon-dashboard[^ ]*|ghcr.io/railzen/beacon-dashboard:latest|" "$yaml_file_path"
-    elif grep -q "railzen/beacon-dashboard" "$yaml_file_path"; then
-        sed -i "s|railzen/beacon-dashboard[^ ]*|${Docker_IMG}|" "$yaml_file_path"
+    if grep -Fq "ghcr.io/railzen/beacon:" "$yaml_file_path"; then
+        sed -i "s|ghcr\.io/railzen/beacon:[^[:space:]]*|ghcr.io/railzen/beacon:latest|" "$yaml_file_path"
+    elif grep -Fq "railzen/beacon:" "$yaml_file_path"; then
+        sed -i "s|image: [^[:space:]]*railzen/beacon:[^[:space:]]*|image: ${Docker_IMG}|" "$yaml_file_path"
     fi
 }
 
@@ -924,8 +924,8 @@ uninstall_dashboard() {
 uninstall_dashboard_docker() {
     sudo $DOCKER_COMPOSE_COMMAND -f ${BEACON_DASHBOARD_PATH}/docker-compose.yaml down
     sudo rm -rf $BEACON_DASHBOARD_PATH
-    sudo docker rmi -f railzen/beacon-dashboard >/dev/null 2>&1
-    sudo docker rmi -f registry.cn-shanghai.aliyuncs.com/railzen/beacon-dashboard >/dev/null 2>&1
+    sudo docker rmi -f railzen/beacon >/dev/null 2>&1
+    sudo docker rmi -f registry.cn-shanghai.aliyuncs.com/railzen/beacon >/dev/null 2>&1
 }
 
 uninstall_dashboard_standalone() {

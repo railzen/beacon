@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile.dev
       args:
         COUNTRY: CN
-    image: beacon-dashboard:dev
+    image: beacon:dev
     container_name: beacon-dashboard-dev
     environment:
       BEACON_OAUTH2_ADMIN: ${BEACON_ADMIN:-admin}
