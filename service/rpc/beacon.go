@@ -94,7 +94,7 @@ func settleTransferOnRebootLocked(server *model.Server, host *model.Host, create
 var discoverCreateLimiter = rate.NewLimiter(rate.Every(discoverCreateInterval), discoverCreateBurst)
 
 type BeaconHandler struct {
-	pb.UnimplementedBeaconServiceServer
+	pb.UnimplementedMonitorServiceServer
 	Auth          *authHandler
 	ioStreams     map[string]*ioStreamContext
 	ioStreamMutex *sync.RWMutex
@@ -336,7 +336,7 @@ func (s *BeaconHandler) DiscoverServer(ctx context.Context, req *pb.DiscoverServ
 	}, nil
 }
 
-func (s *BeaconHandler) RequestTask(h *pb.Host, stream pb.BeaconService_RequestTaskServer) error {
+func (s *BeaconHandler) RequestTask(h *pb.Host, stream pb.MonitorService_RequestTaskServer) error {
 	var clientID uint64
 	var err error
 	if clientID, err = s.Auth.Check(stream.Context()); err != nil {
@@ -501,7 +501,7 @@ func (s *BeaconHandler) ReportSystemInfo(c context.Context, r *pb.Host) (*pb.Rec
 	return &pb.Receipt{Proced: true}, nil
 }
 
-func (s *BeaconHandler) IOStream(stream pb.BeaconService_IOStreamServer) error {
+func (s *BeaconHandler) IOStream(stream pb.MonitorService_IOStreamServer) error {
 	if _, err := s.Auth.Check(stream.Context()); err != nil {
 		return err
 	}

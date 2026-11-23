@@ -19,69 +19,69 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
-	BeaconService_ReportSystemState_FullMethodName = "/proto.BeaconService/ReportSystemState"
-	BeaconService_ReportSystemInfo_FullMethodName  = "/proto.BeaconService/ReportSystemInfo"
-	BeaconService_ReportTask_FullMethodName        = "/proto.BeaconService/ReportTask"
-	BeaconService_RequestTask_FullMethodName       = "/proto.BeaconService/RequestTask"
-	BeaconService_IOStream_FullMethodName          = "/proto.BeaconService/IOStream"
-	BeaconService_LookupGeoIP_FullMethodName       = "/proto.BeaconService/LookupGeoIP"
-	BeaconService_DiscoverServer_FullMethodName    = "/proto.BeaconService/DiscoverServer"
+	MonitorService_ReportSystemState_FullMethodName = "/proto.MonitorService/ReportSystemState"
+	MonitorService_ReportSystemInfo_FullMethodName  = "/proto.MonitorService/ReportSystemInfo"
+	MonitorService_ReportTask_FullMethodName        = "/proto.MonitorService/ReportTask"
+	MonitorService_RequestTask_FullMethodName       = "/proto.MonitorService/RequestTask"
+	MonitorService_IOStream_FullMethodName          = "/proto.MonitorService/IOStream"
+	MonitorService_LookupGeoIP_FullMethodName       = "/proto.MonitorService/LookupGeoIP"
+	MonitorService_DiscoverServer_FullMethodName    = "/proto.MonitorService/DiscoverServer"
 )
 
-// BeaconServiceClient is the client API for BeaconService service.
+// MonitorServiceClient is the client API for MonitorService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-type BeaconServiceClient interface {
+type MonitorServiceClient interface {
 	ReportSystemState(ctx context.Context, in *State, opts ...grpc.CallOption) (*Receipt, error)
 	ReportSystemInfo(ctx context.Context, in *Host, opts ...grpc.CallOption) (*Receipt, error)
 	ReportTask(ctx context.Context, in *TaskResult, opts ...grpc.CallOption) (*Receipt, error)
-	RequestTask(ctx context.Context, in *Host, opts ...grpc.CallOption) (BeaconService_RequestTaskClient, error)
-	IOStream(ctx context.Context, opts ...grpc.CallOption) (BeaconService_IOStreamClient, error)
+	RequestTask(ctx context.Context, in *Host, opts ...grpc.CallOption) (MonitorService_RequestTaskClient, error)
+	IOStream(ctx context.Context, opts ...grpc.CallOption) (MonitorService_IOStreamClient, error)
 	LookupGeoIP(ctx context.Context, in *GeoIP, opts ...grpc.CallOption) (*GeoIP, error)
 	DiscoverServer(ctx context.Context, in *DiscoverServerRequest, opts ...grpc.CallOption) (*DiscoverServerResponse, error)
 }
 
-type beaconServiceClient struct {
+type monitorServiceClient struct {
 	cc grpc.ClientConnInterface
 }
 
-func NewBeaconServiceClient(cc grpc.ClientConnInterface) BeaconServiceClient {
-	return &beaconServiceClient{cc}
+func NewMonitorServiceClient(cc grpc.ClientConnInterface) MonitorServiceClient {
+	return &monitorServiceClient{cc}
 }
 
-func (c *beaconServiceClient) ReportSystemState(ctx context.Context, in *State, opts ...grpc.CallOption) (*Receipt, error) {
+func (c *monitorServiceClient) ReportSystemState(ctx context.Context, in *State, opts ...grpc.CallOption) (*Receipt, error) {
 	out := new(Receipt)
-	err := c.cc.Invoke(ctx, BeaconService_ReportSystemState_FullMethodName, in, out, opts...)
+	err := c.cc.Invoke(ctx, MonitorService_ReportSystemState_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *beaconServiceClient) ReportSystemInfo(ctx context.Context, in *Host, opts ...grpc.CallOption) (*Receipt, error) {
+func (c *monitorServiceClient) ReportSystemInfo(ctx context.Context, in *Host, opts ...grpc.CallOption) (*Receipt, error) {
 	out := new(Receipt)
-	err := c.cc.Invoke(ctx, BeaconService_ReportSystemInfo_FullMethodName, in, out, opts...)
+	err := c.cc.Invoke(ctx, MonitorService_ReportSystemInfo_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *beaconServiceClient) ReportTask(ctx context.Context, in *TaskResult, opts ...grpc.CallOption) (*Receipt, error) {
+func (c *monitorServiceClient) ReportTask(ctx context.Context, in *TaskResult, opts ...grpc.CallOption) (*Receipt, error) {
 	out := new(Receipt)
-	err := c.cc.Invoke(ctx, BeaconService_ReportTask_FullMethodName, in, out, opts...)
+	err := c.cc.Invoke(ctx, MonitorService_ReportTask_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *beaconServiceClient) RequestTask(ctx context.Context, in *Host, opts ...grpc.CallOption) (BeaconService_RequestTaskClient, error) {
-	stream, err := c.cc.NewStream(ctx, &BeaconService_ServiceDesc.Streams[0], BeaconService_RequestTask_FullMethodName, opts...)
+func (c *monitorServiceClient) RequestTask(ctx context.Context, in *Host, opts ...grpc.CallOption) (MonitorService_RequestTaskClient, error) {
+	stream, err := c.cc.NewStream(ctx, &MonitorService_ServiceDesc.Streams[0], MonitorService_RequestTask_FullMethodName, opts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &beaconServiceRequestTaskClient{stream}
+	x := &monitorServiceRequestTaskClient{stream}
 	if err := x.ClientStream.SendMsg(in); err != nil {
 		return nil, err
 	}
@@ -91,16 +91,16 @@ func (c *beaconServiceClient) RequestTask(ctx context.Context, in *Host, opts ..
 	return x, nil
 }
 
-type BeaconService_RequestTaskClient interface {
+type MonitorService_RequestTaskClient interface {
 	Recv() (*Task, error)
 	grpc.ClientStream
 }
 
-type beaconServiceRequestTaskClient struct {
+type monitorServiceRequestTaskClient struct {
 	grpc.ClientStream
 }
 
-func (x *beaconServiceRequestTaskClient) Recv() (*Task, error) {
+func (x *monitorServiceRequestTaskClient) Recv() (*Task, error) {
 	m := new(Task)
 	if err := x.ClientStream.RecvMsg(m); err != nil {
 		return nil, err
@@ -108,30 +108,30 @@ func (x *beaconServiceRequestTaskClient) Recv() (*Task, error) {
 	return m, nil
 }
 
-func (c *beaconServiceClient) IOStream(ctx context.Context, opts ...grpc.CallOption) (BeaconService_IOStreamClient, error) {
-	stream, err := c.cc.NewStream(ctx, &BeaconService_ServiceDesc.Streams[1], BeaconService_IOStream_FullMethodName, opts...)
+func (c *monitorServiceClient) IOStream(ctx context.Context, opts ...grpc.CallOption) (MonitorService_IOStreamClient, error) {
+	stream, err := c.cc.NewStream(ctx, &MonitorService_ServiceDesc.Streams[1], MonitorService_IOStream_FullMethodName, opts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &beaconServiceIOStreamClient{stream}
+	x := &monitorServiceIOStreamClient{stream}
 	return x, nil
 }
 
-type BeaconService_IOStreamClient interface {
+type MonitorService_IOStreamClient interface {
 	Send(*IOStreamData) error
 	Recv() (*IOStreamData, error)
 	grpc.ClientStream
 }
 
-type beaconServiceIOStreamClient struct {
+type monitorServiceIOStreamClient struct {
 	grpc.ClientStream
 }
 
-func (x *beaconServiceIOStreamClient) Send(m *IOStreamData) error {
+func (x *monitorServiceIOStreamClient) Send(m *IOStreamData) error {
 	return x.ClientStream.SendMsg(m)
 }
 
-func (x *beaconServiceIOStreamClient) Recv() (*IOStreamData, error) {
+func (x *monitorServiceIOStreamClient) Recv() (*IOStreamData, error) {
 	m := new(IOStreamData)
 	if err := x.ClientStream.RecvMsg(m); err != nil {
 		return nil, err
@@ -139,168 +139,168 @@ func (x *beaconServiceIOStreamClient) Recv() (*IOStreamData, error) {
 	return m, nil
 }
 
-func (c *beaconServiceClient) LookupGeoIP(ctx context.Context, in *GeoIP, opts ...grpc.CallOption) (*GeoIP, error) {
+func (c *monitorServiceClient) LookupGeoIP(ctx context.Context, in *GeoIP, opts ...grpc.CallOption) (*GeoIP, error) {
 	out := new(GeoIP)
-	err := c.cc.Invoke(ctx, BeaconService_LookupGeoIP_FullMethodName, in, out, opts...)
+	err := c.cc.Invoke(ctx, MonitorService_LookupGeoIP_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *beaconServiceClient) DiscoverServer(ctx context.Context, in *DiscoverServerRequest, opts ...grpc.CallOption) (*DiscoverServerResponse, error) {
+func (c *monitorServiceClient) DiscoverServer(ctx context.Context, in *DiscoverServerRequest, opts ...grpc.CallOption) (*DiscoverServerResponse, error) {
 	out := new(DiscoverServerResponse)
-	err := c.cc.Invoke(ctx, BeaconService_DiscoverServer_FullMethodName, in, out, opts...)
+	err := c.cc.Invoke(ctx, MonitorService_DiscoverServer_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// BeaconServiceServer is the server API for BeaconService service.
-// All implementations should embed UnimplementedBeaconServiceServer
+// MonitorServiceServer is the server API for MonitorService service.
+// All implementations should embed UnimplementedMonitorServiceServer
 // for forward compatibility
-type BeaconServiceServer interface {
+type MonitorServiceServer interface {
 	ReportSystemState(context.Context, *State) (*Receipt, error)
 	ReportSystemInfo(context.Context, *Host) (*Receipt, error)
 	ReportTask(context.Context, *TaskResult) (*Receipt, error)
-	RequestTask(*Host, BeaconService_RequestTaskServer) error
-	IOStream(BeaconService_IOStreamServer) error
+	RequestTask(*Host, MonitorService_RequestTaskServer) error
+	IOStream(MonitorService_IOStreamServer) error
 	LookupGeoIP(context.Context, *GeoIP) (*GeoIP, error)
 	DiscoverServer(context.Context, *DiscoverServerRequest) (*DiscoverServerResponse, error)
 }
 
-// UnimplementedBeaconServiceServer should be embedded to have forward compatible implementations.
-type UnimplementedBeaconServiceServer struct {
+// UnimplementedMonitorServiceServer should be embedded to have forward compatible implementations.
+type UnimplementedMonitorServiceServer struct {
 }
 
-func (UnimplementedBeaconServiceServer) ReportSystemState(context.Context, *State) (*Receipt, error) {
+func (UnimplementedMonitorServiceServer) ReportSystemState(context.Context, *State) (*Receipt, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ReportSystemState not implemented")
 }
-func (UnimplementedBeaconServiceServer) ReportSystemInfo(context.Context, *Host) (*Receipt, error) {
+func (UnimplementedMonitorServiceServer) ReportSystemInfo(context.Context, *Host) (*Receipt, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ReportSystemInfo not implemented")
 }
-func (UnimplementedBeaconServiceServer) ReportTask(context.Context, *TaskResult) (*Receipt, error) {
+func (UnimplementedMonitorServiceServer) ReportTask(context.Context, *TaskResult) (*Receipt, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ReportTask not implemented")
 }
-func (UnimplementedBeaconServiceServer) RequestTask(*Host, BeaconService_RequestTaskServer) error {
+func (UnimplementedMonitorServiceServer) RequestTask(*Host, MonitorService_RequestTaskServer) error {
 	return status.Errorf(codes.Unimplemented, "method RequestTask not implemented")
 }
-func (UnimplementedBeaconServiceServer) IOStream(BeaconService_IOStreamServer) error {
+func (UnimplementedMonitorServiceServer) IOStream(MonitorService_IOStreamServer) error {
 	return status.Errorf(codes.Unimplemented, "method IOStream not implemented")
 }
-func (UnimplementedBeaconServiceServer) LookupGeoIP(context.Context, *GeoIP) (*GeoIP, error) {
+func (UnimplementedMonitorServiceServer) LookupGeoIP(context.Context, *GeoIP) (*GeoIP, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method LookupGeoIP not implemented")
 }
-func (UnimplementedBeaconServiceServer) DiscoverServer(context.Context, *DiscoverServerRequest) (*DiscoverServerResponse, error) {
+func (UnimplementedMonitorServiceServer) DiscoverServer(context.Context, *DiscoverServerRequest) (*DiscoverServerResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DiscoverServer not implemented")
 }
 
-// UnsafeBeaconServiceServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to BeaconServiceServer will
+// UnsafeMonitorServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to MonitorServiceServer will
 // result in compilation errors.
-type UnsafeBeaconServiceServer interface {
-	mustEmbedUnimplementedBeaconServiceServer()
+type UnsafeMonitorServiceServer interface {
+	mustEmbedUnimplementedMonitorServiceServer()
 }
 
-func RegisterBeaconServiceServer(s grpc.ServiceRegistrar, srv BeaconServiceServer) {
-	s.RegisterService(&BeaconService_ServiceDesc, srv)
+func RegisterMonitorServiceServer(s grpc.ServiceRegistrar, srv MonitorServiceServer) {
+	s.RegisterService(&MonitorService_ServiceDesc, srv)
 }
 
-func _BeaconService_ReportSystemState_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _MonitorService_ReportSystemState_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(State)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(BeaconServiceServer).ReportSystemState(ctx, in)
+		return srv.(MonitorServiceServer).ReportSystemState(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: BeaconService_ReportSystemState_FullMethodName,
+		FullMethod: MonitorService_ReportSystemState_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(BeaconServiceServer).ReportSystemState(ctx, req.(*State))
+		return srv.(MonitorServiceServer).ReportSystemState(ctx, req.(*State))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _BeaconService_ReportSystemInfo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _MonitorService_ReportSystemInfo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(Host)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(BeaconServiceServer).ReportSystemInfo(ctx, in)
+		return srv.(MonitorServiceServer).ReportSystemInfo(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: BeaconService_ReportSystemInfo_FullMethodName,
+		FullMethod: MonitorService_ReportSystemInfo_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(BeaconServiceServer).ReportSystemInfo(ctx, req.(*Host))
+		return srv.(MonitorServiceServer).ReportSystemInfo(ctx, req.(*Host))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _BeaconService_ReportTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _MonitorService_ReportTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(TaskResult)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(BeaconServiceServer).ReportTask(ctx, in)
+		return srv.(MonitorServiceServer).ReportTask(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: BeaconService_ReportTask_FullMethodName,
+		FullMethod: MonitorService_ReportTask_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(BeaconServiceServer).ReportTask(ctx, req.(*TaskResult))
+		return srv.(MonitorServiceServer).ReportTask(ctx, req.(*TaskResult))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _BeaconService_RequestTask_Handler(srv interface{}, stream grpc.ServerStream) error {
+func _MonitorService_RequestTask_Handler(srv interface{}, stream grpc.ServerStream) error {
 	m := new(Host)
 	if err := stream.RecvMsg(m); err != nil {
 		return err
 	}
-	return srv.(BeaconServiceServer).RequestTask(m, &beaconServiceRequestTaskServer{stream})
+	return srv.(MonitorServiceServer).RequestTask(m, &monitorServiceRequestTaskServer{stream})
 }
 
-type BeaconService_RequestTaskServer interface {
+type MonitorService_RequestTaskServer interface {
 	Send(*Task) error
 	grpc.ServerStream
 }
 
-type beaconServiceRequestTaskServer struct {
+type monitorServiceRequestTaskServer struct {
 	grpc.ServerStream
 }
 
-func (x *beaconServiceRequestTaskServer) Send(m *Task) error {
+func (x *monitorServiceRequestTaskServer) Send(m *Task) error {
 	return x.ServerStream.SendMsg(m)
 }
 
-func _BeaconService_IOStream_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(BeaconServiceServer).IOStream(&beaconServiceIOStreamServer{stream})
+func _MonitorService_IOStream_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(MonitorServiceServer).IOStream(&monitorServiceIOStreamServer{stream})
 }
 
-type BeaconService_IOStreamServer interface {
+type MonitorService_IOStreamServer interface {
 	Send(*IOStreamData) error
 	Recv() (*IOStreamData, error)
 	grpc.ServerStream
 }
 
-type beaconServiceIOStreamServer struct {
+type monitorServiceIOStreamServer struct {
 	grpc.ServerStream
 }
 
-func (x *beaconServiceIOStreamServer) Send(m *IOStreamData) error {
+func (x *monitorServiceIOStreamServer) Send(m *IOStreamData) error {
 	return x.ServerStream.SendMsg(m)
 }
 
-func (x *beaconServiceIOStreamServer) Recv() (*IOStreamData, error) {
+func (x *monitorServiceIOStreamServer) Recv() (*IOStreamData, error) {
 	m := new(IOStreamData)
 	if err := x.ServerStream.RecvMsg(m); err != nil {
 		return nil, err
@@ -308,79 +308,79 @@ func (x *beaconServiceIOStreamServer) Recv() (*IOStreamData, error) {
 	return m, nil
 }
 
-func _BeaconService_LookupGeoIP_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _MonitorService_LookupGeoIP_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GeoIP)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(BeaconServiceServer).LookupGeoIP(ctx, in)
+		return srv.(MonitorServiceServer).LookupGeoIP(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: BeaconService_LookupGeoIP_FullMethodName,
+		FullMethod: MonitorService_LookupGeoIP_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(BeaconServiceServer).LookupGeoIP(ctx, req.(*GeoIP))
+		return srv.(MonitorServiceServer).LookupGeoIP(ctx, req.(*GeoIP))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _BeaconService_DiscoverServer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _MonitorService_DiscoverServer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DiscoverServerRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(BeaconServiceServer).DiscoverServer(ctx, in)
+		return srv.(MonitorServiceServer).DiscoverServer(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: BeaconService_DiscoverServer_FullMethodName,
+		FullMethod: MonitorService_DiscoverServer_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(BeaconServiceServer).DiscoverServer(ctx, req.(*DiscoverServerRequest))
+		return srv.(MonitorServiceServer).DiscoverServer(ctx, req.(*DiscoverServerRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-// BeaconService_ServiceDesc is the grpc.ServiceDesc for BeaconService service.
+// MonitorService_ServiceDesc is the grpc.ServiceDesc for MonitorService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
-var BeaconService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "proto.BeaconService",
-	HandlerType: (*BeaconServiceServer)(nil),
+var MonitorService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "proto.MonitorService",
+	HandlerType: (*MonitorServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
 			MethodName: "ReportSystemState",
-			Handler:    _BeaconService_ReportSystemState_Handler,
+			Handler:    _MonitorService_ReportSystemState_Handler,
 		},
 		{
 			MethodName: "ReportSystemInfo",
-			Handler:    _BeaconService_ReportSystemInfo_Handler,
+			Handler:    _MonitorService_ReportSystemInfo_Handler,
 		},
 		{
 			MethodName: "ReportTask",
-			Handler:    _BeaconService_ReportTask_Handler,
+			Handler:    _MonitorService_ReportTask_Handler,
 		},
 		{
 			MethodName: "LookupGeoIP",
-			Handler:    _BeaconService_LookupGeoIP_Handler,
+			Handler:    _MonitorService_LookupGeoIP_Handler,
 		},
 		{
 			MethodName: "DiscoverServer",
-			Handler:    _BeaconService_DiscoverServer_Handler,
+			Handler:    _MonitorService_DiscoverServer_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{
 		{
 			StreamName:    "RequestTask",
-			Handler:       _BeaconService_RequestTask_Handler,
+			Handler:       _MonitorService_RequestTask_Handler,
 			ServerStreams: true,
 		},
 		{
 			StreamName:    "IOStream",
-			Handler:       _BeaconService_IOStream_Handler,
+			Handler:       _MonitorService_IOStream_Handler,
 			ServerStreams: true,
 			ClientStreams: true,
 		},

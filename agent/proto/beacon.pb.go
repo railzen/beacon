@@ -835,8 +835,8 @@ const file_proto_beacon_proto_rawDesc = "" +
 	"\x04data\x18\x01 \x01(\fR\x04data\":\n" +
 	"\x05GeoIP\x12\x0e\n" +
 	"\x02ip\x18\x01 \x01(\tR\x02ip\x12!\n" +
-	"\fcountry_code\x18\x02 \x01(\tR\vcountryCode2\x91\x03\n" +
-	"\rBeaconService\x123\n" +
+	"\fcountry_code\x18\x02 \x01(\tR\vcountryCode2\x92\x03\n" +
+	"\x0eMonitorService\x123\n" +
 	"\x11ReportSystemState\x12\f.proto.State\x1a\x0e.proto.Receipt\"\x00\x121\n" +
 	"\x10ReportSystemInfo\x12\v.proto.Host\x1a\x0e.proto.Receipt\"\x00\x121\n" +
 	"\n" +
@@ -873,20 +873,20 @@ var file_proto_beacon_proto_goTypes = []any{
 }
 var file_proto_beacon_proto_depIdxs = []int32{
 	4, // 0: proto.State.temperatures:type_name -> proto.State_SensorTemperature
-	3, // 1: proto.BeaconService.ReportSystemState:input_type -> proto.State
-	2, // 2: proto.BeaconService.ReportSystemInfo:input_type -> proto.Host
-	6, // 3: proto.BeaconService.ReportTask:input_type -> proto.TaskResult
-	2, // 4: proto.BeaconService.RequestTask:input_type -> proto.Host
-	8, // 5: proto.BeaconService.IOStream:input_type -> proto.IOStreamData
-	9, // 6: proto.BeaconService.LookupGeoIP:input_type -> proto.GeoIP
-	0, // 7: proto.BeaconService.DiscoverServer:input_type -> proto.DiscoverServerRequest
-	7, // 8: proto.BeaconService.ReportSystemState:output_type -> proto.Receipt
-	7, // 9: proto.BeaconService.ReportSystemInfo:output_type -> proto.Receipt
-	7, // 10: proto.BeaconService.ReportTask:output_type -> proto.Receipt
-	5, // 11: proto.BeaconService.RequestTask:output_type -> proto.Task
-	8, // 12: proto.BeaconService.IOStream:output_type -> proto.IOStreamData
-	9, // 13: proto.BeaconService.LookupGeoIP:output_type -> proto.GeoIP
-	1, // 14: proto.BeaconService.DiscoverServer:output_type -> proto.DiscoverServerResponse
+	3, // 1: proto.MonitorService.ReportSystemState:input_type -> proto.State
+	2, // 2: proto.MonitorService.ReportSystemInfo:input_type -> proto.Host
+	6, // 3: proto.MonitorService.ReportTask:input_type -> proto.TaskResult
+	2, // 4: proto.MonitorService.RequestTask:input_type -> proto.Host
+	8, // 5: proto.MonitorService.IOStream:input_type -> proto.IOStreamData
+	9, // 6: proto.MonitorService.LookupGeoIP:input_type -> proto.GeoIP
+	0, // 7: proto.MonitorService.DiscoverServer:input_type -> proto.DiscoverServerRequest
+	7, // 8: proto.MonitorService.ReportSystemState:output_type -> proto.Receipt
+	7, // 9: proto.MonitorService.ReportSystemInfo:output_type -> proto.Receipt
+	7, // 10: proto.MonitorService.ReportTask:output_type -> proto.Receipt
+	5, // 11: proto.MonitorService.RequestTask:output_type -> proto.Task
+	8, // 12: proto.MonitorService.IOStream:output_type -> proto.IOStreamData
+	9, // 13: proto.MonitorService.LookupGeoIP:output_type -> proto.GeoIP
+	1, // 14: proto.MonitorService.DiscoverServer:output_type -> proto.DiscoverServerResponse
 	8, // [8:15] is the sub-list for method output_type
 	1, // [1:8] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name

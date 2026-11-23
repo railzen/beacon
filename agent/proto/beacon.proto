@@ -3,7 +3,7 @@ option go_package = "./proto";
 
 package proto;
 
-service BeaconService {
+service MonitorService {
     rpc ReportSystemState(State) returns (Receipt) {}
     rpc ReportSystemInfo(Host) returns (Receipt) {}
     rpc ReportTask(TaskResult) returns (Receipt) {}

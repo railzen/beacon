@@ -84,7 +84,7 @@ type GitHubRelease struct {
 var (
 	version     string
 	arch        string
-	client      pb.BeaconServiceClient
+	client      pb.MonitorServiceClient
 	initialized bool
 	dnsResolver = &net.Resolver{PreferGo: true}
 )
@@ -314,7 +314,7 @@ func CallDiscoverServer(grpcAddr, discoverKey string) (string, error) {
 	}
 	defer conn.Close()
 
-	client := pb.NewBeaconServiceClient(conn)
+	client := pb.NewMonitorServiceClient(conn)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -509,7 +509,7 @@ func run() {
 			retry()
 			continue
 		}
-		client = pb.NewBeaconServiceClient(conn)
+		client = pb.NewMonitorServiceClient(conn)
 		// 第一步注册
 		timeOutCtx, cancel := context.WithTimeout(context.Background(), networkTimeOut)
 		_, err = client.ReportSystemInfo(timeOutCtx, monitor.GetHost().PB())
@@ -593,7 +593,7 @@ func runService(action string, flags []string) {
 	}
 }
 
-func receiveTasks(tasks pb.BeaconService_RequestTaskClient) error {
+func receiveTasks(tasks pb.MonitorService_RequestTaskClient) error {
 	var err error
 	defer printf("receiveTasks exit %v => %v", time.Now(), err)
 	for {

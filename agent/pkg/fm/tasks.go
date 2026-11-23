@@ -17,33 +17,33 @@ import (
 
 // lockedStream 串行化 Send/CloseSend：download 在独立协程中发送，gRPC 流不允许并发写
 type lockedStream struct {
-	pb.BeaconService_IOStreamClient
+	pb.MonitorService_IOStreamClient
 	mu sync.Mutex
 }
 
-func NewLockedStream(stream pb.BeaconService_IOStreamClient) pb.BeaconService_IOStreamClient {
-	return &lockedStream{BeaconService_IOStreamClient: stream}
+func NewLockedStream(stream pb.MonitorService_IOStreamClient) pb.MonitorService_IOStreamClient {
+	return &lockedStream{MonitorService_IOStreamClient: stream}
 }
 
 func (s *lockedStream) Send(data *pb.IOStreamData) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.BeaconService_IOStreamClient.Send(data)
+	return s.MonitorService_IOStreamClient.Send(data)
 }
 
 func (s *lockedStream) CloseSend() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.BeaconService_IOStreamClient.CloseSend()
+	return s.MonitorService_IOStreamClient.CloseSend()
 }
 
 type Task struct {
-	taskClient pb.BeaconService_IOStreamClient
+	taskClient pb.MonitorService_IOStreamClient
 	printf     func(string, ...interface{})
 	remoteData *pb.IOStreamData
 }
 
-func NewFMClient(client pb.BeaconService_IOStreamClient, printFunc func(string, ...interface{})) *Task {
+func NewFMClient(client pb.MonitorService_IOStreamClient, printFunc func(string, ...interface{})) *Task {
 	return &Task{
 		taskClient: client,
 		printf:     printFunc,

@@ -63,7 +63,7 @@ func ServeRPC(port uint) {
 		}),
 	)
 	rpcService.BeaconHandlerSingleton = rpcService.NewBeaconHandler()
-	pb.RegisterBeaconServiceServer(server, rpcService.BeaconHandlerSingleton)
+	pb.RegisterMonitorServiceServer(server, rpcService.BeaconHandlerSingleton)
 	grpcServerLock.Lock()
 	standaloneGRPCServer = server
 	grpcServerLock.Unlock()
@@ -108,7 +108,7 @@ func ServeMultiplex(port uint, httpHandler http.Handler) error {
 		}),
 	)
 	rpcService.BeaconHandlerSingleton = rpcService.NewBeaconHandler()
-	pb.RegisterBeaconServiceServer(grpcServer, rpcService.BeaconHandlerSingleton)
+	pb.RegisterMonitorServiceServer(grpcServer, rpcService.BeaconHandlerSingleton)
 	multiplexGRPCServer = grpcServer
 
 	// 创建多路复用处理器

@@ -32,7 +32,7 @@ func WithTaskStreamAbort(ctx context.Context, abort func()) context.Context {
 // AbortTaskStream 中断端口复用模式下的任务流，非复用模式下为空操作。
 // 复用模式的 Send 把写交接给 HTTP 处理协程即返回，写入可能仍卡在对端流控上，
 // 流被替换或驱逐后不会再有 Send 触发超时，必须由丢弃该流的一方显式中断。
-func AbortTaskStream(stream pb.BeaconService_RequestTaskServer) {
+func AbortTaskStream(stream pb.MonitorService_RequestTaskServer) {
 	if stream == nil {
 		return
 	}
@@ -73,13 +73,13 @@ type Server struct {
 	State      *HostState `gorm:"-"`
 	LastActive time.Time  `gorm:"-"`
 
-	TaskClose        chan error                        `gorm:"-" json:"-"`
-	TaskCloseLock    *sync.Mutex                       `gorm:"-" json:"-"`
-	TaskSendLock     *sync.Mutex                       `gorm:"-" json:"-"`
-	TaskDispatchLock *sync.Mutex                       `gorm:"-" json:"-"`
-	TaskDispatchSem  chan struct{}                     `gorm:"-" json:"-"`
-	TaskStream       pb.BeaconService_RequestTaskServer `gorm:"-" json:"-"`
-	RuntimeLock      *sync.RWMutex                     `gorm:"-" json:"-"`
+	TaskClose        chan error                          `gorm:"-" json:"-"`
+	TaskCloseLock    *sync.Mutex                         `gorm:"-" json:"-"`
+	TaskSendLock     *sync.Mutex                         `gorm:"-" json:"-"`
+	TaskDispatchLock *sync.Mutex                         `gorm:"-" json:"-"`
+	TaskDispatchSem  chan struct{}                       `gorm:"-" json:"-"`
+	TaskStream       pb.MonitorService_RequestTaskServer `gorm:"-" json:"-"`
+	RuntimeLock      *sync.RWMutex                       `gorm:"-" json:"-"`
 
 	PrevTransferInSnapshot  uint64 `gorm:"-" json:"-"` // 上次数据点时的入站使用量
 	PrevTransferOutSnapshot uint64 `gorm:"-" json:"-"` // 上次数据点时的出站使用量
