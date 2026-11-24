@@ -349,8 +349,6 @@ html[nz-theme='dark'] #subscriptionForm.server-locked .field:not(.subscription-l
 </style>
 <div class="nb-container dashboard-mobile-page">
     <div class="ui container">
-        {{$hasSubscriptionNotes := false}}
-        {{range $subscription := .Subscriptions}}{{if $subscription.Note}}{{$hasSubscriptionNotes = true}}{{end}}{{end}}
         <div class="ui stackable middle aligned grid subscription-header-grid">
             <div class="left aligned sixteen wide column subscription-overview">
                 <div id="subscriptionOverviewGrid" class="subscription-overview-grid" style="visibility: hidden;">
@@ -391,45 +389,19 @@ html[nz-theme='dark'] #subscriptionForm.server-locked .field:not(.subscription-l
                             {{tr "RemainingDays"}}
                             <span id="subscriptionRemainingSort" class="subscription-remaining-sort" title="{{tr "SortByRemainingDays"}}" role="button" tabindex="0" aria-pressed="false"><i class="sort amount down icon"></i></span>
                         </th>
-                        {{$priceSortable := $.Conf.EnableCurrencyConversion}}
-                        <th{{if $priceSortable}} class="subscription-price-header"{{end}}>{{if $.Conf.ShowMonthlyPrice}}{{tr "PriceMonthly"}}{{else}}{{tr "Price"}}{{end}}{{if $priceSortable}} <span id="subscriptionPriceSort" class="subscription-price-sort" title="{{tr "SortByPrice"}}" role="button" tabindex="0" aria-pressed="false"><i class="sort amount down icon"></i></span>{{end}}</th>
+                        <th id="subscription-price-header"><span id="subscription-price-label">{{tr "Price"}}</span> <span id="subscriptionPriceSort" class="subscription-price-sort" title="{{tr "SortByPrice"}}" role="button" tabindex="0" aria-pressed="false" hidden><i class="sort amount down icon"></i></span></th>
                         <th>{{tr "PriceUnit"}}</th>
-                        {{if $hasSubscriptionNotes}}<th>{{tr "Note"}}</th>{{end}}
+                        <th id="subscription-note-header" hidden>{{tr "Note"}}</th>
                         <th>{{tr "Administration"}}</th>
                     </tr>
                 </thead>
-                <tbody>
-                    {{range $subscription := .Subscriptions}}
-                    <tr class="subscription-row" data-subscription-group="{{$subscription.Group}}" data-enabled="{{if $subscription.Enabled}}1{{else}}0{{end}}" data-lifetime="{{if $subscription.Lifetime}}1{{else}}0{{end}}" data-has-end="{{if $subscription.HasEndDate}}1{{else}}0{{end}}" data-remaining-days="{{$subscription.RemainingDays}}" data-has-cost="{{if $subscription.HasCost}}1{{else}}0{{end}}" data-monthly-cost="{{$subscription.MonthlyCost}}" data-yearly-cost="{{$subscription.YearlyCost}}" data-cost-currency="{{$subscription.CostCurrency}}" data-display-amount="{{$subscription.DisplayAmount}}" data-original-price="{{$subscription.Price}}" data-original-currency="{{$subscription.Currency}}">
-                        <td data-label="{{tr "SelectAll"}}" class="subscription-select-column">{{if $subscription.Manual}}<input type="checkbox" class="beacon-subscriptions" value="{{$subscription.ID}}">{{else}}-{{end}}</td>
-                        <td data-label="ID">{{if $subscription.Manual}}{{$subscription.ID}}({{$subscription.DisplayIndex}}){{else}}S{{$subscription.ID}}{{end}}</td>
-                        <td data-label="{{tr "Name"}}">{{$subscription.Name}}</td>
-                        <td data-label="{{tr "SubscriptionGroup"}}">{{$subscription.Group}}</td>
-                        <td data-label="{{tr "SubscriptionEndDate"}}">{{if $subscription.EndDate}}{{$subscription.EndDate}}{{else}}-{{end}}</td>
-                        <td data-label="{{tr "RemainingDays"}}" class="{{if not $subscription.Enabled}}subscription-days-disabled{{else if $subscription.Lifetime}}subscription-days-lifetime{{else if $subscription.HasEndDate}}{{if lt $subscription.RemainingDays 0}}subscription-days-expired{{else if le $subscription.RemainingDays 3}}subscription-days-danger{{else if le $subscription.RemainingDays 7}}subscription-days-warning{{end}}{{end}}">{{if not $subscription.Enabled}}{{tr "Disabled"}}{{else if $subscription.Lifetime}}{{tr "Lifetime"}}{{else if $subscription.HasEndDate}}{{if lt $subscription.RemainingDays 0}}{{tr "Expired"}}{{else}}{{$subscription.RemainingDays}}{{end}}{{else}}-{{end}}</td>
-                        <td data-label="{{if $.Conf.ShowMonthlyPrice}}{{tr "PriceMonthly"}}{{else}}{{tr "Price"}}{{end}}"{{if not $subscription.Enabled}} class="subscription-price-disabled"{{end}}>{{if $subscription.DisplayAmount}}{{$subscription.DisplayAmount}}{{if $subscription.DisplayUnit}} {{$subscription.DisplayUnit}}{{end}}{{if $subscription.OriginalAmount}} <span class="subscription-original-price">({{$subscription.OriginalAmount}}{{if $subscription.OriginalUnit}} {{$subscription.OriginalUnit}}{{end}})</span>{{end}}{{else if $subscription.Price}}{{$subscription.Price}}{{if $subscription.Currency}} {{$subscription.Currency}}{{end}}{{else}}-{{end}}{{if $subscription.CostReason}} <span class="subscription-cost-hint" data-tooltip="{{tr $subscription.CostReason}}" data-position="top center"><i class="exclamation circle icon"></i></span>{{end}}</td>
-                        <td data-label="{{tr "PriceUnit"}}">{{if $subscription.PriceUnitLabel}}{{$subscription.PriceUnitLabel}}{{else}}-{{end}}</td>
-                        {{if $hasSubscriptionNotes}}<td data-label="{{tr "Note"}}">{{if $subscription.Note}}<span class="subscription-note" title="{{$subscription.Note}}">{{$subscription.Note}}</span>{{else}}-{{end}}</td>{{end}}
-                        <td data-label="{{tr "Administration"}}">
-                            <div class="ui mini icon buttons">
-                                {{if $subscription.Server}}
-                                <button type="button" class="ui button" title="{{tr "EditSubscription"}}" onclick="PublicNoteEditor.open({server: {{$subscription.ServerData}}, saveDirect: true, billingOnly: true})"><i class="edit icon"></i></button>
-                                {{else}}
-                                <button type="button" class="ui button" onclick="addOrEditSubscription({{$subscription.FormData}})"><i class="edit icon"></i></button>
-                                {{end}}
-                                {{if $subscription.Link}}<a class="ui button" href="{{$subscription.Link}}" target="_blank" rel="noopener noreferrer" title="{{tr "OpenLink"}}"><i class="linkify icon"></i></a>{{end}}
-                                {{if $subscription.Manual}}
-                                <button class="ui button" onclick="showConfirm('{{tr "DeleteSubscription"}}','{{tr "ConfirmDeleteSubscription"}}',deleteRequest,'/api/subscription/'+{{$subscription.ID}})"><i class="trash alternate outline icon"></i></button>
-                                {{end}}
-                            </div>
-                        </td>
-                    </tr>
-                    {{end}}
-                </tbody>
+                <tbody id="subscription-rows">
+</tbody>
         </table>
 <script>
 // 统计概览只依赖表格数据和原生 DOM，紧跟表格执行：页尾外部脚本加载期间浏览器会先绘制已解析内容，
 // 放在页尾脚本里渲染会先露出一块空白（窄屏下还会因即将到期卡片换行导致表格下跳）
+beaconRenderSubscriptions();
 const subscriptionRows = Array.from(document.querySelectorAll('tr.subscription-row'));
 const subscriptionRowOriginalIndexes = new Map(subscriptionRows.map(function (row, index) {
     return [row, index];
@@ -485,11 +457,8 @@ function renderSubscriptionCosts(elementID, costs, format) {
 }
 
 function subscriptionDueLabel(days) {
-    if (days === 0) return '{{tr "SubscriptionDueToday"}}';
-    const label = days === 1
-        ? '{{tr "SubscriptionDueInDays" (toValMap "__DAYS__") 1}}'
-        : '{{tr "SubscriptionDueInDays" (toValMap "__DAYS__") 2}}';
-    return label.replace('__DAYS__', days);
+    if (days === 0) return beaconT('SubscriptionDueToday');
+    return beaconT('SubscriptionDueInDays', {Value: String(days)}, days === 1 ? 1 : 2);
 }
 
 // 与表格"剩余天数"列的着色阈值保持一致
@@ -557,7 +526,7 @@ function filterSubscriptionsByGroup(group) {
             addSubscriptionCost(yearlyCosts, currency, parseFloat(row.dataset.yearlyCost) || 0);
         }
     });
-    renderSubscriptionCosts('subscriptionStatMonthly', monthlyCosts, '{{tr "SubscriptionMonthlyEquivalent" (toValMap "__AMOUNT__")}}');
+    renderSubscriptionCosts('subscriptionStatMonthly', monthlyCosts, beaconT('SubscriptionMonthlyEquivalent', {Value: '__AMOUNT__'}));
     renderSubscriptionCosts('subscriptionStatYearly', yearlyCosts);
     renderUpcomingSubscriptions();
 }
@@ -593,12 +562,7 @@ document.getElementById('subscriptionOverviewGrid').style.visibility = '';
                 <div class="field"><label>{{tr "Price"}}</label><input type="text" name="Price"></div>
                 <div class="field">
                     <label>{{tr "Currency"}}</label>
-                    <select name="Currency" class="ui fluid dropdown currency-priority-dropdown">
-                        {{range .Currencies}}{{if eq .Code "CNY"}}<option value="{{.Code}}">{{.Code}} - {{.Name}}</option>{{end}}{{end}}
-                        {{range .Currencies}}{{if eq .Code "USD"}}<option value="{{.Code}}">{{.Code}} - {{.Name}}</option>{{end}}{{end}}
-                        {{range .Currencies}}{{if eq .Code "EUR"}}<option value="{{.Code}}">{{.Code}} - {{.Name}}</option>{{end}}{{end}}
-                        {{range .Currencies}}{{if and (ne .Code "CNY") (ne .Code "USD") (ne .Code "EUR")}}<option value="{{.Code}}">{{.Code}} - {{.Name}}</option>{{end}}{{end}}
-                    </select>
+                    <select name="Currency" class="ui fluid dropdown currency-priority-dropdown"></select>
                 </div>
             </div>
             <div class="field">
@@ -640,6 +604,7 @@ document.getElementById('subscriptionOverviewGrid').style.visibility = '';
 {{template "common/footer" .}}
 <script src="/static/public-note-editor.js?v20260919a"></script>
 <script>
+beaconFillSubscriptionCurrencies();
 function subscriptionFormData() {
     const form = $('#subscriptionForm');
     return {
@@ -699,7 +664,7 @@ function addOrEditSubscription(subscription) {
     const current = subscription || {};
     const serverRow = current.Server === true;
     form.find('[name=Server]').val(serverRow ? '1' : '0');
-    form.closest('.subscription.modal').children('.header').text(subscription ? '{{tr "EditSubscription"}}' : '{{tr "AddSubscription"}}');
+    form.closest('.subscription.modal').children('.header').text(subscription ? beaconT("EditSubscription") : beaconT("AddSubscription"));
     form.find('[name=ID]').val(current.ID || 0);
     form.find('[name=Name]').val(current.Name || '');
     form.find('[name=StartDate]').val(current.StartDate || '');
@@ -708,7 +673,7 @@ function addOrEditSubscription(subscription) {
     form.find('.pne-date-manual[data-target=EndDate]').val(current.EndDate || '');
     form.find('[name=Price]').val(current.Price || '');
     setFormSelectValue(form.find('[name=PriceUnit]'), current.PriceUnit || '年');
-    setFormSelectValue(subscriptionCurrencyDropdown(form), current.Currency || '{{.Conf.BaseCurrency}}');
+    setFormSelectValue(subscriptionCurrencyDropdown(form), current.Currency || (window.BEACON_SUBSCRIPTION && window.BEACON_SUBSCRIPTION.baseCurrency) || "");
     form.find('[name=Group]').val(serverRow ? (current.Group || 'Servers') : (current.Group || 'Default'));
     form.find('[name=DisplayIndex]').val(current.DisplayIndex || 0);
     form.find('[name=Link]').val(current.Link || '');
@@ -786,7 +751,7 @@ function toggleSubscriptionRemainingSort() {
 }
 
 function toggleSubscriptionPriceSort() {
-    if (!subscriptionPriceSort) return;
+    if (!subscriptionPriceSort || subscriptionPriceSort.hidden) return;
     setSubscriptionPriceSortState((subscriptionPriceSortState + 1) % 3);
     if (subscriptionPriceSortState === 0) {
         applySubscriptionRowOrder(subscriptionRows);
@@ -810,7 +775,7 @@ subscriptionRemainingSort.addEventListener('keydown', function (event) {
     event.stopPropagation();
     toggleSubscriptionRemainingSort();
 });
-if (subscriptionPriceSort) {
+if (subscriptionPriceSort && !subscriptionPriceSort.hidden) {
     subscriptionPriceSort.closest('th').addEventListener('click', toggleSubscriptionPriceSort);
     subscriptionPriceSort.addEventListener('keydown', function (event) {
         if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -841,7 +806,7 @@ subscriptionGroupFilter.closest('th').addEventListener('click', function (event)
 });
 
 function batchEditSubscriptionGroup() {
-    const group = prompt('{{tr "InputSubscriptionGroupName"}}');
+    const group = prompt(beaconT("InputSubscriptionGroupName"));
     if (group === null) return;
     const subscriptions = [];
     subscriptionCheckboxes.forEach(function (checkbox) {
@@ -849,7 +814,7 @@ function batchEditSubscriptionGroup() {
     });
     if (subscriptions.length === 0) {
         $.suiAlert({
-            title: '{{tr "NoSubscriptionSelected"}}',
+            title: beaconT("NoSubscriptionSelected"),
             description: '',
             type: 'warning',
             time: '2',

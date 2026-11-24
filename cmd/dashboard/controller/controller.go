@@ -39,7 +39,7 @@ const (
 	webSocketPublicLimit        = 224
 	webSocketAdminLimit         = 32
 	publicWebSocketWriteTimeout = 90 * time.Second
-	natGatewayLimit = 128
+	natGatewayLimit             = 128
 )
 
 var (
@@ -306,16 +306,17 @@ func loadTemplates(tmpl *template.Template, themeDir string) *template.Template 
 
 var funcMap = template.FuncMap{
 	"tr": func(id string, dataAndCount ...interface{}) string {
-		conf := i18n.LocalizeConfig{
-			MessageID: id,
+		// 页面只留下文案编号。浏览器先请求语言列表，再决定加载哪一份翻译。
+		for _, r := range id {
+			if !((r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '_') {
+				return ""
+			}
 		}
-		if len(dataAndCount) > 0 {
-			conf.TemplateData = dataAndCount[0]
+		if id == "" {
+			return ""
 		}
-		if len(dataAndCount) > 1 {
-			conf.PluralCount = dataAndCount[1]
-		}
-		return singleton.Localizer.MustLocalize(&conf)
+		_ = dataAndCount
+		return "[[i18n:" + id + "]]"
 	},
 	"toValMap": func(val interface{}) map[string]interface{} {
 		return map[string]interface{}{

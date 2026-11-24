@@ -1,8 +1,9 @@
 {{define "dashboard-default/terminal"}}
 <!DOCTYPE html>
-<html lang="{{.Conf.Language}}">
+<html lang="">
 
 <head>
+    <script src="/static/beacon-front.js?v20261124f"></script>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,7 +19,7 @@
             document.querySelector('meta[name="viewport"]').content += ', interactive-widget=resizes-content';
         }
     </script>
-    <title>tty@{{.ServerName}} - {{.Title}}</title>
+    <title data-beacon-title="prefix">tty@{{.ServerName}}</title>
     <link rel="shortcut icon" type="image/png" href="/static/logo.svg?v20210804" />
     <link type="text/css" rel="stylesheet" href="/static/cdn/xterm@5.5.0/css/xterm.css" />
 </head>

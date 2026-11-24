@@ -19,7 +19,7 @@ table.ui.basic.table th:nth-child(5) {
         <div class="ui grid">
             <div class="right floated right aligned twelve wide column dashboard-mobile-toolbar">
                 <button class="ui right labeled beacon-primary-btn icon button"
-                            data-clipboard-text="{{if $.Conf.GRPCHost}}{{if $.Conf.GRPCDiscoverKey}}{{if eq $.Conf.Language "zh-CN"}}curl -L https://raw.githubusercontent.com/railzen/beacon/main/script/beacon.sh{{else}}curl -L https://raw.githubusercontent.com/railzen/beacon/main/script/install_en.sh{{end}} -o beacon.sh && chmod +x beacon.sh && ./beacon.sh discover_agent {{$.Conf.GRPCHost}} {{if $.Conf.ProxyGRPCPort}}{{$.Conf.ProxyGRPCPort}}{{else}}{{$.Conf.GRPCPort}}{{end}} {{$.Conf.GRPCDiscoverKey}}{{if $.Conf.TLS}} --tls{{end}}{{if $.Conf.DisableCommandExecuteInInstall}} --disable-command-execute{{end}}{{else}}{{tr "DiscoverDisabledAlert"}}{{end}}{{else}}{{tr "NoDomainAlert"}}{{end}}">
+                            data-beacon-discover data-clipboard-text="">
                             <i class="copy icon"></i> {{tr "AutoDiscover"}}
                 </button>
                 <button class="ui right labeled beacon-primary-btn icon button" onclick="batchEditServerGroup()"><i
@@ -54,82 +54,7 @@ table.ui.basic.table th:nth-child(5) {
                     <th>{{tr "Administration"}}</th>
                 </tr>
             </thead>
-            <tbody>
-                {{range $server := .Servers}}
-                <tr class="server-row">
-                    <td data-label="{{tr "SelectAll"}}">
-                        <input type="checkbox" class="beacon-servers" value="{{$server.ID}}" style="margin-right: 10px;"/>
-                        {{if $server.ShowCountryFlag}}
-                        <i class="fi fi-{{if $server.Host.CountryCode}}{{$server.Host.CountryCode}}{{else}}un{{end}}"></i>
-                        {{end}}
-                    </td>
-                    <td data-label="ID({{tr "DisplayIndex"}})">{{$server.ID}}({{$server.DisplayIndex}})</td>
-                    <td data-label="{{tr "Name"}}">{{$server.Name}}</td>
-                    <td data-label="{{tr "ServerGroup"}}">{{$server.Tag}}</td>
-                    <td data-label="IP" style="white-space: nowrap; vertical-align: middle;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span class="server-ip-address" style="white-space: normal;">{{$server.Host.IP}}</span>
-                            <button class="ui icon mini button ip-copy"
-                                data-clipboard-text="{{$server.Host.IP}}"
-                                data-tooltip="{{tr "ClickToCopy"}} IPv4"
-                                style="margin-left: 2px; flex-shrink: 0;">
-                                <i class="copy icon"></i>
-                            </button>
-                        </div>
-                    </td>
-
-
-                    <td data-label="{{tr "VersionNumber"}}">{{$server.Host.Version}}</td>
-                    <td data-label="{{tr "EnableDDNS"}}">{{if $server.EnableDDNS}}Yes{{else}}No{{end}}</td>
-                    <td data-label="{{tr "HideForGuest"}}">{{if $server.HideForGuest}}Yes{{else}}No{{end}}</td>
-                    <td data-label="{{tr "Secret"}}">
-                        <button class="ui icon green mini button" data-clipboard-text="{{$server.Secret}}" data-tooltip="{{tr "ClickToCopy"}}">
-                            <i class="copy icon"></i>
-                        </button>
-                    </td>
-                    <td data-label="{{tr "OneKeyInstall"}}">
-                        <button class="ui icon green mini button"
-                            data-clipboard-text="{{if $.Conf.GRPCHost}}{{if eq $.Conf.Language "zh-CN"}}curl -L https://raw.githubusercontent.com/railzen/beacon/main/script/beacon.sh{{else}}curl -L https://raw.githubusercontent.com/railzen/beacon/main/script/install_en.sh{{end}} -o beacon.sh && chmod +x beacon.sh && ./beacon.sh install_agent {{$.Conf.GRPCHost}} {{if $.Conf.ProxyGRPCPort}}{{$.Conf.ProxyGRPCPort}}{{else}}{{$.Conf.GRPCPort}}{{end}} {{$server.Secret}}{{if $.Conf.TLS}} --tls{{end}}{{if $.Conf.DisableCommandExecuteInInstall}} --disable-command-execute{{end}}{{else}}{{tr "NoDomainAlert"}}{{end}}"
-                            data-tooltip="{{tr "ClickToCopy"}}">
-                            <i class="linux icon"></i>
-                        </button>
-                        <button class="ui icon green mini button"
-                            data-clipboard-text="{{if $.Conf.GRPCHost}}[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Ssl3 -bor [Net.SecurityProtocolType]::Tls -bor [Net.SecurityProtocolType]::Tls11 -bor [Net.SecurityProtocolType]::Tls12;set-ExecutionPolicy RemoteSigned;Invoke-WebRequest https://raw.githubusercontent.com/railzen/beacon/main/script/extras/install.ps1 -OutFile C:\beacon-install.ps1;powershell.exe C:\beacon-install.ps1 {{$.Conf.GRPCHost}}:{{if $.Conf.ProxyGRPCPort}}{{$.Conf.ProxyGRPCPort}}{{else}}{{$.Conf.GRPCPort}}{{end}} {{$server.Secret}}{{if $.Conf.TLS}} --tls{{end}}{{if $.Conf.DisableCommandExecuteInInstall}} --disable-command-execute{{end}}{{else}}{{tr "NoDomainAlert"}}{{end}}"
-                            data-tooltip="{{tr "ClickToCopy"}}">
-                            <i class="windows icon"></i>
-                        </button>
-                        <button class="ui icon green mini button"
-                            data-clipboard-text="{{if $.Conf.GRPCHost}}curl -L https://raw.githubusercontent.com/railzen/beacon/main/script/extras/install.command -o beacon.command && chmod +x beacon.command && sudo ./beacon.command install_agent {{$.Conf.GRPCHost}} {{if $.Conf.ProxyGRPCPort}}{{$.Conf.ProxyGRPCPort}}{{else}}{{$.Conf.GRPCPort}}{{end}} {{$server.Secret}}{{if $.Conf.TLS}} --tls{{end}}{{if $.Conf.DisableCommandExecuteInInstall}} --disable-command-execute{{end}}{{else}}{{tr "NoDomainAlert"}}{{end}}"
-                            data-tooltip="{{tr "ClickToCopy"}}">
-                            <i class="apple icon"></i>
-                        </button>
-                    </td>
-                    <td data-label="{{tr "Note"}}">
-                        {{if $server.Note}}
-                            <button class="ui icon green mini button" title="{{ $server.Note }}" onclick="addOrEditServer({{$server.MarshalForDashboard}})"><i class="sticky note icon"></i></button>
-                        {{end}}
-                    </td>
-                    <td data-label="{{tr "PublicNote"}}">
-                        <button class="ui icon green mini button" title="{{ $server.PublicNote }}" onclick="PublicNoteEditor.open({server: {{$server.MarshalForDashboard}}, saveDirect: true})">
-                            <i class="sticky edit icon"></i>
-                        </button>
-                    </td>
-                    <td data-label="{{tr "Administration"}}">
-                        <div class="ui mini icon buttons">
-                            <button class="ui button" onclick="connectToServer({{$server.ID}})">
-                                <i class="terminal icon"></i>
-                            </button>
-                            <button class="ui button" onclick="addOrEditServer({{$server.MarshalForDashboard}})">
-                                <i class="edit icon"></i>
-                            </button>
-                            <button class="ui button"
-                                onclick="showConfirm('{{tr "DeleteServer"}}','{{tr "ConfirmToDeleteServer"}}',deleteRequest,'/api/server/'+{{$server.ID}})">
-                                <i class="trash alternate outline icon"></i>
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-                {{end}}
+            <tbody id="server-rows">
             </tbody>
         </table>
     </div>
@@ -141,6 +66,7 @@ table.ui.basic.table th:nth-child(5) {
 <script src="/static/public-note-editor.js?v20261012d"></script>
 <script src="/static/cdn/clipboard@2.0.11/dist/clipboard.min.js"></script>
 <script>
+    beaconRenderAdminServers();
     var clipboard = new ClipboardJS('.ui.icon.green.mini.button');
     var clipboardip = new ClipboardJS('.ui.icon.mini.button');
     var clipboardAll = new ClipboardJS('button[data-clipboard-text]');
@@ -160,7 +86,7 @@ table.ui.basic.table th:nth-child(5) {
         })
         if (servers.length == 0) {
             $.suiAlert({
-                title: '{{tr "NoServerSelected"}}',
+                title: beaconT("NoServerSelected"),
                 description: '',
                 type: 'warning',
                 time: '2',
@@ -172,7 +98,7 @@ table.ui.basic.table th:nth-child(5) {
             .then((resp) => {
                 if (resp.code == 200) {
                     $.suiAlert({
-                        title: '{{tr "ExecutionResults"}}',
+                        title: beaconT("ExecutionResults"),
                         description: resp.message,
                         type: 'success',
                         time: '3',
@@ -198,7 +124,7 @@ table.ui.basic.table th:nth-child(5) {
             })
     }
     function batchEditServerGroup() {
-        let groupName = prompt('{{tr "InputServerGroupName"}}')
+        let groupName = prompt(beaconT("InputServerGroupName"))
         if (groupName === null) {
             return
         }
@@ -210,7 +136,7 @@ table.ui.basic.table th:nth-child(5) {
         })
         if (servers.length == 0) {
             $.suiAlert({
-                title: '{{tr "NoServerSelected"}}',
+                title: beaconT("NoServerSelected"),
                 description: '',
                 type: 'warning',
                 time: '2',
@@ -222,7 +148,7 @@ table.ui.basic.table th:nth-child(5) {
             .then((resp) => {
                 if (resp.code == 200) {
                     $.suiAlert({
-                        title: '{{tr "ExecutionResults"}}',
+                        title: beaconT("ExecutionResults"),
                         description: resp.message,
                         type: 'success',
                         time: '3',
@@ -257,7 +183,7 @@ table.ui.basic.table th:nth-child(5) {
         })
         if (servers.length == 0) {
             $.suiAlert({
-                title: '{{tr "NoServerSelected"}}',
+                title: beaconT("NoServerSelected"),
                 description: '',
                 type: 'warning',
                 time: '2',
@@ -265,7 +191,7 @@ table.ui.basic.table th:nth-child(5) {
             });
             return
         }
-        showConfirm('{{tr "DeleteServer"}}', '{{tr "ConfirmToDeleteServer"}}', () => postJson('/api/batch-delete-server', servers), '')
+        showConfirm(beaconT("DeleteServer"), beaconT("ConfirmToDeleteServer"), () => postJson('/api/batch-delete-server', servers), '')
     }
 </script>
 
@@ -302,7 +228,7 @@ document.addEventListener("DOMContentLoaded", function() {
             if (mobileIPMedia.matches) {
                 target.setAttribute('role', 'button');
                 target.setAttribute('tabindex', '0');
-                target.setAttribute('aria-label', '{{tr "ClickToCopy"}} IPv4');
+                target.setAttribute('aria-label', beaconT("ClickToCopy") + " IPv4");
             } else {
                 target.removeAttribute('role');
                 target.removeAttribute('tabindex');

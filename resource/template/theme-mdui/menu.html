@@ -15,16 +15,13 @@
       <a href="/network" class='mdui-ripple mdui-ripple-white mdui-hoverable{{if eq .MatchedPath "/network"}} mdui-tab-active{{end}}'><i class="mdui-icon material-icons">network_check</i>{{tr "NetworkSpiter"}}</a>
       {{end}}
       <div class="mdui-toolbar-spacer"></div>
-      {{if .Admin}}
-        {{if .IsAdminPage}}
-        <a href="/" class='mdui-ripple mdui-ripple-white mdui-hoverable {{if eq .MatchedPath "/"}} mdui-tab-active{{end}}'><i class="mdui-icon material-icons">arrow_back</i>{{tr "BackToHomepage"}}</a>
-        {{else}}
-        <a href="/server" class="mdui-ripple mdui-ripple-white mdui-hoverable"><i class="mdui-icon material-icons">arrow_forward</i>{{tr "AdminPanel"}}</a>
-        {{end}}
-        <a class="mdui-ripple mdui-ripple-white mdui-hoverable" onclick="showConfirm('{{tr "ConfirmLogout"}}','{{tr "AfterLoggingOutYouHaveToLoginAgain"}}',logout,{{.Admin.ID}})"><i class="mdui-icon material-icons">directions_run</i>{{tr "Logout"}}</a>
+      {{if .IsAdminPage}}
+      <a data-beacon-auth="admin" hidden href="/" class='mdui-ripple mdui-ripple-white mdui-hoverable'><i class="mdui-icon material-icons">arrow_back</i>{{tr "BackToHomepage"}}</a>
       {{else}}
-      <a href="/login" class="mdui-ripple mdui-ripple-white mdui-hoverable">{{tr "Login"}}</a>
+      <a data-beacon-auth="admin" hidden href="/server" class="mdui-ripple mdui-ripple-white mdui-hoverable"><i class="mdui-icon material-icons">arrow_forward</i>{{tr "AdminPanel"}}</a>
       {{end}}
+      <a data-beacon-auth="admin" hidden class="mdui-ripple mdui-ripple-white mdui-hoverable" onclick="showConfirm(beaconT('ConfirmLogout'),beaconT('AfterLoggingOutYouHaveToLoginAgain'),logout,window.BEACON.admin && window.BEACON.admin.id)"><i class="mdui-icon material-icons">directions_run</i>{{tr "Logout"}}</a>
+      <a data-beacon-auth="guest" hidden href="/login" class="mdui-ripple mdui-ripple-white mdui-hoverable">{{tr "Login"}}</a>
     </div>
   </div>
 

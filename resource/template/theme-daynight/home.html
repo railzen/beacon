@@ -1,12 +1,13 @@
 {{define "theme-daynight/home"}}
 <!doctype html>
-<html lang="{{.Conf.Language}}">
+<html lang="">
 
 <head>
+    <script src="/static/beacon-front.js?v20261124f"></script>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-    <title>{{.Title}}</title>
+    <title data-beacon-title="page">{{.Title}}</title>
     <link rel="shortcut icon" type="image/png" href="/static/logo.svg?v20210804" />
 
     <link rel="stylesheet" href="/static/theme-daynight/css/main.css?v202108042286">
@@ -25,7 +26,7 @@
                 <a href="/">
                     <img src="/static/logo.svg?v20210804" alt='{{tr "BeaconBrand"}}' width="50" height="50">
                 </a>
-                <a href="/">{{.Conf.Site.Brand}}</a>
+                <a href="/"><span data-beacon-text="brand"></span></a>
             </figure>
             <div class="icon-container">
                 <div class="row cf">
@@ -40,11 +41,8 @@
                     <li><a href="/">{{tr "Home"}}</a></li>
                     <li><a href="/service">{{tr "Services"}}</a></li>
                     <li><a href="/network">{{tr "NetworkSpiter"}}</a></li>
-                    {{if .Admin}}
-                    <li><a href="/server">{{tr "AdminPanel"}}</a></li>
-                    {{else}}
-                    <li><a href="/login">{{tr "Login"}}</a></li>
-                    {{end}}
+                    <li data-beacon-auth="admin" hidden><a href="/server">{{tr "AdminPanel"}}</a></li>
+                    <li data-beacon-auth="guest" hidden><a href="/login">{{tr "Login"}}</a></li>
                 </ul>
             </nav>
         </section>
@@ -156,7 +154,7 @@
 
     <footer>
         <div class="footer-container">
-            <div><a href="https://github.com/railzen/beacon" target="_blank">Powered by {{tr "BeaconBrand"}} · {{.Version}}</a>
+            <div><a href="https://github.com/railzen/beacon" target="_blank">Powered by {{tr "BeaconBrand"}} · <span data-beacon-text="version"></span></a>
                 <p>&copy; <span id="copyright-date">
                         <script>document.getElementById('copyright-date').appendChild(document.createTextNode(new Date().getFullYear()))</script>
                     </span> · <a href="https://blog.jackiesung.com" target="_blank">Theme designed by Jackie Sung</a>
@@ -170,7 +168,8 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.4.4/dist/sweetalert2.all.min.js"></script>
 
     <script>
-        const initData = JSON.parse('{{.Servers}}').servers;
+        const initData = (beaconAPI('/api/front/servers').servers || []);
+        beaconApplyI18n(document);
         var statusCards = new Vue({
             el: '#app',
             delimiters: ['@#', '#@'],
@@ -240,7 +239,7 @@
                 secondToDate(s) {
                     var d = Math.floor(s / 3600 / 24);
                     if (d > 0) {
-                        return d + " {{tr "Day"}}"
+                        return d + " " + beaconT("Day")
                     }
                     var h = Math.floor(s / 3600 % 24);
                     var m = Math.floor(s / 60 % 60);
@@ -265,8 +264,8 @@
                 Swal.fire({
                     position: 'top',
                     icon: 'success',
-                    title: '{{tr "RealtimeChannelEstablished"}}',
-                    text: '{{tr "GetTheLatestMonitoringDataInRealTime"}}',
+                    title: beaconT("RealtimeChannelEstablished"),
+                    text: beaconT("GetTheLatestMonitoringDataInRealTime"),
                     showConfirmButton: false,
                     timer: 2000
                 });
@@ -294,8 +293,8 @@
                     Swal.fire({
                         position: 'top',
                         icon: 'error',
-                        title: '{{tr "RealtimeChannelDisconnect"}}',
-                        text: '{{tr "CanNotGetTheLatestMonitoringDataInRealTime"}}',
+                        title: beaconT("RealtimeChannelDisconnect"),
+                        text: beaconT("CanNotGetTheLatestMonitoringDataInRealTime"),
                         showConfirmButton: false,
                         timer: 2000
                     });

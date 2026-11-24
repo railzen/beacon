@@ -28,40 +28,12 @@
                     <th>{{tr "Administration"}}</th>
                 </tr>
             </thead>
-            <tbody>
-                {{range $cron := .Crons}}
-                <tr class="dashboard-mobile-detail-row">
-                    <td data-label="ID">{{$cron.ID}}</td>
-                    <td data-label="{{tr "Name"}}">{{$cron.Name}}</td>
-                    <td data-label="{{tr "TaskType"}}">{{if eq $cron.TaskType 0}}{{tr "CronTask"}}{{else}}{{tr "TriggerTask"}}{{end}}</td>
-                    <td data-label="{{tr "Scheduler"}}">{{$cron.Scheduler}}</td>
-                    <td data-label="{{tr "Command"}}" class="dashboard-mobile-wide">{{$cron.Command}}</td>
-                    <td data-label="{{tr "NotificationMethodGroup"}}">{{$cron.NotificationTag}}</td>
-                    <td data-label="{{tr "PushSuccessfully"}}">{{$cron.PushSuccessful}}</td>
-                    <td data-label="{{tr "Coverage"}}">{{if eq $cron.Cover 0}}{{tr "IgnoreAll"}}{{else if eq $cron.Cover 1}}{{tr "CoverAll"}}{{else}}{{tr "ByTrigger"}}{{end}}</td>
-                    <td data-label="{{tr "SpecificServers"}}">{{$cron.ServersRaw}}</td>
-                    <td data-label="{{tr "LastExecution"}}">{{$cron.LastExecutedAt|tf}}</td>
-                    <td data-label="{{tr "LastResult"}}">{{$cron.LastResult}}</td>
-                    <td data-label="{{tr "Administration"}}">
-                        <div class="ui mini icon buttons">
-                            <button class="ui button" onclick="manualTrigger(this, {{$cron.ID}})">
-                                <i class="play icon"></i>
-                            </button>
-                            <button class="ui button" onclick="addOrEditCron({{$cron}})">
-                                <i class="edit icon"></i>
-                            </button>
-                            <button class="ui button"
-                                onclick="showConfirm('{{tr "DeleteScheduledTask"}}','{{tr "ConfirmToDeleteThisScheduledTask"}}',deleteRequest,'/api/cron/'+{{$cron.ID}})">
-                                <i class="trash alternate outline icon"></i>
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-                {{end}}
-            </tbody>
+            <tbody id="cron-rows">
+</tbody>
         </table>
     </div>
 </div>
 {{template "component/cron"}}
 {{template "common/footer" .}}
+<script>beaconRenderAdminCrons();</script>
 {{end}}

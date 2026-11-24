@@ -1,9 +1,11 @@
 {{define "theme-default/header"}}
 <!DOCTYPE html>
-<html lang="{{.Conf.Language}}">
+<html lang="">
 
 <head>
-    <title>{{ .Title }}</title>
+    <link rel="manifest" data-beacon-manifest>
+    <script src="/static/beacon-front.js?v20261124f"></script>
+    <title data-beacon-title="page">{{ .Title }}</title>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <meta content="telephone=no" name="format-detection">
@@ -11,11 +13,6 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#000000" />
-    {{ if eq .Conf.Language "zh-CN" }}
-        <link rel="manifest" href="/static/manifest-zh-CN.json?v20240905" />
-    {{ else }}
-        <link rel="manifest" href="/static/manifest-en-US.json?v20240905" />
-    {{ end }}
     <link rel="apple-touch-startup-image" href="/static/logo.svg" />
     <link rel="shortcut icon" type="image/png" href="/static/logo.svg">
     <link rel="stylesheet" href="/static/cdn/semantic-ui@2.4.2/dist/semantic.min.css">
@@ -30,7 +27,7 @@
     <script src="/static/cdn/vue@2.7.16/dist/vue.min.js"></script>
     <script src="/static/cdn/echarts@5.5.0/dist/echarts.min.js"></script>
     <script src="/static/semantic-ui-alerts.min.js"></script>
-    <script src="/static/theme-default/js/mixin.js?v20240911"></script>
+    <script src="/static/theme-default/js/mixin.js?v20261124"></script>
     <script>
         document.documentElement.setAttribute('nz-theme', window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     </script>

@@ -4,23 +4,21 @@
 <div class="nb-container nb-log-page">
     <div class="ui container">
         <div class="nb-log-toolbar">
-            <span class="nb-log-count">{{tr "LogRecordCount"}}: {{.Total}}</span>
+            <span class="nb-log-count">{{tr "LogRecordCount"}}: 0</span>
             <div class="nb-log-filter-buttons">
                 <div class="ui buttons">
-                    <a class="ui button{{if eq .FilterType "all"}} active{{end}}" href="/log?type=all">{{tr "LogTypeAll"}}</a>
-                    <a class="ui button{{if eq .FilterType "event"}} active{{end}}" href="/log?type=event">{{tr "LogTypeEvent"}}</a>
-                    <a class="ui button{{if eq .FilterType "config"}} active{{end}}" href="/log?type=config">{{tr "LogTypeConfig"}}</a>
-                    <a class="ui button{{if eq .FilterType "auth"}} active{{end}}" href="/log?type=auth">{{tr "LogTypeAuth"}}</a>
-                    <a class="ui button{{if eq .FilterType "security"}} active{{end}}" href="/log?type=security">{{tr "LogTypeSecurity"}}</a>
+                    <a class="ui button" href="/log?type=all">{{tr "LogTypeAll"}}</a>
+                    <a class="ui button" href="/log?type=event">{{tr "LogTypeEvent"}}</a>
+                    <a class="ui button" href="/log?type=config">{{tr "LogTypeConfig"}}</a>
+                    <a class="ui button" href="/log?type=auth">{{tr "LogTypeAuth"}}</a>
+                    <a class="ui button" href="/log?type=security">{{tr "LogTypeSecurity"}}</a>
                 </div>
             </div>
         </div>
-        {{if not .Logs}}
-        <div class="ui message">
+        <div class="ui message" id="beacon-log-empty" hidden>
             <p>{{tr "LogEmpty"}}</p>
         </div>
-        {{else}}
-        <div class="nb-log-table-wrap">
+        <div class="nb-log-table-wrap" id="beacon-log-table">
             <table class="ui basic table selectable nb-log-table">
                 <thead>
                     <tr>
@@ -33,78 +31,16 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {{range $log := .Logs}}
-                    <tr>
-                        <td class="nb-log-seq" data-label="{{tr "LogSequence"}}"></td>
-                        <td data-label="{{tr "LogTime"}}">{{$log.CreatedAt|tfymd}}</td>
-                        <td data-label="{{tr "LogType"}}">{{logTypeLabel $log.Type}}</td>
-                        <td data-label="{{tr "LogAction"}}">{{$log.Action}}</td>
-                        <td data-label="{{tr "LogDetail"}}">{{$log.Detail}}</td>
-                        <td data-label="IP">{{$log.IP}}</td>
-                    </tr>
-                    {{end}}
                 </tbody>
             </table>
         </div>
-        <div class="nb-log-cards">
-            {{range $log := .Logs}}
-            <div class="ui segment nb-log-card">
-                <div class="nb-log-card-head">
-                    <span class="ui mini label nb-log-card-seq" data-label="{{tr "LogSequence"}}"></span>
-                    <span class="ui mini label">{{logTypeLabel $log.Type}}</span>
-                    <span class="nb-log-card-time">{{$log.CreatedAt|tfymd}}</span>
-                </div>
-                <div class="nb-log-card-action">{{$log.Action}}</div>
-                <div class="nb-log-card-detail">{{$log.Detail}}</div>
-                {{if $log.IP}}
-                <div class="nb-log-card-ip">IP: {{$log.IP}}</div>
-                {{end}}
-            </div>
-            {{end}}
-        </div>
-        {{if gt .TotalPages 1}}
-        <div class="nb-log-pagination">
-            <div class="ui pagination menu">
-                {{if .HasPrev}}
-                <a class="item" href="/log?type={{.FilterType}}&page={{.PrevPage}}">
-                    <i class="left chevron icon"></i><span class="nb-log-page-text">{{tr "LogPrevPage"}}</span>
-                </a>
-                {{else}}
-                <div class="disabled item">
-                    <i class="left chevron icon"></i><span class="nb-log-page-text">{{tr "LogPrevPage"}}</span>
-                </div>
-                {{end}}
-                <div class="active item nb-log-page-info">{{.PageInfo}}</div>
-                {{if .HasNext}}
-                <a class="item" href="/log?type={{.FilterType}}&page={{.NextPage}}">
-                    <span class="nb-log-page-text">{{tr "LogNextPage"}}</span><i class="right chevron icon"></i>
-                </a>
-                {{else}}
-                <div class="disabled item">
-                    <span class="nb-log-page-text">{{tr "LogNextPage"}}</span><i class="right chevron icon"></i>
-                </div>
-                {{end}}
-            </div>
-        </div>
-        {{end}}
-        {{end}}
+        <div class="nb-log-cards" id="beacon-log-cards">
+</div>
+        <div class="nb-log-pagination" id="beacon-log-pager" hidden></div>
     </div>
 </div>
 <script>
-    (() => {
-        const pageSize = 20;
-        const params = new URLSearchParams(window.location.search);
-        const page = Math.max(parseInt(params.get("page") || "1", 10) || 1, 1);
-        const start = (page - 1) * pageSize + 1;
-
-        document.querySelectorAll(".nb-log-table tbody .nb-log-seq").forEach((cell, index) => {
-            cell.textContent = String(start + index);
-        });
-
-        document.querySelectorAll(".nb-log-card-seq").forEach((label, index) => {
-            label.textContent = `${label.dataset.label} ${start + index}`;
-        });
-    })();
+    beaconRenderLogs();
 </script>
 <style>
     .nb-log-toolbar {

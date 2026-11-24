@@ -25,16 +25,17 @@
 {{template "theme-default/footer" .}}
 
 <script>
-    const monitorInfo =  JSON.parse('{{.MonitorInfos}}');
-    const initData = JSON.parse('{{.Servers}}').servers;
-    let MaxTCPPingValue = {{.Conf.MaxTCPPingValue}};
-    new Vue({
+    const beaconNet = beaconNetwork(); const monitorInfo = beaconNet.monitorInfos;
+    const initData = beaconNet.servers || [];
+    let MaxTCPPingValue = window.BEACON.maxTCPPingValue;
+    beaconApplyI18n(document);
+        new Vue({
         el: '#app',
         delimiters: ['@#', '#@'],
         data: {
             page: 'network',
-            defaultTemplate: {{.Conf.Site.Theme}},
-            templates: {{.Themes}},
+            defaultTemplate: window.BEACON.theme,
+            templates: window.BEACON.themes,
             servers: initData,
             option: {}
         },
@@ -174,6 +175,16 @@
                   });
             },
             parseMonitorInfo(monitorInfo) {
+                if (!monitorInfo || !monitorInfo.result || !monitorInfo.result.length) {
+                    this.option.series = [];
+                    this.option.legend.data = [];
+                    this.option.title.text = "";
+                    if (this.myChart) {
+                        this.myChart.clear();
+                        this.myChart.setOption(this.option);
+                    }
+                    return;
+                }
                 let tSeries = [];
                 let tLegendData = [];
                 var lcolors = ['#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de', '#3ba272', '#fc8452', '#9a60b4', '#ea7ccc'];

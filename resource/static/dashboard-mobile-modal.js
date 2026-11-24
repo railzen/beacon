@@ -1,5 +1,5 @@
 (function () {
-  const closeLabel = document.currentScript.dataset.closeLabel;
+  const closeLabel = window.beaconTx ? beaconTx(document.currentScript.dataset.closeLabel) : document.currentScript.dataset.closeLabel;
   const mobileMedia = window.matchMedia('(max-width: 767px)');
 
   if (window.matchMedia('(max-width: 767px), (hover: none) and (pointer: coarse)').matches) {

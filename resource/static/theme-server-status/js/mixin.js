@@ -8,6 +8,8 @@ const mixinsVue = {
         showGoTop: false,
         showTools: false,
         preferredTemplate: null,
+        admin: window.BEACON && window.BEACON.admin,
+        showTemplateSwitch: !!(window.BEACON && window.BEACON.showTemplateSwitch),
         semiTransparent: false,
         staticUrl: '/static/theme-server-status',
         adaptedTemplates: [
@@ -42,6 +44,9 @@ const mixinsVue = {
         }
     },
     methods: {
+        t(id) {
+            return window.beaconT(id);
+        },
         toggleTemplate(template) {
             if( template != this.preferredTemplate){
                 this.preferredTemplate = template;

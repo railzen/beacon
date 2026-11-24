@@ -14,7 +14,7 @@
 
         {{if .IsAdminPage}}
             <a class='item wide-link{{if eq .MatchedPath "/server"}} active{{end}}' href="/server"><i class="server icon"></i> {{tr "Server"}}</a>
-            {{if .Conf.EnableSubscription}}<a class='item wide-link{{if eq .MatchedPath "/subscription"}} active{{end}}' href="/subscription"><i class="credit card outline icon"></i> {{tr "Subscription"}}</a>{{end}}
+            <a data-beacon-flag="enableSubscription" class='item wide-link{{if eq .MatchedPath "/subscription"}} active{{end}}' href="/subscription" hidden><i class="credit card outline icon"></i> {{tr "Subscription"}}</a>
             <a class='item wide-link{{if eq .MatchedPath "/monitor"}} active{{end}}' href="/monitor"><i class="rss icon"></i> {{tr "Services"}}</a>
             <a class='item wide-link{{if eq .MatchedPath "/cron"}} active{{end}}' href="/cron"><i class="clock icon"></i> {{tr "Task"}}</a>
             <a class='item wide-link{{if eq .MatchedPath "/notification"}} active{{end}}' href="/notification"><i class="bell icon"></i> {{tr "Notification"}}</a>
@@ -31,7 +31,7 @@
         <div class="left menu" id="menu-items">
             {{if .IsAdminPage}}
                 <a class='item{{if eq .MatchedPath "/server"}} active{{end}}' href="/server"><i class="server icon"></i> {{tr "Server"}}</a>
-                {{if .Conf.EnableSubscription}}<a class='item{{if eq .MatchedPath "/subscription"}} active{{end}}' href="/subscription"><i class="credit card outline icon"></i> {{tr "Subscription"}}</a>{{end}}
+                <a data-beacon-flag="enableSubscription" class='item{{if eq .MatchedPath "/subscription"}} active{{end}}' href="/subscription" hidden><i class="credit card outline icon"></i> {{tr "Subscription"}}</a>
                 <a class='item{{if eq .MatchedPath "/monitor"}} active{{end}}' href="/monitor"><i class="rss icon"></i> {{tr "Services"}}</a>
                 <a class='item{{if eq .MatchedPath "/cron"}} active{{end}}' href="/cron"><i class="clock icon"></i> {{tr "Task"}}</a>
                 <a class='item{{if eq .MatchedPath "/notification"}} active{{end}}' href="/notification"><i class="bell icon"></i> {{tr "Notification"}}</a>
@@ -48,15 +48,11 @@
 
         <div class="right menu">
             <div class="item">
-                {{if .Admin}}
-                <div class="ui simple dropdown user-menu-dropdown">
+                <div data-beacon-auth="admin" class="ui simple dropdown user-menu-dropdown" hidden>
                     <div class="text">
-                        {{if .Admin.AvatarURL}}
-                            <img class="ui avatar image" src="{{.Admin.AvatarURL}}">
-                        {{else}}
-                            <i class="user icon"></i>
-                        {{end}}
-                        {{.Admin.Name}}
+                        <img data-beacon-avatar class="ui avatar image" alt="" hidden>
+                        <i data-beacon-avatar-fallback class="user icon"></i>
+                        <span data-beacon-text="adminName"></span>
                     </div>
                     <i class="dropdown icon"></i>
                     <div class="menu">
@@ -72,14 +68,12 @@
                             <i class="terminal icon"></i>{{tr "AdminPanel"}}
                         </a>
                         {{end}}
-                        <button type="button" class="item" style="width: 100%;" onclick="showConfirm('{{tr "ConfirmLogout"}}','{{tr "AfterLoggingOutYouHaveToLoginAgain"}}',logout,{{.Admin.ID}})">
+                        <button type="button" class="item" style="width: 100%;" onclick="showConfirm(beaconT('ConfirmLogout'),beaconT('AfterLoggingOutYouHaveToLoginAgain'),logout,window.BEACON.admin && window.BEACON.admin.id)">
                             <i class="logout icon"></i>{{tr "Logout"}}
                         </button>
                     </div>
                 </div>
-                {{else}}
-                <a href="/login" class="ui large positive beacon-primary-btn button"><i class="sign-in icon"></i>{{tr "Login"}}</a>
-                {{end}}
+                <a data-beacon-auth="guest" href="/login" class="ui large positive beacon-primary-btn button" hidden><i class="sign-in icon"></i>{{tr "Login"}}</a>
             </div>
         </div>
     </div>

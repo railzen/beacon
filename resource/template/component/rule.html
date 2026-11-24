@@ -26,9 +26,7 @@
                 <select name="AlertType" class="ui fluid dropdown" onchange="alertRuleTypeChanged()">
                     <option value="0">{{tr "StandardAlert"}}</option>
                     <option value="1">{{tr "ExpirationAlert"}}</option>
-                    {{if .Conf.EnableSubscription}}
-                    <option value="2">{{tr "SubscriptionExpirationAlert"}}</option>
-                    {{end}}
+                    <option value="2" data-admin-flag="enableSubscription" hidden>{{tr "SubscriptionExpirationAlert"}}</option>
                 </select>
             </div>
             <div class="field">

@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"bytes"
 	"fmt"
 	"html/template"
 	"net/http"
@@ -20,6 +21,69 @@ import (
 func TestEmbeddedTemplatesParse(t *testing.T) {
 	if _, err := template.New("").Funcs(funcMap).ParseFS(resource.TemplateFS, "template/**/*.html"); err != nil {
 		t.Fatalf("parse embedded templates: %v", err)
+	}
+}
+
+func TestShellsRenderWithoutSiteConfig(t *testing.T) {
+	set, err := template.New("").Funcs(funcMap).Option("missingkey=error").ParseFS(resource.TemplateFS, "template/**/*.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	variants := []map[string]interface{}{
+		{
+			"MatchedPath":          "/",
+			"CustomCode":           "<script>keep</script>",
+			"CustomCodeDashboard":  "<script>keep</script>",
+			"IsAdminPage":          false,
+			"Title":                "[[i18n:Home]]",
+			"SecondFactorMode":     false,
+			"SecondFactorError":    "",
+			"Ticket":               "",
+			"SessionID":            "session",
+			"ServerID":             "1",
+			"ServerName":           "node",
+			"URL":                  "/",
+			"SiteLanguage":         "zh-CN",
+			"Code":                 200,
+			"Msg":                  "",
+			"Link":                 "/",
+			"Btn":                  "",
+			"TwoFactorGrantAction": "",
+			"TwoFactorGrantFields": map[string]string{},
+		},
+		{
+			"MatchedPath":          "/server",
+			"CustomCode":           "",
+			"CustomCodeDashboard":  "",
+			"IsAdminPage":          true,
+			"Title":                "[[i18n:Server]]",
+			"SecondFactorMode":     true,
+			"SecondFactorError":    "登陆失败",
+			"Ticket":               "ticket",
+			"SessionID":            "session",
+			"ServerID":             "1",
+			"ServerName":           "node",
+			"URL":                  "/terminal",
+			"SiteLanguage":         "zh-CN",
+			"Code":                 403,
+			"Msg":                  "[[i18n:YouAreNotAuthorized]]",
+			"Link":                 "/login",
+			"Btn":                  "[[i18n:Login]]",
+			"TwoFactorGrantAction": "/terminal",
+			"TwoFactorGrantFields": map[string]string{"ID": "1"},
+		},
+	}
+	for index, data := range variants {
+		for _, item := range set.Templates() {
+			name := item.Name()
+			if name == "" {
+				continue
+			}
+			var buf bytes.Buffer
+			if err := set.ExecuteTemplate(&buf, name, data); err != nil {
+				t.Errorf("variant %d %s: %v", index, name, err)
+			}
+		}
 	}
 }
 

@@ -3,6 +3,8 @@ const mixinsVue = {
     data: {
         preferredTemplate: null,
         isMobile: false,
+        admin: window.BEACON && window.BEACON.admin,
+        showTemplateSwitch: !!(window.BEACON && window.BEACON.showTemplateSwitch),
         adaptedTemplates: [
             { key: 'default', name: 'Default', icon: 'th large' },
             { key: 'angel-kanade', name: 'AngelKanade', icon: 'square' },
@@ -17,6 +19,9 @@ const mixinsVue = {
         this.initDropdown();
     },
     methods: {
+        t(id) {
+            return window.beaconT(id);
+        },
         initDropdown() {
             if(this.isMobile) $('.ui.dropdown').dropdown({
                 action: 'hide',

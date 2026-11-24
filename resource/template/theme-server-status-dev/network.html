@@ -20,13 +20,14 @@
 </div>
 {{template "theme-server-status-dev/footer" .}}
 <script>
-    new Vue({
+    beaconApplyI18n(document);
+        new Vue({
         el: '#app',
         delimiters: ['@#', '#@'],
         data: {
             page: 'network',
-            defaultTemplate: "{{.Conf.Site.Theme}}",
-            templates: "{{.Themes }}",
+            defaultTemplate: window.BEACON.theme,
+            templates: window.BEACON.themes,
             servers: [],
             chartDataList: [],
             chartTitle: '',
@@ -37,8 +38,10 @@
         },
         mixins: [mixinsVue],
         created() {
-            this.servers = JSON.parse('{{.Servers}}').servers;
-            this.showCharts(this.servers[0].ID);
+            const beaconNet = beaconNetwork();
+            this.servers = (beaconNet.servers || []);
+            const initialId = beaconNet.serverId || (this.servers[0] && this.servers[0].ID);
+            if (initialId) this.showCharts(initialId);
         },
         mounted() {
             this.initSearch();            
@@ -50,7 +53,7 @@
                 fetch(url)
                     .then(response => response.json())
                     .then(data => {
-                        if (data.result) { // 数据请求成功，更新数据并渲染图表
+                        if (data.result && data.result.length) { // 数据请求成功，更新数据并渲染图表
                             this.chartDataList[id] = data.result;
                             this.$nextTick(() => {
                                 this.renderCharts(id);
@@ -64,7 +67,7 @@
                     });
             },
             renderCharts(id, reload = false) {
-                if(!this.chartDataList[id]) return;
+                if(!this.chartDataList[id] || !this.chartDataList[id].length) return;
                 if(this.chart) this.disposeCharts(this.chart);
                 this.currentServerId = id;
                 this.nextServerId = this.getNextServerId(id);
@@ -72,7 +75,7 @@
                 this.chartTitle = this.chartDataList[id][0].server_name;
                 const chartData = this.chartDataList[id];
                 const chartContainer = document.getElementById('chartbox');
-                const MaxTCPPingValue = {{.Conf.MaxTCPPingValue}} ? {{.Conf.MaxTCPPingValue}} : 300;
+                const MaxTCPPingValue = window.BEACON.maxTCPPingValue ? window.BEACON.maxTCPPingValue : 300;
                 const autoheight = this.isMobile ? (window.innerHeight - 180) : (window.innerHeight - 250);
                 const fontSize = this.isMobile ? 10 : 14;
                 const gridLeft = (MaxTCPPingValue > 500) ? (this.isMobile ? 36 : 42) : (this.isMobile ? 30 : 36);

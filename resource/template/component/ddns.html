@@ -11,11 +11,6 @@
             <div class="field">
                 <label>{{tr "DDNSProvider"}}</label>
                 <select name="Provider" class="ui fluid dropdown" id="providerSelect" onchange="toggleFields()">
-                    {{ range $provider := .ProviderList }}
-                    <option value="{{ $provider.ID }}">
-                        {{ $provider.Name }}
-                    </option>
-                    {{ end }}
                 </select>
             </div>
             <div class="field">

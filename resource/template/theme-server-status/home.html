@@ -31,13 +31,14 @@
 </div>
 {{template "theme-server-status/footer" .}}
 <script>
-    new Vue({
+    beaconApplyI18n(document);
+        new Vue({
         el: '#app',
         delimiters: ['@#', '#@'],
         data: {
             page: 'index',
-            defaultTemplate: {{.Conf.Site.Theme}},
-            templates: {{.Themes}},
+            defaultTemplate: window.BEACON.theme,
+            templates: window.BEACON.themes,
             cache: [],
             servers: [],
             nodesTag: [],
@@ -45,7 +46,7 @@
             additional: {},
             chartDataList: [],
             ws: null,
-            language: {{.Conf.Language}},
+            language: window.BEACON.language,
             countryMap: {},
             countryServer: [],
             countryNameMap: {},
@@ -71,7 +72,7 @@
         },
         mixins: [mixinsVue],
         created() {
-            this.servers = JSON.parse('{{.Servers}}').servers;
+            this.servers = (beaconAPI('/api/front/servers').servers || []);
             this.additional = this.initAdditional(this.servers);
             if(this.showGroup) {
                 this.nodesTag = this.groupingData(this.handleNodes(this.servers),"Tag");
@@ -385,7 +386,7 @@
             secondToDate(s) {
                 const d = Math.floor(s / 3600 / 24);
                 if (d > 0) {
-                    return d + ' {{tr "Day"}}'
+                    return d + ' ' + beaconT('Day')
                 }
                 const h = Math.floor(s / 3600 % 24);
                 const m = Math.floor(s / 60 % 60);
@@ -581,7 +582,7 @@
                 fetch(url)
                     .then(response => response.json())
                     .then(data => {
-                        if (data.result) { // 数据请求成功，更新数据并渲染图表
+                        if (data.result && data.result.length) { // 数据请求成功，更新数据并渲染图表
                             this.chartDataList[id] = data.result;
                             this.$nextTick(() => {
                                 this.renderCharts(id);
@@ -595,7 +596,7 @@
                     });
             },
             renderCharts(id, reload = false) {
-                if (!this.chartDataList[id]) return;
+                if (!this.chartDataList[id] || !this.chartDataList[id].length) return;
                 const chartData = this.chartDataList[id];
                 const chartContainer = document.getElementById(`chart-${id}`);
                 if (reload) {
@@ -604,7 +605,7 @@
                     const chartboxShow = chartContainer.getAttribute('chartbox-show');
                     if ( chartboxShow === '0' ) return; 
                 }
-                const MaxTCPPingValue = {{.Conf.MaxTCPPingValue}} ? {{.Conf.MaxTCPPingValue}} : 300;
+                const MaxTCPPingValue = window.BEACON.maxTCPPingValue ? window.BEACON.maxTCPPingValue : 300;
                 const fontSize = this.isMobile ? 10 : 14;
                 const gridLeft = (MaxTCPPingValue > 500) ? (this.isMobile ? 36 : 42) : (this.isMobile ? 25 : 36);
                 const gridRight = this.isMobile ? 5 : 20;

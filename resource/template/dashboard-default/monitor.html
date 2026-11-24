@@ -29,44 +29,14 @@
           <th>{{tr "Administration"}}</th>
         </tr>
       </thead>
-      <tbody>
-        {{range $monitor := .Monitors}}
-        <tr class="dashboard-mobile-detail-row">
-          <td data-label="ID">{{$monitor.ID}}</td>
-          <td data-label="{{tr "Name"}}">{{$monitor.Name}}</td>
-          <td data-label="{{tr "Target"}}" class="dashboard-mobile-wide">{{$monitor.Target}}</td>
-          <td data-label="{{tr "Coverage"}}">{{if eq $monitor.Cover 0}}{{tr "CoverAll"}}{{else}}{{tr "IgnoreAll"}}{{end}}</td>
-          <td data-label="{{tr "SpecificServers"}}">{{$monitor.SkipServersRaw}}</td>
-          <td data-label="{{tr "Type"}}">
-            {{if eq $monitor.Type 1}}{{tr "SSLCertificate"}} {{else if eq $monitor.Type
-            2}} ICMP Ping {{else}} {{tr "TCPPort"}} {{end}}
-          </td>
-          <td data-label="{{tr "Duration"}}">{{$monitor.Duration}} {{tr "Seconds"}}</td>
-          <td data-label="{{tr "NotificationMethodGroup"}}">{{$monitor.NotificationTag}}</td>
-          <td data-label="{{tr "FailureNotification"}}">{{$monitor.Notify}}</td>
-          <td data-label="{{tr "LatencyNotification"}}">{{$monitor.LatencyNotify}}</td>
-          <td data-label="{{tr "EnableTriggerTask"}}">{{$monitor.EnableTriggerTask}}</td>
-          <td data-label="{{tr "FailTriggerTasks"}}">{{$monitor.FailTriggerTasksRaw}}</td>
-          <td data-label="{{tr "RecoverTriggerTasks"}}">{{$monitor.RecoverTriggerTasksRaw}}</td>
-          <td data-label="{{tr "Administration"}}">
-            <div class="ui mini icon buttons">
-              <button class="ui button" onclick="addOrEditMonitor({{$monitor}})">
-                <i class="edit icon"></i>
-              </button>
-              <button class="ui button"
-                onclick="showConfirm('{{tr "DeleteService"}}','{{tr "ConfirmToDeleteThisService"}}',deleteRequest,'/api/monitor/'+{{$monitor.ID}})">
-                <i class="trash alternate outline icon"></i>
-              </button>
-            </div>
-          </td>
-        </tr>
-        {{end}}
-      </tbody>
+      <tbody id="monitor-rows">
+</tbody>
     </table>
   </div>
 </div>
 {{template "component/monitor"}} {{template "common/footer" .}}
 <script>
+  beaconRenderAdminMonitors();
   $(".checkbox").checkbox();
 </script>
 {{end}}

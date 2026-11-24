@@ -25,7 +25,6 @@ import (
 	"code.gitea.io/sdk/gitea"
 	"github.com/gin-gonic/gin"
 	GitHubAPI "github.com/google/go-github/v75/github"
-	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/patrickmn/go-cache"
 	"github.com/railzen/beacon/model"
 	"github.com/railzen/beacon/pkg/audit"
@@ -328,7 +327,8 @@ func (oa *oauth2controller) issuePasswordSession(c *gin.Context, user *model.Use
 
 	// 登录成功跳转
 	c.HTML(200, "dashboard-"+singleton.Conf.Site.DashboardTheme+"/redirect", mygin.CommonEnvironment(c, gin.H{
-		"URL": "/",
+		"URL":          "/",
+		"SiteLanguage": singleton.Conf.Language,
 	}))
 	audit.Record(c, audit.TypeAuth, "Password login succeeded", "user: "+user.Login)
 }
@@ -643,7 +643,8 @@ func (oa *oauth2controller) login(c *gin.Context) {
 	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(singleton.Conf.Site.CookieName+"-sk", stateKey, 60*5, "/", "", mygin.CookieSecure(c), true)
 	c.HTML(http.StatusOK, "dashboard-"+singleton.Conf.Site.DashboardTheme+"/redirect", mygin.CommonEnvironment(c, gin.H{
-		"URL": url,
+		"URL":          url,
+		"SiteLanguage": singleton.Conf.Language,
 	}))
 }
 
@@ -842,9 +843,7 @@ func (oa *oauth2controller) beginTwoFactor(c *gin.Context, user model.User, meth
 // 自定义主题不一定支持该状态，因此这里固定复用内置登录模板。
 func (oa *oauth2controller) renderTwoFactor(c *gin.Context, status int, ticket, errorMessage string) {
 	c.HTML(status, "dashboard-default/login", mygin.CommonEnvironment(c, gin.H{
-		"Title": singleton.Localizer.MustLocalize(&i18n.LocalizeConfig{
-			MessageID: "TwoFactorLoginTitle",
-		}),
+		"TitleID":           "TwoFactorLoginTitle",
 		"SecondFactorMode":  true,
 		"SecondFactorError": errorMessage,
 		"Ticket":            ticket,
@@ -869,7 +868,8 @@ func (oa *oauth2controller) issueOAuthSession(c *gin.Context, user *model.User) 
 	c.SetCookie(singleton.Conf.Site.CookieName, sessionToken.Plain, 60*60*24*3, "/", "", mygin.CookieSecure(c), true)
 	mygin.SetCSRFCookie(c)
 	c.HTML(http.StatusOK, "dashboard-"+singleton.Conf.Site.DashboardTheme+"/redirect", mygin.CommonEnvironment(c, gin.H{
-		"URL": "/",
+		"URL":          "/",
+		"SiteLanguage": singleton.Conf.Language,
 	}))
 	audit.Record(c, audit.TypeAuth, "OAuth login succeeded", "user: "+user.Login)
 }

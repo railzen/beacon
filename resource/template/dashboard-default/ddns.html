@@ -24,36 +24,15 @@
                     <th>{{tr "Administration"}}</th>
                 </tr>
             </thead>
-            <tbody>
-                {{range $item := .DDNS}}
-                <tr class="dashboard-mobile-detail-row">
-                    <td data-label="ID">{{$item.ID}}</td>
-                    <td data-label="{{tr "Name"}}">{{$item.Name}}</td>
-                    <td data-label="{{tr "EnableIPv4"}}">{{$item.EnableIPv4}}</td>
-                    <td data-label="{{tr "EnableIPv6"}}">{{$item.EnableIPv6}}</td>
-                    <td data-label="{{tr "DDNSProvider"}}">{{index $.ProviderMap $item.Provider}}</td>
-                    <td data-label="{{tr "DDNSDomain"}}" class="dashboard-mobile-wide">{{$item.DomainsRaw}}</td>
-                    <td data-label="{{tr "MaxRetries"}}">{{$item.MaxRetries}}</td>
-                    <td data-label="{{tr "Administration"}}">
-                        <div class="ui mini icon buttons">
-                            <button class="ui button" onclick="addOrEditDDNS({{$item}})">
-                                <i class="edit icon"></i>
-                            </button>
-                            <button class="ui button"
-                                onclick="showConfirm('确定删除DDNS配置？','确认删除',deleteRequest,'/api/ddns/'+{{$item.ID}})">
-                                <i class="trash alternate outline icon"></i>
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-                {{end}}
-            </tbody>
+            <tbody id="ddns-rows">
+</tbody>
         </table>
     </div>
 </div>
 {{template "component/ddns" .}}
 {{template "common/footer" .}}
 <script>
+    beaconRenderAdminDDNS();
     $('.checkbox').checkbox()
 </script>
 {{end}}

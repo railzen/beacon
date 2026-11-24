@@ -19,8 +19,7 @@
         {{template "theme-server-status/service-group-false" .}}
     </div>
 </template>
-{{if .CycleTransferStats}}
-    <div class="container-fluid content table-responsive">
+<div id="beacon-cycle" hidden class="container-fluid content table-responsive">
         <table class="table table-striped table-condensed table-hover">
             <thead>
                 <tr class="node-group-tag">
@@ -41,45 +40,22 @@
                     <th class="node-cell center">{{tr "Transleft"}}</th>
                 </tr>
             </thead>
-            <tbody>
-                {{range $id, $stats := .CycleTransferStats}}
-                    {{range $innerId := CycleTransferServerIDs $stats.Transfer}}
-                        {{$transfer := index $stats.Transfer $innerId}}
-                        {{$TransLeftPercent := TransLeftPercent (UintToFloat $transfer) (UintToFloat $stats.Max)}}
-                        <tr>
-                            <td class="node-cell center">{{$id}}</td>
-                            <td class="node-cell center">{{$stats.Name}}</td>
-                            <td class="node-cell center">{{index $stats.ServerName $innerId}}</td>
-                            <td class="node-cell center">{{$stats.From|tf}}</td>
-                            <td class="node-cell center">{{$stats.To|tf}}</td>
-                            <td class="node-cell center">{{$stats.Max|bf}}</td>
-                            <td class="node-cell center">{{$stats.Min|bf}}</td>
-                            <td class="node-cell center">{{(index $stats.NextUpdate $innerId)|sft}}</td>
-                            <td class="node-cell center">{{$transfer|bf}}</td>
-                            <td class="node-cell center">
-                                <div class="progress">
-                                    <div style="width: {{$TransLeftPercent}}%" :class="'progress-bar progress-bar-' + toSSBar('{{TransClassName $TransLeftPercent}}')">
-                                        <small style="display: inline-block;width: max-content;">{{TransLeft $stats.Max $transfer}} / {{$TransLeftPercent}} %</small>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                    {{end}}
-                {{end}}
-            </tbody>
+            <tbody id="beacon-cycle-rows">
+</tbody>
         </table>
     </div>
-{{end}}
 {{template "theme-server-status/footer" .}}
 <script>
-    new Vue({
+    beaconRenderService('server-status');
+    beaconApplyI18n(document);
+        new Vue({
         el: '#app',
         delimiters: ['@#', '#@'],
         data: {
             page: 'service',
-            defaultTemplate: {{.Conf.Site.Theme}},
-            templates: {{.Themes}},
-            services: {{.Services}},
+            defaultTemplate: window.BEACON.theme,
+            templates: window.BEACON.themes,
+            services: (beaconAPI('/api/front/service').services || {}),
             servicesTag: [],
             servicesNoTag: []
         },
@@ -167,8 +143,8 @@
                         percent = 0;
                     }
                     let className = this.getStateInfo(percent).className;
-                    let available = '{{tr "Availability"}}';
-                    let averageLatency = '{{tr "AverageLatency"}}';
+                    let available = beaconT('Availability');
+                    let averageLatency = beaconT('AverageLatency');
                     const text = `${this.beforeDay(service.up.length - i - 1)}，${available}：${Number(percent).toFixed(3)}%，${averageLatency}：${Number(delay).toFixed(3)}ms`;
                     result.push({
                         text, className
@@ -195,16 +171,16 @@
                 }
                 if (percent === 0) {
                     result.className = ""
-                    result.text = '{{tr "StatusNoData"}}'
+                    result.text = beaconT('StatusNoData')
                 } else if (percent > 95) {
                     result.className = "good"
-                    result.text = '{{tr "StatusGood"}}'
+                    result.text = beaconT('StatusGood')
                 } else if (percent > 80) {
                     result.className = "warning"
-                    result.text = '{{tr "StatusLowAvailability"}}'
+                    result.text = beaconT('StatusLowAvailability')
                 } else {
                     result.className = "danger"
-                    result.text = '{{tr "StatusDown"}}'
+                    result.text = beaconT('StatusDown')
                 }
                 return result;
             },

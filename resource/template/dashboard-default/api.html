@@ -17,25 +17,12 @@
                 <th>{{tr "Note"}}</th>
             </tr>
             </thead>
-            <tbody>
-            {{range $token := .Tokens}}
-            <tr>
-                <td>{{$token.Token}}</td>
-                <td>{{$token.Note}}</td>
-                <td>
-                    <div class="ui mini icon buttons">
-                        <button class="ui button"
-                                onclick="showConfirm('{{tr "DeleteToken"}}','{{tr "ConfirmToDeleteThisToken"}}',deleteRequest,'/api/token/{{$token.Token}}')">
-                        <i class="trash alternate outline icon"></i>
-                        </button>
-                    </div>
-                </td>
-            </tr>
-            {{end}}
-            </tbody>
+            <tbody id="api-token-rows">
+</tbody>
         </table>
     </div>
 </div>
 {{template "component/api" .}}
 {{template "common/footer" .}}
+<script>beaconRenderAdminTokens();</script>
 {{end}}

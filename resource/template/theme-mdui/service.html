@@ -1,11 +1,12 @@
 {{define "theme-mdui/service"}}
 <!doctype html>
-<html lang="{{.Conf.Language}}">
+<html lang="">
 
 <head>
+    <script src="/static/beacon-front.js?v20261124f"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>{{.Title}}</title>
+  <title data-beacon-title="page">{{.Title}}</title>
   <link rel="shortcut icon" type="image/png" href="/static/logo.svg?v20210804" />
 
   <!-- MDUI CSS -->
@@ -32,48 +33,12 @@
             <th class="mdui-text-center">{{tr "Status"}}</th>
           </tr>
         </thead>
-        <tbody>
-          {{range $service := .Services}}
-          <tr>
-            <td class="mdui-text-center"><strong>{{$service.Monitor.Name}}</strong></td>
-            <td class="mdui-text-center">{{$service.TotalUptime|float32f}}%</td>
-            <td>
-              {{range $i,$d := $service.Delay}}
-                {{$percent := (div (index $service.Up $i) (add (index $service.Up $i) (index $service.Down $i)))}}
-                {{if eq $percent 0.0}}
-                <i class="mdui-icon material-icons" mdui-tooltip="{content: '{{dayBefore $i}},{{tr "Availability"}}:{{float32f (div (index $service.Up $i) (add (index $service.Up $i) (index $service.Down $i)))}}%,{{tr "AverageLatency"}}:{{float32f $d}}ms'}">favorite_border</i>
-                {{else if ge $percent 95.0}}
-                <i class="mdui-icon material-icons mdui-text-color-red-a700" mdui-tooltip="{position: 'top', content: '{{dayBefore $i}},{{tr "Availability"}}:{{float32f (div (index $service.Up $i) (add (index $service.Up $i) (index $service.Down $i)))}}%,{{tr "AverageLatency"}}:{{float32f $d}}ms'}">favorite</i>
-                {{else if ge $percent 80.0}}
-                <i class="mdui-icon material-icons mdui-text-color-orange" mdui-tooltip="{content: '{{dayBefore $i}},{{tr "Availability"}}:{{float32f (div (index $service.Up $i) (add (index $service.Up $i) (index $service.Down $i)))}}%,{{tr "AverageLatency"}}:{{float32f $d}}ms'}">favorite</i>
-                {{else}}
-                <i class="mdui-icon material-icons mdui-text-color-black" mdui-tooltip="{content: '{{dayBefore $i}},{{tr "Availability"}}:{{float32f (div (index $service.Up $i) (add (index $service.Up $i) (index $service.Down $i)))}}%,{{tr "AverageLatency"}}:{{float32f $d}}ms'}">favorite</i>
-                {{end}}
-              {{end}}
-            </td>
-            <td class="mdui-text-center">
-              {{$percent := (divU64 $service.CurrentUp (addU64 $service.CurrentUp $service.CurrentDown))}}
-              {{if eq $percent 0.0}}
-              <i class="mdui-icon material-icons mdui-text-color-black">sentiment_neutral</i>
-              <p>{{statusName (divU64 $service.CurrentUp (addU64 $service.CurrentUp $service.CurrentDown))}}</p>
-              {{else if ge $percent 95.0}}
-              <div class="mdui-spinner mdui-spinner-colorful"></div>
-              <p>{{statusName (divU64 $service.CurrentUp (addU64 $service.CurrentUp $service.CurrentDown))}}</p>
-              {{else if ge $percent 80.0}}
-              <i class="mdui-icon material-icons mdui-text-color-orange">sentiment_dissatisfied</i>
-              <p>{{statusName (divU64 $service.CurrentUp (addU64 $service.CurrentUp $service.CurrentDown))}}</p>
-              {{else}}
-              <i class="mdui-icon material-icons mdui-text-color-red-a700">sentiment_very_dissatisfied</i>
-              <p>{{statusName (divU64 $service.CurrentUp (addU64 $service.CurrentUp $service.CurrentDown))}}</p>
-              {{end}}
-            </td>
-          </tr>
-          {{end}}
-        </tbody>
+        <tbody id="beacon-service-rows">
+</tbody>
       </table>
     </div>
 
-    {{if .CycleTransferStats}}
+    <div id="beacon-cycle" hidden>
     <h2 class="mdui-m-t-5 mdui-text-center">{{tr "CycleTransferStats"}}</h2>
     <div class="mdui-table-fluid">
       <table class="mdui-table mdui-table-hoverable">
@@ -90,27 +55,11 @@
             <th class="mdui-text-center">{{tr "CurrentUsage"}}</th>
           </tr>
         </thead>
-        <tbody>
-          {{range $id, $stats := .CycleTransferStats}}
-          {{range $innerId := CycleTransferServerIDs $stats.Transfer}}
-          {{$transfer := index $stats.Transfer $innerId}}
-          <tr>
-            <td class="mdui-text-center">{{$id}}</td>
-            <td class="mdui-text-center">{{$stats.Name}}</td>
-            <td class="mdui-text-center">{{index $stats.ServerName $innerId}}</td>
-            <td class="mdui-text-center">{{$stats.From|tf}}</td>
-            <td class="mdui-text-center">{{$stats.To|tf}}</td>
-            <td class="mdui-text-center">{{$stats.Max|bf}}</td>
-            <td class="mdui-text-center">{{$stats.Min|bf}}</td>
-            <td class="mdui-text-center">{{(index $stats.NextUpdate $innerId)|sft}}</td>
-            <td class="mdui-text-center">{{$transfer|bf}}</td>
-          </tr>
-          {{end}}
-          {{end}}
-        </tbody>
+        <tbody id="beacon-cycle-rows">
+</tbody>
       </table>
     </div>
-    {{end}}
+    </div>
 
   </div>
 
@@ -121,6 +70,8 @@
   <script src="/static/cdn/jquery@3.7.1/dist/jquery.min.js"></script>
   <script src="/static/cdn/vue@2.7.16/dist/vue.min.js"></script>
   <script>
+    beaconApplyI18n(document);
+    beaconRenderService('mdui');
     var container=document.querySelector("#container");
     container.style.minHeight=window.innerHeight-document.body.clientHeight+container.clientHeight+'px';
     mdui.mutation();

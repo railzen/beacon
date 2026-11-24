@@ -7,7 +7,7 @@
     <div class="ui styled fluid accordion" v-for="group in groups">
       <div class="active title">
         <i class="dropdown icon"></i>
-        @#(group.Tag!==''?group.Tag:'{{tr "Default"}}')#@
+        @#(group.Tag!==''?group.Tag:t('Default'))#@
       </div>
       <div class="active content">
         <div class="ui four stackable status cards">
@@ -17,7 +17,7 @@
                 <img v-if="server.Host.CountryCode" style="border-radius: 50%;box-shadow:-1px -1px 2px #eee, 1px 1px 2px #000;width:19px;" :src="'https://cdn.jsdelivr.net/npm/flag-icon-css@4.1.5/flags/1x1/'+server.Host.CountryCode + '.svg'" alt="国家"/>&nbsp;<i v-if='server.Host.Platform == "darwin"'
                   class="apple icon"></i><i v-else-if='isWindowsPlatform(server.Host.Platform)'
                   class="windows icon"></i><i v-else :class="'fl-' + getFontLogoClass(server.Host.Platform)"></i>
-                @#server.Name + (server.live?'':'[{{tr "Offline"}}]')#@
+                @#server.Name + (server.live?'':'[' + t('Offline') + ']')#@
                 <i class="beacon-secondary-font info circle icon" style="height: 28px"></i>
                 <div class="ui content popup" style="margin-bottom: 0">
                   {{tr "Platform"}}: @#server.Host.Platform#@-@#server.Host.PlatformVersion#@
@@ -125,13 +125,14 @@
 </div>
 {{template "theme-angel-kanade/footer" .}}
 <script>
-  const initData = JSON.parse('{{.Servers}}').servers;
+  const initData = (beaconAPI('/api/front/servers').servers || []);
+  beaconApplyI18n(document);
   var statusCards = new Vue({
     el: '#app',
     delimiters: ['@#', '#@'],
     data: {
-      defaultTemplate: {{.Conf.Site.Theme}},
-      templates: {{.Themes}},
+      defaultTemplate: window.BEACON.theme,
+      templates: window.BEACON.themes,
       data: initData,
       groups: [],
       cache: [],
@@ -247,7 +248,7 @@
       secondToDate(s) {
         var d = Math.floor(s / 3600 / 24);
         if (d > 0) {
-          return d + " {{tr "Day"}}"
+          return d + " " + beaconT("Day")
         }
         var h = Math.floor(s / 3600 % 24);
         var m = Math.floor(s / 60 % 60);
@@ -323,8 +324,8 @@
     ws.onopen = function (evt) {
       canShowError = true;
       $.suiAlert({
-        title: '{{tr "RealtimeChannelEstablished"}}',
-        description: '{{tr "GetTheLatestMonitoringDataInRealTime"}}',
+        title: beaconT("RealtimeChannelEstablished"),
+        description: beaconT("GetTheLatestMonitoringDataInRealTime"),
         type: 'success',
         time: '2',
         position: 'top-center',
@@ -355,8 +356,8 @@
       if (canShowError) {
         canShowError = false;
         $.suiAlert({
-          title: '{{tr "RealtimeChannelDisconnect"}}',
-          description: '{{tr "CanNotGetTheLatestMonitoringDataInRealTime"}}',
+          title: beaconT("RealtimeChannelDisconnect"),
+          description: beaconT("CanNotGetTheLatestMonitoringDataInRealTime"),
           type: 'warning',
           time: '2',
           position: 'top-center',

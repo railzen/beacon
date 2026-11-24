@@ -2,20 +2,16 @@
 </div>
 <div class="ui inverted vertical footer segment">
     <div class="ui center aligned is-size-7 container">
-        <b>&copy; <a style="color: white;" href="/">{{.Conf.Site.Brand}}</a></b> | <small>Powered by <a
+        <b>&copy; <a style="color: white;" href="/"><span data-beacon-text="brand"></span></a></b> | <small>Powered by <a
                 href="https://github.com/railzen/beacon" style="color: white;" target="_blank">{{tr "BeaconBrand"}}</a>
-            {{.Version}}</small>
+            <span data-beacon-text="version"></span></small>
     </div>
 </div>
-{{ if not .Conf.DisableSwitchTemplateInFrontend }}
 <script>
     function showSwitchTemplate(list, currentBackendTheme) {
-        // console.log(list, currentBackendTheme);
-        // console.log("currentBackendTheme:",currentBackendTheme);
     }
-    showSwitchTemplate({{ .Themes }}, {{ .Conf.Site.Theme }})
+    if (window.BEACON && window.BEACON.showTemplateSwitch) showSwitchTemplate(window.BEACON.themes, window.BEACON.theme)
 </script>
-{{ end }}
 </body>
 </html>
 {{end}}

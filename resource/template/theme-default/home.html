@@ -8,7 +8,7 @@
             <div class="ui styled fluid accordion" v-for="group in groups">
                 <div class="active title">
                     <i class="dropdown icon"></i>
-                    @#(group.Tag!==''?group.Tag:'{{tr "Default"}}')#@
+                    @#(group.Tag!==''?group.Tag:t('Default'))#@
                 </div>
                 <div class="active content">
                     <div class="ui four stackable status cards">
@@ -19,7 +19,7 @@
                                     <i v-if='isWindowsPlatform(server.Host.Platform)' class="windows icon"></i>
                                     <i v-else-if='getFontLogoClass(server.Host.Platform) == "" && server.State.Uptime > 0' class="fl-tux"></i>
                                     <i v-else :class="'fl-' + getFontLogoClass(server.Host.Platform)"></i>
-                                    @#server.Name + (server.live?'':'[{{tr "Offline"}}]')#@
+                                    @#server.Name + (server.live?'':'[' + t('Offline') + ']')#@
                                     <i @click="togglePopup($event, server.ID)" aria-expanded="false" class="beacon-secondary-font info circle icon"></i>
                                     <div class="ui content popup" :class="{ 'visible': isActive(server.ID) }" style="margin-bottom: 0;">
                                         <i class="closePopup window close icon" @click="closePopup(server.ID)"></i>
@@ -204,13 +204,14 @@
 </div>
 {{template "theme-default/footer" .}}
 <script>
+    beaconApplyI18n(document);
     var statusCards = new Vue({
         el: '#app',
         delimiters: ['@#', '#@'],
         data: {
             page: 'index',
-            defaultTemplate: {{.Conf.Site.Theme }},
-            templates: {{.Themes }},
+            defaultTemplate: window.BEACON.theme,
+            templates: window.BEACON.themes,
             servers: [],
             groups: [],
             cache: [],
@@ -236,7 +237,7 @@
         },
         mixins: [mixinsVue],
         created() {
-            const servers = JSON.parse('{{.Servers}}').servers;
+            const servers = (beaconAPI('/api/front/servers').servers || []);
             this.initBillingInfo(servers);
             this.servers = servers;
             this.group()
@@ -427,7 +428,7 @@
                 fetch(url)
                     .then(response => response.json())
                     .then(data => {
-                        if (data.result) { // 数据请求成功，更新数据并渲染图表
+                        if (data.result && data.result.length) { // 数据请求成功，更新数据并渲染图表
                             this.chartDataList[id - 1] = data.result;
                             this.$nextTick(() => {
                                 this.renderCharts(id);
@@ -441,8 +442,8 @@
                     });
             },
             renderCharts(id) {
-                if (!this.chartDataList[id - 1]) return;
-                const MaxTCPPingValue = {{.Conf.MaxTCPPingValue }} ? {{.Conf.MaxTCPPingValue }} : 300;
+                if (!this.chartDataList[id - 1] || !this.chartDataList[id - 1].length) return;
+                const MaxTCPPingValue = window.BEACON.maxTCPPingValue ? window.BEACON.maxTCPPingValue : 300;
                 const isMobile = this.checkIsMobile();
                 const fontSize = isMobile ? 10 : 9;
                 const itemGap = isMobile ? 6 : 6;
@@ -662,7 +663,7 @@
             secondToDate(s) {
                 var d = Math.floor(s / 3600 / 24);
                 if (d > 0) {
-                    return d + " {{tr "Day"}}"
+                    return d + " " + beaconT("Day")
                 }
                 var h = Math.floor(s / 3600 % 24);
                 var m = Math.floor(s / 60 % 60);
@@ -792,8 +793,8 @@
         ws.onopen = function (evt) {
             canShowError = true;
             $.suiAlert({
-                title: '{{tr "RealtimeChannelEstablished"}}',
-                description: '{{tr "GetTheLatestMonitoringDataInRealTime"}}',
+                title: beaconT("RealtimeChannelEstablished"),
+                description: beaconT("GetTheLatestMonitoringDataInRealTime"),
                 type: 'success',
                 time: '2',
                 position: 'top-center',
@@ -823,8 +824,8 @@
             if (canShowError) {
                 canShowError = false;
                 $.suiAlert({
-                    title: '{{tr "RealtimeChannelDisconnect"}}',
-                    description: '{{tr "CanNotGetTheLatestMonitoringDataInRealTime"}}',
+                    title: beaconT("RealtimeChannelDisconnect"),
+                    description: beaconT("CanNotGetTheLatestMonitoringDataInRealTime"),
                     type: 'warning',
                     time: '2',
                     position: 'top-center',

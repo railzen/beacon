@@ -10,7 +10,7 @@
             </button>
             <a href="/" class="navbar-brand">
                 <img src="/static/logo.svg" style="height: 2rem;display: inline-block;">
-                {{.Conf.Site.Brand}}
+                <span data-beacon-text="brand"></span>
             </a>
         </div>
         <nav id="navbar" class="navbar-collapse collapse">
@@ -18,8 +18,7 @@
                 <li :class="isMenuActive('index')"><a href="/"><i class="home icon"></i>{{tr "Home" }}</a></li>
                 <li :class="isMenuActive('service')"><a href="/service"><i class="rss icon"></i>{{tr "Services" }}</a></li>
                 <li :class="isMenuActive('network')"><a href="/network"><i class="bi bi-hdd-network icon"></i>{{tr "NetworkSpiter"}}</a></li>
-                {{ if not .Conf.DisableSwitchTemplateInFrontend }}
-                    <li class="dropdown">
+                <li class="dropdown" v-if="showTemplateSwitch">
                         <a data-toggle="dropdown"><i class="bi bi-incognito" style="position:relative;top:1px;margin-right:3px;font-size:1.2rem;vertical-align:top;"></i>{{tr "Template" }}<b class="caret"></b></a>
                         <ul class="dropdown-menu">
                             <li v-for="(item, index) in adaptedTemplates" :key="index">
@@ -35,20 +34,16 @@
                             </li>
                         </ul>
                     </li>
-                {{ end }}
             </ul>
             <ul class="nav navbar-nav navbar-right">
-                {{if .Admin}}
-                <li class="dropdown">
-                    <a data-toggle="dropdown"><i class="user icon"></i>{{.Admin.Name}}<b class="caret"></b></a>
+                <li v-if="admin" class="dropdown">
+                    <a data-toggle="dropdown"><i class="user icon"></i>@#admin.name#@<b class="caret"></b></a>
                     <ul class="dropdown-menu" style="margin-bottom:20px;">
                         <li><a href="/server"><i class="terminal icon"></i>{{tr "AdminPanel" }}</a></li>
-                        <li><a @click="logOut({{.Admin.ID}})"><i class="logout icon"></i>{{tr "Logout"}}</a></li>
+                        <li><a @click="logOut(admin.id)"><i class="logout icon"></i>{{tr "Logout"}}</a></li>
                     </ul>
                 </li>
-                {{else}}
-                <li><a href="/login"><i class="sign-in icon"></i>{{tr "Login" }}</a></li>
-                {{end}}
+                <li v-else><a href="/login"><i class="sign-in icon"></i>{{tr "Login" }}</a></li>
             </ul>
         </nav>
     </div>

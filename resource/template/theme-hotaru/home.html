@@ -1,12 +1,13 @@
 {{define "theme-hotaru/home"}}
 <!doctype html>
-<html lang="{{.Conf.Language}}">
+<html lang="">
 
 <head>
+    <script src="/static/beacon-front.js?v20261124f"></script>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-    <title>{{.Title}}</title>
+    <title data-beacon-title="page">{{.Title}}</title>
     <link rel="shortcut icon" type="image/png" href="/static/logo.svg?v20210804" />
 
     <!-- Fix chrome language detection -->
@@ -29,7 +30,7 @@
     <section class="hotaru-cover">
         <div class="container" style="text-align: center;">
             <h1 style="line-height: 8rem;">
-                <strong>{{.Title}}</strong>
+                <strong data-beacon-text="brand"></strong>
             </h1>
         </div>
     </section>
@@ -56,7 +57,7 @@
                         <td>
                             <div class="progress">
                                 <div :class="'state-'+ (server.live?'online':'offline')">
-                                    <small>@#server.live?'{{tr "Running"}}':'{{tr "Offline"}}'#@</small>
+                                    <small>@#server.live?t('Running'):t('Offline')#@</small>
                                 </div>
                             </div>
                         </td>
@@ -136,7 +137,7 @@
     </div>
     <footer>
         <p style="text-align:center;padding: 15px;">Powered by <a href="https://github.com/railzen/beacon">{{tr "BeaconBrand"}}</a> build ·
-            {{.Version}}
+            <span data-beacon-text="version"></span>
             <a href="/service">{{tr "Services"}}</a>
             <a href="/server">{{tr "AdminPanel"}}</a>
         </p>
@@ -146,7 +147,8 @@
     <script src="/static/semantic-ui-alerts.min.js"></script>
     <script src="/static/cdn/vue@2.7.16/dist/vue.min.js"></script>
     <script>
-        const initData = JSON.parse('{{.Servers}}').servers;
+        const initData = (beaconAPI('/api/front/servers').servers || []);
+        beaconApplyI18n(document);
         var statusCards = new Vue({
             el: '#app',
             delimiters: ['@#', '#@'],
@@ -158,6 +160,9 @@
                 this.troggleDarkMode();
             },
             methods: {
+                t(id) {
+                    return window.beaconT(id);
+                },
                 mergeUsage(state, host) {
                     if (!state) {
                         return 0
@@ -219,7 +224,7 @@
                 secondToDate(s) {
                     var d = Math.floor(s / 3600 / 24);
                     if (d > 0) {
-                        return d + " {{tr "Day"}}"
+                        return d + " " + beaconT("Day")
                     }
                     var h = Math.floor(s / 3600 % 24);
                     var m = Math.floor(s / 60 % 60);
@@ -249,8 +254,8 @@
             ws.onopen = function (evt) {
                 canShowError = true;
                 $.suiAlert({
-                    title: '{{tr "RealtimeChannelEstablished"}}',
-                    description: '{{tr "GetTheLatestMonitoringDataInRealTime"}}',
+                    title: beaconT("RealtimeChannelEstablished"),
+                    description: beaconT("GetTheLatestMonitoringDataInRealTime"),
                     type: 'success',
                     time: '2',
                     position: 'top-center',
@@ -276,8 +281,8 @@
                 if (canShowError) {
                     canShowError = false;
                     $.suiAlert({
-                        title: '{{tr "RealtimeChannelDisconnect"}}',
-                        description: '{{tr "CanNotGetTheLatestMonitoringDataInRealTime"}}',
+                        title: beaconT("RealtimeChannelDisconnect"),
+                        description: beaconT("CanNotGetTheLatestMonitoringDataInRealTime"),
                         type: 'warning',
                         time: '2',
                         position: 'top-center',

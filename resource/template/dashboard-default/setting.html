@@ -221,7 +221,7 @@
         <form id="settingForm" class="ui large form" onsubmit="return false;" autocomplete="off">
             <div class="field">
                 <label>{{tr "SiteTitle"}}</label>
-                <input type="text" name="Title" placeholder="{{tr "BeaconBrand"}}" value="{{.Conf.Site.Brand}}">
+                <input type="text" name="Title" placeholder="{{tr "BeaconBrand"}}" value="">
             </div>
             <div class="field">
                 <label>{{tr "AdministratorSettings"}}</label>
@@ -229,7 +229,7 @@
             <div class="ui segment">
                 <div class="field">
                     <label>{{tr "AdministratorList"}}</label>
-                    <input type="text" name="Admin" placeholder="admin1,admin2" value="{{.Conf.Oauth2.Admin}}" autocomplete="off" autocapitalize="none" spellcheck="false" readonly onfocus="this.removeAttribute('readonly');">
+                    <input type="text" name="Admin" placeholder="admin1,admin2" value="" autocomplete="off" autocapitalize="none" spellcheck="false" readonly onfocus="this.removeAttribute('readonly');">
                 </div>
                 <div class="field login-security-controls">
                     <div class="login-security-options">
@@ -244,52 +244,43 @@
                     </div>
                     <div class="ui buttons login-security-actions">
                     <button type="button" class="ui button" id="passkeyManageBtn">
-                        <i class="{{if .Passkeys}}green {{end}}key icon"></i>
-                        {{tr "Passkey"}}{{if gt .PasskeyCount 1}} ({{.PasskeyCount}}){{end}}
+                        <i class="key icon"></i>
+                        {{tr "Passkey"}}
                     </button>
-                    {{if .Conf.Site.TwoFactorSecret}}
-                    <button type="button" class="ui button" id="twoFactorDisableBtn" title="{{tr "EnableTwoFactor"}}">
+                    <button type="button" class="ui button" id="twoFactorDisableBtn" data-settings-flag="twoFactorEnabled" hidden title="{{tr "EnableTwoFactor"}}">
                         <i class="green shield alternate icon"></i>
                         {{tr "TwoFactorDisableBtn"}}
                     </button>
-                    {{else}}
-                    <button type="button" class="ui button" id="twoFactorEnableBtn" title="{{tr "EnableTwoFactor"}}">
+                    <button type="button" class="ui button" id="twoFactorEnableBtn" data-settings-flag="notTwoFactor" hidden title="{{tr "EnableTwoFactor"}}">
                         <i class="shield alternate icon"></i>
                         {{tr "TwoFactorEnableBtn"}}
                     </button>
-                    {{end}}
                     </div>
                 </div>
                 <div class="field" id="passwordLoginSettings">
                     <label>{{tr "AdminPassword"}}</label>
                     <div class="ui input" id="adminPasswordInputWrap">
-                        {{if .Conf.Site.AdminPassword}}
-                        <input type="password" name="Password" id="adminPasswordInput" placeholder="{{tr "AdminPasswordPlaceholder"}}" value="********" autocomplete="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly');" data-lpignore="true" data-1p-ignore data-bwignore>
-                        {{else}}
                         <input type="password" name="Password" id="adminPasswordInput" placeholder="{{tr "AdminPasswordPlaceholder"}}" value="" autocomplete="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly');" data-lpignore="true" data-1p-ignore data-bwignore>
-                        {{end}}
                     </div>
                     <div class="admin-password-prompt" id="adminPasswordPrompt" role="alert"></div>
                     <div class="ui input" id="adminPasswordConfirmInputWrap" style="display: none; margin-top: 0.75rem; width: 100%;">
                         <input type="password" id="adminPasswordConfirmInput" placeholder="{{tr "AdminPasswordConfirmPlaceholder"}}" autocomplete="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly');" data-lpignore="true" data-1p-ignore data-bwignore>
                     </div>
                     <div class="admin-password-prompt" id="adminPasswordConfirmPrompt" role="alert"></div>
-                    {{if .Passkeys}}
                     <div class="ui small yellow message" id="passkeyPasswordChangeHint" style="display: none;">
                         <i class="key icon"></i>{{tr "PasskeyPasswordChangeHint"}}
                         <a href="#" id="passkeyPasswordChangeReview">{{tr "PasskeyReview"}}</a>
                     </div>
-                    {{end}}
                 </div>
                 <div class="field">
                     <label>{{tr "AccessPassword"}}</label>
-                    <input type="text" name="ViewPassword" placeholder="" value="{{.Conf.Site.ViewPassword}}" autocomplete="off">
+                    <input type="text" name="ViewPassword" placeholder="" value="" autocomplete="off">
                 </div>
             </div>
             <div class="field">
                 <label>{{tr "GRPCDiscoverKey"}}</label>
                 <div class="ui action input">
-                    <input type="text" name="GRPCDiscoverKey" placeholder="" value="{{.Conf.GRPCDiscoverKey}}" autocomplete="off">
+                    <input type="text" name="GRPCDiscoverKey" placeholder="" value="" autocomplete="off">
                     <button type="button" class="ui icon button ip-copy" onclick="generateRandomString()">
                         <i class="refresh icon"></i>
                     </button>
@@ -297,36 +288,23 @@
             </div>
             <div class="field">
                 <label>{{tr "Theme"}}</label>
-                <select name="Theme">
-                    {{range $k,$v := .Themes}}
-                    <option value="{{$k}}" {{if eq $.Conf.Site.Theme $k }} selected="selected" {{end}}>{{$v}}
-                    {{end}}
-                </select>
+                <select name="Theme"></select>
             </div>
             <div class="field">
                 <label>{{tr "DashboardTheme"}}</label>
-                <select name="DashboardTheme">
-                    {{range $k,$v := .DashboardThemes}}
-                    <option value="{{$k}}" {{if eq $.Conf.Site.DashboardTheme $k }} selected="selected" {{end}}>{{$v}}
-                        {{end}}
-                </select>
+                <select name="DashboardTheme"></select>
             </div>
             <div class="field">
                 <label>{{tr "Language"}}</label>
-                <select name="Language">
-                    {{range $k,$v := .Languages}}
-                    <option value="{{$k}}" {{if eq $.Conf.Language $k }} selected="selected" {{end}}>
-                        {{$v}}</option>
-                    {{end}}
-                </select>
+                <select name="Language"></select>
             </div>
             <div class="field">
                 <label>{{tr "PanelServerDomainAndIP"}}</label>
-                <input type="text" name="GRPCHost" placeholder="" value="{{.Conf.GRPCHost}}">
+                <input type="text" name="GRPCHost" placeholder="" value="">
             </div>
             <div class="field">
                 <label>{{tr "CustomNameservers"}}</label>
-                <input type="text" name="CustomNameservers" placeholder="" value="{{.Conf.DNSServers}}">
+                <input type="text" name="CustomNameservers" placeholder="" value="">
             </div>
             <div class="field">
                 <label>{{tr "GeoIP"}}</label>
@@ -339,25 +317,17 @@
                     </div>
                 </div>
                 <div class="field nb-geoip-actions" style="display: flex; align-items: center; margin-bottom: 0;">
-                    <span class="nb-geoip-status{{if not .GeoIPDownloaded}}{{if .Conf.UseExternalGeoIP}} nb-geoip-status-pending{{else}} nb-geoip-status-off{{end}}{{end}}" style="display: inline-flex; align-items: center; flex-grow: 1; margin-right: 5px; min-width: 0;">
-                        {{if .GeoIPDownloaded}}
-                        <i class="globe icon"></i>
-                        <span class="nb-geoip-status-text">{{tr "GeoIPLastUpdated"}} {{.GeoIPUpdatedAt}}</span>
-                        {{else}}
-                        <i class="globe icon{{if .Conf.UseExternalGeoIP}} nb-geoip-icon-warn{{end}}"></i>
-                        <span class="nb-geoip-status-text">{{if .Conf.UseExternalGeoIP}}{{tr "GeoIPNotDownloaded"}}{{else}}{{tr "GeoIPDisabledHint"}}{{end}}</span>
-                        {{end}}
-                    </span>
-                    <button type="button" class="ui button" id="geoipUpdateBtn" style="flex-shrink: 0;">{{if .GeoIPDownloaded}}{{tr "GeoIPUpdateBtn"}}{{else}}{{tr "GeoIPDownloadBtn"}}{{end}}</button>
+                    <span class="nb-geoip-status" style="display: inline-flex; align-items: center; flex-grow: 1; margin-right: 5px; min-width: 0;"></span>
+                    <button type="button" class="ui button" id="geoipUpdateBtn" style="flex-shrink: 0;"></button>
                 </div>
             </div>
             <div class="field">
                 <label>{{tr "CustomCodes"}}</label>
-                <textarea name="CustomCode">{{.Conf.Site.CustomCode}}</textarea>
+                <textarea name="CustomCode"></textarea>
             </div>
             <div class="field">
                 <label>{{tr "CustomCodesDashboard"}}</label>
-                <textarea name="CustomCodeDashboard">{{.Conf.Site.CustomCodeDashboard}}</textarea>
+                <textarea name="CustomCodeDashboard"></textarea>
             </div>
             <div class="field">
                 <label>{{tr "SubscriptionManagement"}}</label>
@@ -390,19 +360,14 @@
                 </div>
                 <div class="field">
                     <label>{{tr "BaseCurrency"}}</label>
-                    <select name="BaseCurrency" class="ui fluid dropdown currency-priority-dropdown">
-                        {{range .Currencies}}{{if eq .Code "CNY"}}<option value="{{.Code}}" {{if eq $.Conf.BaseCurrency .Code}}selected{{end}}>{{.Code}} - {{.Name}}</option>{{end}}{{end}}
-                        {{range .Currencies}}{{if eq .Code "USD"}}<option value="{{.Code}}" {{if eq $.Conf.BaseCurrency .Code}}selected{{end}}>{{.Code}} - {{.Name}}</option>{{end}}{{end}}
-                        {{range .Currencies}}{{if eq .Code "EUR"}}<option value="{{.Code}}" {{if eq $.Conf.BaseCurrency .Code}}selected{{end}}>{{.Code}} - {{.Name}}</option>{{end}}{{end}}
-                        {{range .Currencies}}{{if and (ne .Code "CNY") (ne .Code "USD") (ne .Code "EUR")}}<option value="{{.Code}}" {{if eq $.Conf.BaseCurrency .Code}}selected{{end}}>{{.Code}} - {{.Name}}</option>{{end}}{{end}}
-                    </select>
+                    <select name="BaseCurrency" class="ui fluid dropdown currency-priority-dropdown"></select>
                 </div>
                 <div class="field">
                     <label>{{tr "CurrencyProvider"}}</label>
                     <select name="CurrencyProvider" class="ui fluid dropdown">
-                        <option value="fixer" {{if eq .Conf.CurrencyProvider "fixer"}}selected{{end}}>fixer.io</option>
-                        <option value="apilayer" {{if eq .Conf.CurrencyProvider "apilayer"}}selected{{end}}>apilayer.com</option>
-                        <option value="frankfurter" {{if eq .Conf.CurrencyProvider "frankfurter"}}selected{{end}}>frankfurter.dev</option>
+                        <option value="fixer">fixer.io</option>
+                        <option value="apilayer">apilayer.com</option>
+                        <option value="frankfurter">frankfurter.dev</option>
                     </select>
                 </div>
                 <div class="field" id="currencyApiKeyField">
@@ -414,14 +379,11 @@
                             · <a href="https://apilayer.com/marketplace/fixer-api" target="_blank" rel="noopener noreferrer">APILayer</a>
                         </div>
                     </div>
-                    <input name="CurrencyAPIKey" type="password" autocomplete="new-password" value="{{if .Conf.CurrencyAPIKey}}********{{end}}">
+                    <input name="CurrencyAPIKey" type="password" autocomplete="new-password" value="">
                 </div>
                 <div class="field">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem">
-                        <div class="currency-rate-meta">
-                            <small>{{tr "ExchangeRatesLastUpdated"}}: {{if .CurrencyRatesUpdatedAt}}{{.CurrencyRatesUpdatedAt}}{{else}}{{tr "ExchangeRatesNeverUpdated"}}{{end}}</small>
-                            {{if .CurrencyUsageAvailable}}<small>{{tr "MonthlyCurrencyAPIRequestsUsed"}}: {{.CurrencyUsageUsed}} / {{.CurrencyUsageLimit}}</small>{{end}}
-                        </div>
+                        <div class="currency-rate-meta"></div>
                         <button class="ui button" id="currencyRefreshBtn" type="button">{{tr "RefreshExchangeRates"}}</button>
                     </div>
                 </div>
@@ -448,11 +410,11 @@
                 <div class="field">
                     <label>{{tr "SpecificServers"}}</label>
                     <input type="text" name="IgnoredIPNotification" placeholder="{{tr "ServerIDSeparatedByCommas"}} 1001,1002,1003"
-                        value="{{.Conf.IgnoredIPNotification}}">
+                        value="">
                 </div>
                 <div class="field">
                     <label>{{tr "IPChangeNotificationTag"}}</label>
-                    <input type="text" name="IPChangeNotificationTag" placeholder="" value="{{.Conf.IPChangeNotificationTag}}">
+                    <input type="text" name="IPChangeNotificationTag" placeholder="" value="">
                 </div>
                 </div>
             </div>
@@ -469,10 +431,10 @@
                 </div>
             </div>
             <div class="field">
-                <input type="hidden" name="CompatAPIDisable" id="compat-api-disable-value" value="{{if .Conf.CompatAPIDisable}}on{{end}}">
+                <input type="hidden" name="CompatAPIDisable" id="compat-api-disable-value" value="">
                 <div class="ui checkbox enable-compat-api">
                     <input type="checkbox" id="enable-compat-api-ui" tabindex="0" class="hidden">
-                    <label>{{tr "EnableCompatAPI"}}{{if and .Conf.Site.TwoFactorSecret (not .Conf.CompatAPIDisable)}} <small>({{tr "TwoFactorV1LoginHint"}})</small>{{end}}</label>
+                    <label>{{tr "EnableCompatAPI"}} <small data-settings-flag="twoFactorCompatHint" hidden>({{tr "TwoFactorV1LoginHint"}})</small></label>
                 </div>
             </div>
             <div class="field">
@@ -533,10 +495,10 @@
                 <input type="text" id="twoFactorPasswordCode" placeholder="{{tr "TwoFactorCodePlaceholder"}}" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6">
             </div>
         </div>
-        {{if .PasskeyEnabled}}
+        <div data-settings-flag="passkeyEnabled" hidden>
         <div class="ui horizontal divider">{{tr "PasskeyOr"}}</div>
         <button type="button" class="ui fluid button beacon-passkey-btn" id="twoFactorPasswordPasskeyBtn"><i class="key icon"></i>{{tr "PasskeyVerify"}}</button>
-        {{end}}
+        </div>
     </div>
     <div class="actions">
         <div class="ui cancel button">{{tr "Cancel"}}</div>
@@ -548,33 +510,13 @@
     <div class="content">
         <p class="passkey-hint">{{tr "PasskeyHint"}}</p>
         {{/* 仅 OAuth 登录且未开启双重验证时，添加通行密钥没有任何可校验的因素，须先开启双重验证；已有的仍可删除 */}}
-        {{if not (or .Conf.PasswordLoginActive .Conf.Site.TwoFactorSecret)}}
-        <div class="ui warning message">{{tr "PasskeyAddRequireTwoFactor"}}</div>
-        {{end}}
+        <div class="ui warning message" data-settings-flag="passkeyRequireFactor" hidden>{{tr "PasskeyAddRequireTwoFactor"}}</div>
         <div class="ui warning message" id="passkeyUnsupportedHint" style="display: none;">{{tr "PasskeyUnsupported"}}</div>
-        <div class="passkey-list">
-            {{range .Passkeys}}
-            <div class="passkey-item">
-                <div class="passkey-item-main">
-                    <div class="passkey-item-name"><i class="key icon"></i>{{.Name}}</div>
-                    <div class="passkey-item-meta">
-                        {{.UserLogin}} · {{.RPID}}{{if not .CurrentRP}} ({{tr "PasskeyOtherDomain"}}){{end}}
-                        · {{tr "PasskeyAddedAt"}} {{.CreatedAt}}
-                        · {{tr "PasskeyLastUsed"}} {{if .LastUsedAt}}{{.LastUsedAt}}{{else}}{{tr "PasskeyNeverUsed"}}{{end}}
-                    </div>
-                </div>
-                <button type="button" class="ui small basic button passkey-delete-btn" data-id="{{.ID}}" data-name="{{.Name}}">{{tr "PasskeyDelete"}}</button>
-            </div>
-            {{else}}
-            <div class="passkey-empty">{{tr "PasskeyEmpty"}}</div>
-            {{end}}
-        </div>
+        <div class="passkey-list"></div>
     </div>
     <div class="actions">
         <div class="ui cancel button">{{tr "Cancel"}}</div>
-        {{if or .Conf.PasswordLoginActive .Conf.Site.TwoFactorSecret}}
-        <div class="ui beacon-primary-btn button" id="passkeyAddBtn"><i class="add icon"></i>{{tr "PasskeyAdd"}}</div>
-        {{end}}
+        <div class="ui beacon-primary-btn button" id="passkeyAddBtn" data-settings-flag="passkeyOrPassword" hidden><i class="add icon"></i>{{tr "PasskeyAdd"}}</div>
     </div>
 </div>
 <div class="ui small modal" id="passkeyAddModal">
@@ -586,18 +528,14 @@
                 <label>{{tr "PasskeyName"}}</label>
                 <input type="text" id="passkeyAddName" maxlength="32" placeholder="{{tr "PasskeyNamePlaceholder"}}" autocomplete="off">
             </div>
-            {{if .Conf.PasswordLoginActive}}
-            <div class="field">
+            <div class="field" data-settings-flag="passwordLoginActive" hidden>
                 <label>{{tr "AdminPassword"}}</label>
                 <input type="password" id="passkeyAddPassword" placeholder="{{tr "PasskeyPasswordPlaceholder"}}" autocomplete="current-password" data-lpignore="true" data-1p-ignore data-bwignore>
             </div>
-            {{end}}
-            {{if .Conf.Site.TwoFactorSecret}}
-            <div class="field">
+            <div class="field" data-settings-flag="twoFactorEnabled" hidden>
                 <label>{{tr "TwoFactorCode"}}</label>
                 <input type="text" id="passkeyAddCode" placeholder="{{tr "TwoFactorCodePlaceholder"}}" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6">
             </div>
-            {{end}}
         </div>
     </div>
     <div class="actions">
@@ -610,18 +548,18 @@
     <div class="content">
         <p><b id="passkeyDeleteName"></b></p>
         <p>{{tr "PasskeyDeleteConfirm"}}</p>
-        {{if .Conf.Site.TwoFactorSecret}}
+        <div data-settings-flag="twoFactorEnabled" hidden>
         <div class="ui form" style="margin-top: 1em;">
             <div class="field">
                 <label>{{tr "TwoFactorCode"}}</label>
                 <input type="text" id="passkeyDeleteCode" placeholder="{{tr "TwoFactorCodePlaceholder"}}" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6">
             </div>
         </div>
-        {{if .PasskeyEnabled}}
+        <div data-settings-flag="passkeyEnabled" hidden>
         <div class="ui horizontal divider">{{tr "PasskeyOr"}}</div>
         <button type="button" class="ui fluid button beacon-passkey-btn" id="passkeyDeletePasskeyBtn"><i class="key icon"></i>{{tr "PasskeyVerify"}}</button>
-        {{end}}
-        {{end}}
+        </div>
+        </div>
     </div>
     <div class="actions">
         <div class="ui cancel button">{{tr "Cancel"}}</div>
@@ -639,10 +577,11 @@
         return types;
     }
 
-    const hasAdminPassword = {{if .Conf.Site.AdminPassword}}true{{else}}false{{end}};
+    const settings = beaconFillSettings();
+    const hasAdminPassword = !!(settings && settings.hasAdminPassword);
     // 添加通行密钥是否需要验证管理员密码：与登录页是否显示密码登录框一致
-    const passkeyPasswordRequired = {{if .Conf.PasswordLoginActive}}true{{else}}false{{end}};
-    const twoFactorEnabled = {{if .Conf.Site.TwoFactorSecret}}true{{else}}false{{end}};
+    const passkeyPasswordRequired = !!(settings && settings.passwordLoginActive);
+    const twoFactorEnabled = !!(settings && settings.twoFactorEnabled);
 
     // 安全敏感字段的初始值：变更时需要二次验证（与后端校验保持一致）
     const initialAdminList = $('input[name=Admin]').val() || '';
@@ -658,7 +597,7 @@
             return { ok: true };
         }
         if (pwd.length < 8 || pwd.length > 32 || adminPasswordCharTypes(pwd) < 3) {
-            return { ok: false, message: '{{tr "AdminPasswordPolicyError"}}' };
+            return { ok: false, message: beaconT("AdminPasswordPolicyError") };
         }
         return { ok: true };
     }
@@ -668,10 +607,10 @@
             return { ok: true };
         }
         if (!confirmPwd) {
-            return { ok: false, message: '{{tr "AdminPasswordConfirmRequired"}}' };
+            return { ok: false, message: beaconT("AdminPasswordConfirmRequired") };
         }
         if (pwd !== confirmPwd) {
-            return { ok: false, message: '{{tr "AdminPasswordMismatch"}}' };
+            return { ok: false, message: beaconT("AdminPasswordMismatch") };
         }
         return { ok: true };
     }
@@ -732,7 +671,7 @@
                 if (resp.code == 200) {
                     $.suiAlert({
                         title: '',
-                        description: '{{tr "ModifiedSuccessfully"}}',
+                        description: beaconT("ModifiedSuccessfully"),
                         type: 'success',
                         time: '3',
                         position: 'top-center',
@@ -788,11 +727,11 @@
             ($('textarea[name=CustomCodeDashboard]').val() || '') !== initialCustomCodeDashboard;
         if (twoFactorEnabled && (passwordWillChange || sensitiveSettingChanged)) {
             if (passwordWillChange) {
-                $('#twoFactorPasswordHeader').text('{{tr "AdminPassword"}}');
-                $('#twoFactorPasswordPrompt').text('{{tr "TwoFactorPasswordChangePrompt"}}');
+                $('#twoFactorPasswordHeader').text(beaconT("AdminPassword"));
+                $('#twoFactorPasswordPrompt').text(beaconT("TwoFactorPasswordChangePrompt"));
             } else {
-                $('#twoFactorPasswordHeader').text('{{tr "TwoFactorLoginTitle"}}');
-                $('#twoFactorPasswordPrompt').text('{{tr "TwoFactorSensitiveChangePrompt"}}');
+                $('#twoFactorPasswordHeader').text(beaconT("TwoFactorLoginTitle"));
+                $('#twoFactorPasswordPrompt').text(beaconT("TwoFactorSensitiveChangePrompt"));
             }
             $('#twoFactorPasswordCode').val('');
             twoFactorPasswordModal.modal('show');
@@ -878,7 +817,7 @@
         if (code.length !== 6) {
             $.suiAlert({
                 title: '',
-                description: '{{tr "TwoFactorCodePlaceholder"}}',
+                description: beaconT("TwoFactorCodePlaceholder"),
                 type: 'error',
                 time: '3',
                 position: 'top-center',
@@ -940,7 +879,7 @@
         if (!setupId || code.length !== 6) {
             $.suiAlert({
                 title: '',
-                description: '{{tr "TwoFactorCodePlaceholder"}}',
+                description: beaconT("TwoFactorCodePlaceholder"),
                 type: 'error',
                 time: '3',
                 position: 'top-center',
@@ -961,7 +900,7 @@
             twoFactorModal.modal('hide');
             $.suiAlert({
                 title: '',
-                description: resp.message || '{{tr "ModifiedSuccessfully"}}',
+                description: resp.message || beaconT("ModifiedSuccessfully"),
                 type: 'success',
                 time: '2',
                 position: 'top-center',
@@ -996,7 +935,7 @@
         if (code.length !== 6) {
             $.suiAlert({
                 title: '',
-                description: '{{tr "TwoFactorCodePlaceholder"}}',
+                description: beaconT("TwoFactorCodePlaceholder"),
                 type: 'error',
                 time: '3',
                 position: 'top-center',
@@ -1017,7 +956,7 @@
             twoFactorDisableModal.modal('hide');
             $.suiAlert({
                 title: '',
-                description: resp.message || '{{tr "ModifiedSuccessfully"}}',
+                description: resp.message || beaconT("ModifiedSuccessfully"),
                 type: 'success',
                 time: '2',
                 position: 'top-center',
@@ -1059,7 +998,7 @@
             return Promise.resolve({});
         }
         if (code.length !== 6) {
-            return Promise.reject(new Error('{{tr "TwoFactorCodePlaceholder"}}'));
+            return Promise.reject(new Error(beaconT("TwoFactorCodePlaceholder")));
         }
         return Promise.resolve({ code: code });
     }
@@ -1113,7 +1052,7 @@
 
     // 修改管理员密码时提示检查通行密钥：通行密钥不随密码修改失效，密码泄露时可能已被添加了不认识的通行密钥
     $('#adminPasswordInput').on('input', function () {
-        $('#passkeyPasswordChangeHint').toggle(!isAdminPasswordUnchanged($(this).val()));
+        $('#passkeyPasswordChangeHint').toggle(!!(window.BEACON_SETTINGS && window.BEACON_SETTINGS.passkeyCount) && !isAdminPasswordUnchanged($(this).val()));
     });
     $('#passkeyPasswordChangeReview').on('click', function (e) {
         e.preventDefault();
@@ -1149,7 +1088,7 @@
             const password = $('#passkeyAddPassword').val() || '';
             if (passkeyPasswordRequired && !password) {
                 $('#passkeyAddPassword').focus();
-                throw new Error('{{tr "PasskeyPasswordPlaceholder"}}');
+                throw new Error(beaconT("PasskeyPasswordPlaceholder"));
             }
             const factor = await secondFactor();
             const requestedAt = performance.now();
@@ -1182,7 +1121,7 @@
         passkeyAddModal.modal('hide');
         $.suiAlert({
             title: '',
-            description: '{{tr "ModifiedSuccessfully"}}',
+            description: beaconT("ModifiedSuccessfully"),
             type: 'success',
             time: '2',
             position: 'top-center',
@@ -1237,7 +1176,7 @@
                 passkeyDeleteModal.modal('hide');
                 $.suiAlert({
                     title: '',
-                    description: '{{tr "ModifiedSuccessfully"}}',
+                    description: beaconT("ModifiedSuccessfully"),
                     type: 'success',
                     time: '2',
                     position: 'top-center',
@@ -1276,7 +1215,7 @@
                 if (resp.code !== 200) {
                     $.suiAlert({
                         title: '',
-                        description: resp.message || '{{tr "GeoIPUpdateFailed"}}',
+                        description: resp.message || beaconT("GeoIPUpdateFailed"),
                         type: 'error',
                         time: '5',
                         position: 'top-center',
@@ -1285,7 +1224,7 @@
                 }
                 $.suiAlert({
                     title: '',
-                    description: '{{tr "GeoIPUpdateSuccess"}}',
+                    description: beaconT("GeoIPUpdateSuccess"),
                     type: 'success',
                     time: '3',
                     position: 'top-center',
@@ -1296,7 +1235,7 @@
                 $btn.removeClass('loading disabled');
                 $.suiAlert({
                     title: '',
-                    description: xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : '{{tr "GeoIPUpdateFailed"}}',
+                    description: xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : beaconT("GeoIPUpdateFailed"),
                     type: 'error',
                     time: '5',
                     position: 'top-center',
@@ -1304,44 +1243,9 @@
             },
         });
     });
-    $('#settingForm').find("select[name=Cover]").val({{.Conf.Cover }});
-    {{ if .Conf.UseExternalGeoIP}}
-    $('.checkbox.use-external-geoip').checkbox('set checked')
-    {{ end }}
-    {{ if .Conf.EnableIPChangeNotification}}
-    $('.checkbox.ip-change').checkbox('set checked')
-    {{ end }}
-    {{ if .Conf.EnablePlainIPInNotification}}
-    $('.checkbox.plain-ip').checkbox('set checked')
-    {{ end }}
-    {{ if .Conf.Oauth2.DisableOauthLogin }}
-    $('.checkbox.disable-oauth-login').checkbox('set checked')
-    {{ end }}
-    {{ if .Conf.Site.DisablePasswordLogin }}
-    $('.checkbox.disable-password-login').checkbox('set checked')
-    {{ end }}
-    {{ if .Conf.DisableSwitchTemplateInFrontend }}
-    $('.checkbox.disable-switch-template').checkbox('set checked')
-    {{ end }}
-    {{ if .Conf.EnableSubscription }}
-    $('.checkbox.enable-subscription').checkbox('set checked')
-    {{ end }}
-    {{ if .Conf.SyncServerSubscription }}
-    $('.checkbox.show-server-billing').checkbox('set checked')
-    {{ end }}
-    {{ if .Conf.EnableCurrencyConversion }}
-    $('.checkbox.enable-currency-conversion').checkbox('set checked')
-    {{ end }}
-    {{ if .Conf.ShowMonthlyPrice }}
-    $('.checkbox.show-monthly-price').checkbox('set checked')
-    {{ end }}
-    {{ if not .Conf.CompatAPIDisable }}
-    $('.checkbox.enable-compat-api').checkbox('set checked')
-    {{ end }}
+    if (window.BEACON_SETTINGS) $('#settingForm').find("select[name=Cover]").val(window.BEACON_SETTINGS.cover);
+    beaconApplySettingsChecks();
     syncCompatAPIDisableField();
-    {{ if .Conf.UseTemplateHandleNoRoute }}
-    $('.checkbox.template-handle-no-route').checkbox('set checked')
-    {{ end }}
     togglePasswordLoginSettings();
     const baseCurrencySelect = $('select[name=BaseCurrency]');
     const baseCurrencyDropdown = initFormSelect(baseCurrencySelect).filter('.ui.dropdown');

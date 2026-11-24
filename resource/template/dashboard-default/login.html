@@ -8,19 +8,14 @@
         <div class="content">
           {{if .SecondFactorMode}}
             {{tr "TwoFactorLoginTitle"}}
-          {{else if .PasswordEnabled}}
-            {{tr "AdminLogin"}}
-          {{else if .OauthEnabled}}
-            {{tr "Use"}} {{.LoginType}} {{tr "AccountToLogin"}}
           {{else}}
-            {{tr "Login"}}
+            <span id="loginHeading">{{tr "Login"}}</span>
           {{end}}
         </div>
       </h2>
 
       {{if not .SecondFactorMode}}
-      {{if .PasswordEnabled}}
-      <form id="loginForm" class="ui large form" method="post" action="/auth">
+      <form id="loginForm" class="ui large form" method="post" action="/auth" hidden>
         <div class="field">
           <div class="ui left icon input">
             <i class="user icon"></i>
@@ -48,29 +43,16 @@
         </div>
         <button type="submit" class="ui fluid large beacon-primary-btn button">{{tr "Login"}}</button>
       </form>
-      {{if .PasskeyEnabled}}
-      <button type="button" id="passkeyLoginBtn" class="ui fluid large button beacon-passkey-btn passkey-login-btn"><i class="key icon"></i>{{tr "PasskeyLogin"}}</button>
-      {{end}}
-
-
-      {{if and .PasswordEnabled .OauthEnabled}}
+      <button type="button" id="passkeyLoginBtn" class="ui fluid large button beacon-passkey-btn passkey-login-btn" hidden><i class="key icon"></i>{{tr "PasskeyLogin"}}</button>
+      <div id="loginOauthDivider" hidden>
       <div class="ui hidden divider"></div>
       <div class="ui horizontal divider" style="width: 120%; margin: 30px auto; margin-left: -10%; margin-right: -10%;">OR</div>
       <div class="ui hidden divider"></div>
-      {{end}}
-      {{end}}
-
-      {{if .OauthEnabled}}
-      <a href="/oauth2/login" class="ui fluid large beacon-primary-btn submit button">
-          {{if .PasswordEnabled}}
-            {{tr "Use"}} {{.LoginType}} {{tr "Login"}}
-          {{else}}
-            {{tr "Login"}}
-          {{end}}</a>
-      <div class="ui message">
-        {{tr "DontHaveAnAccount"}} <a href="{{.RegistrationLink}}" target="_blank" rel="noopener noreferrer">{{tr "SignUp"}}</a>
       </div>
-      {{end}}
+      <a id="loginOauth" href="/oauth2/login" class="ui fluid large beacon-primary-btn submit button" hidden>{{tr "Login"}}</a>
+      <div id="loginSignup" class="ui message" hidden>
+        {{tr "DontHaveAnAccount"}} <a id="loginSignupLink" href="#" target="_blank" rel="noopener noreferrer">{{tr "SignUp"}}</a>
+      </div>
       {{end}}
     </div>
   </div>
@@ -109,10 +91,10 @@
           >
         </div>
       </div>
-      {{if .PasskeyEnabled}}
+      <div id="twoFactorPasskeyBlock" hidden>
       <div class="ui horizontal divider">{{tr "PasskeyOr"}}</div>
       <button type="button" id="twoFactorPasskeyBtn" class="ui fluid button beacon-passkey-btn"><i class="key icon"></i>{{tr "PasskeyVerify"}}</button>
-      {{end}}
+      </div>
     </form>
     {{end}}
     {{if .SecondFactorError}}
@@ -131,6 +113,11 @@
 {{if .SecondFactorMode}}
 <script>
   (function() {
+    try {
+      var loginInfo = beaconAPI('/api/public/login');
+      var passkeyBlock = document.getElementById('twoFactorPasskeyBlock');
+      if (passkeyBlock) passkeyBlock.hidden = !loginInfo.passkeyEnabled;
+    } catch (err) {}
     const modal = $('#loginTwoFactorModal');
     const errorElement = document.getElementById('secondFactorError');
     const otpInput = document.getElementById('otpInput');
@@ -206,7 +193,29 @@
   })();
 </script>
 {{end}}
-{{if and .PasskeyEnabled .PasswordEnabled (not .SecondFactorMode)}}
+{{if not .SecondFactorMode}}
+<script>
+  (function () {
+    var info;
+    try { info = beaconAPI('/api/public/login'); } catch (err) { return; }
+    var heading = document.getElementById('loginHeading');
+    if (info.passwordEnabled) {
+      document.getElementById('loginForm').hidden = false;
+      if (heading) heading.textContent = beaconT('AdminLogin');
+    } else if (info.oauthEnabled && heading) {
+      heading.textContent = beaconT('Use') + ' ' + (info.loginType || '') + ' ' + beaconT('AccountToLogin');
+    }
+    if (info.passkeyEnabled && info.passwordEnabled) document.getElementById('passkeyLoginBtn').hidden = false;
+    if (info.passwordEnabled && info.oauthEnabled) document.getElementById('loginOauthDivider').hidden = false;
+    if (info.oauthEnabled) {
+      var link = document.getElementById('loginOauth');
+      link.hidden = false;
+      link.textContent = info.passwordEnabled ? (beaconT('Use') + ' ' + info.loginType + ' ' + beaconT('Login')) : beaconT('Login');
+      document.getElementById('loginSignup').hidden = false;
+      document.getElementById('loginSignupLink').href = info.registrationLink || '#';
+    }
+  })();
+</script>
 <script>
   // 通行密钥免密码登录：可发现凭据，无需输入用户名
   (function() {
@@ -243,7 +252,7 @@
   })();
 </script>
 {{end}}
-{{if .PasswordEnabled}}
+{{if not .SecondFactorMode}}
 <script>
   // 在表单提交时进行加密并处理响应
   document.getElementById('loginForm').addEventListener('submit', async function(event) {
