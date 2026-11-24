@@ -13,18 +13,8 @@ import (
 
 	"github.com/railzen/beacon/model"
 	"github.com/railzen/beacon/pkg/mygin"
-	"github.com/railzen/beacon/pkg/utils"
 	"github.com/railzen/beacon/service/singleton"
 )
-
-func (cp *commonPage) frontServers(c *gin.Context) {
-	stat, err := cp.getServerStat(c, true)
-	if err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusInternalServerError, Message: "服务器状态获取失败"})
-		return
-	}
-	c.Data(http.StatusOK, "application/json; charset=utf-8", ensureServerStatArray(stat))
-}
 
 type serviceDayCell struct {
 	ClassName    string  `json:"className"`
@@ -400,11 +390,11 @@ func transClassName(percent float64) string {
 	return "offline"
 }
 
+// networkPayload 只给网络页的服务器列表和默认选中项。监控历史由前端按 ID 请求 /api/v1/monitor/:id。
 type networkPayload struct {
-	Now          int64           `json:"now"`
-	Servers      []*model.Server `json:"servers"`
-	MonitorInfos interface{}     `json:"monitorInfos"`
-	ServerID     uint64          `json:"serverId"`
+	Now      int64           `json:"now"`
+	Servers  []*model.Server `json:"servers"`
+	ServerID uint64          `json:"serverId"`
 }
 
 func (cp *commonPage) frontNetwork(c *gin.Context) {
@@ -512,12 +502,10 @@ func (cp *commonPage) prepareNetwork(c *gin.Context) (*networkPayload, *mygin.Er
 	for i, server := range servers {
 		servers[i] = snapshotPublicServer(server)
 	}
-	histories := singleton.MonitorAPI.GetMonitorHistories(map[string]any{"server_id": id})
 	return &networkPayload{
-		Now:          time.Now().Unix() * 1000,
-		Servers:      servers,
-		MonitorInfos: histories,
-		ServerID:     id,
+		Now:      time.Now().Unix() * 1000,
+		Servers:  servers,
+		ServerID: id,
 	}, nil
 }
 
@@ -534,18 +522,4 @@ func snapshotPublicServer(server *model.Server) *model.Server {
 	item.PrevTransferInSnapshot = prevIn
 	item.PrevTransferOutSnapshot = prevOut
 	return &item
-}
-
-// ensureServerStatArray 让空列表序列化成 [] 而不是被 omitempty 吃掉。
-func ensureServerStatArray(raw []byte) []byte {
-	var payload map[string]interface{}
-	if err := utils.Json.Unmarshal(raw, &payload); err != nil || payload["servers"] != nil {
-		return raw
-	}
-	payload["servers"] = []interface{}{}
-	encoded, err := utils.Json.Marshal(payload)
-	if err != nil {
-		return raw
-	}
-	return encoded
 }

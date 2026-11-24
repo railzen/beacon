@@ -3,7 +3,7 @@
 <html lang="">
 
 <head>
-    <script src="/static/beacon-front.js?v20261124f"></script>
+    <script src="/static/beacon-front.js?v20261125a"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title data-beacon-title="page">{{.Title}}</title>
@@ -163,7 +163,8 @@
     var container=document.querySelector("#container");
     container.style.minHeight=window.innerHeight-document.body.clientHeight+container.clientHeight+'px';
     mdui.mutation();
-    const initData = (beaconAPI('/api/front/servers').servers || []);
+    // 首屏数据来自 /ws 第一条消息，这里先给空列表。
+    const initData = [];
     var statusCards = new Vue({
         el: '#app',
         delimiters: ['@#', '#@'],

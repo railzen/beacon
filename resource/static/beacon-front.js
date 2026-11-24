@@ -27,7 +27,8 @@
       return window.beaconAPI.cache[url];
     }
     var data = beaconJSON(url);
-    if (data && typeof data.code === "number" && data.code !== 200) {
+    // 旧接口 /api/token 成功时 code 为 0，其余接口为 200。
+    if (data && typeof data.code === "number" && data.code !== 200 && data.code !== 0) {
       throw new Error(data.message || "request failed");
     }
     var result = data && typeof data.code === "number" && data.result !== undefined ? data.result : data;

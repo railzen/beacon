@@ -3,7 +3,7 @@
 <html lang="">
 
 <head>
-    <script src="/static/beacon-front.js?v20261124f"></script>
+    <script src="/static/beacon-front.js?v20261125a"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title data-beacon-title="page">{{.Title}}</title>
@@ -53,7 +53,7 @@
 <script src="/static/cdn/echarts@5.5.0/dist/echarts.min.js"></script>
 
 <script>
-    const beaconNet = beaconNetwork(); const monitorInfo = beaconNet.monitorInfos;
+    const beaconNet = beaconNetwork();
     const initData = beaconNet.servers || [];
     let MaxTCPPingValue = window.BEACON.maxTCPPingValue;
     beaconApplyI18n(document);
@@ -124,7 +124,7 @@
         },
         mounted() {
             this.renderChart();
-            this.parseMonitorInfo(monitorInfo);
+            if (beaconNet.serverId) this.redirectNetwork(beaconNet.serverId);
 	    window.addEventListener('resize', this.resizeHandle);
         },
 	resizeHandle () {

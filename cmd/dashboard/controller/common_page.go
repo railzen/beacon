@@ -67,7 +67,6 @@ func (cp *commonPage) serve() {
 		IsPage:        false,
 		AbortWhenFail: true,
 	}))
-	front.GET("/servers", cp.frontServers)
 	front.GET("/service", cp.frontService)
 	front.GET("/network", cp.frontNetwork)
 	front.GET("/network/:id", cp.frontNetwork)
@@ -178,7 +177,7 @@ func (cp *commonPage) getServerStat(c *gin.Context, withPublicNote bool) ([]byte
 	_, isMember := c.Get(model.CtxKeyAuthorizedUser)
 	_, isViewPasswordVerfied := c.Get(model.CtxKeyViewPasswordVerified)
 	authorized := isMember || isViewPasswordVerfied
-	// 首页接口要公开备注，实时通道不要。两边会同时打进来，不能共用同一次结果。
+	// 实时通道第一条要公开备注，后面的不要。两种请求会同时打进来，不能共用同一次结果。
 	v, err, _ := cp.requestGroup.Do(serverStatFlightKey(authorized, withPublicNote), func() (interface{}, error) {
 		singleton.SortedServerLock.RLock()
 		defer singleton.SortedServerLock.RUnlock()
@@ -281,12 +280,12 @@ func (cp *commonPage) ws(c *gin.Context) {
 	defer singleton.OnlineUsers.Add(^uint64(0))
 	count := 0
 	for {
-		stat, err := cp.getServerStat(c, false)
+		// 首页首屏数据就取第一条消息，所以第一条带公开备注，后面的不带。
+		stat, err := cp.getServerStat(c, count == 0)
 		if err != nil {
 			time.Sleep(time.Second * 2)
 			continue
 		}
-		stat = ensureServerStatArray(stat)
 		_ = conn.SetWriteDeadline(time.Now().Add(publicWebSocketWriteTimeout))
 		if err := conn.WriteMessage(websocket.TextMessage, stat); err != nil {
 			break

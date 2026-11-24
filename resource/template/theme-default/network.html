@@ -25,7 +25,7 @@
 {{template "theme-default/footer" .}}
 
 <script>
-    const beaconNet = beaconNetwork(); const monitorInfo = beaconNet.monitorInfos;
+    const beaconNet = beaconNetwork();
     const initData = beaconNet.servers || [];
     let MaxTCPPingValue = window.BEACON.maxTCPPingValue;
     beaconApplyI18n(document);
@@ -94,7 +94,7 @@
         },
         mounted() {
             this.renderChart();
-            this.parseMonitorInfo(monitorInfo);
+            if (beaconNet.serverId) this.redirectNetwork(beaconNet.serverId);
             window.addEventListener('resize', this.resizeHandle);
         },
         destroyed () {

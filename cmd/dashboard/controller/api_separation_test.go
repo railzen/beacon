@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/glebarez/sqlite"
+	"github.com/gorilla/websocket"
 	"github.com/patrickmn/go-cache"
 	"github.com/robfig/cron/v3"
 	"gorm.io/gorm"
@@ -327,6 +328,32 @@ func doJSONReq(t *testing.T, handler http.Handler, method, path, cookieToken, be
 	return rec.Code, parsed, body
 }
 
+// readWSFrames 连上 /ws 读 n 条消息。cookieToken 为空时按游客连接。
+func readWSFrames(t *testing.T, handler http.Handler, cookieToken string, n int) []string {
+	t.Helper()
+	srv := httptest.NewServer(handler)
+	defer srv.Close()
+	header := http.Header{}
+	if cookieToken != "" {
+		header.Set("Cookie", singleton.Conf.Site.CookieName+"="+cookieToken)
+	}
+	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http")+"/ws", header)
+	if err != nil {
+		t.Fatalf("dial /ws: %v", err)
+	}
+	defer conn.Close()
+	frames := make([]string, 0, n)
+	for len(frames) < n {
+		_ = conn.SetReadDeadline(time.Now().Add(10 * time.Second))
+		_, msg, err := conn.ReadMessage()
+		if err != nil {
+			t.Fatalf("read /ws: %v", err)
+		}
+		frames = append(frames, string(msg))
+	}
+	return frames
+}
+
 func TestLanguageAndPublicBootstrapAPIs(t *testing.T) {
 	handler, adminTok, _, _ := setupSeparationTestApp(t)
 
@@ -383,24 +410,39 @@ func TestLanguageAndPublicBootstrapAPIs(t *testing.T) {
 func TestFrontAPIsFilterHiddenServersAndSecrets(t *testing.T) {
 	handler, adminTok, _, _ := setupSeparationTestApp(t)
 
-	// Guest servers: only public-node, no Secret
-	_, guestServers, guestRaw := doJSONReq(t, handler, http.MethodGet, "/api/front/servers", "", "")
-	list := guestServers["servers"].([]any)
-	if len(list) != 1 || list[0].(map[string]any)["Name"] != "public-node" {
-		t.Fatalf("guest servers = %v", list)
+	// Guest /ws: only public-node, no Secret; first frame carries PublicNote, later frames do not
+	guestFrames := readWSFrames(t, handler, "", 2)
+	if !strings.Contains(guestFrames[0], "public-node") || strings.Contains(guestFrames[0], "hidden-node") {
+		t.Fatalf("guest ws first frame = %s", guestFrames[0])
 	}
-	if strings.Contains(guestRaw, "pub-agent-secret") || strings.Contains(guestRaw, "hidden-node") {
-		t.Fatalf("guest servers leaked secret or hidden server: %s", guestRaw)
+	if strings.Contains(guestFrames[0], "pub-agent-secret") {
+		t.Fatalf("guest ws leaked agent secret: %s", guestFrames[0])
+	}
+	if !strings.Contains(guestFrames[0], "billingDataMod") {
+		t.Fatalf("guest ws first frame missing PublicNote: %s", guestFrames[0])
+	}
+	if strings.Contains(guestFrames[1], "billingDataMod") {
+		t.Fatalf("guest ws later frame still carries PublicNote: %s", guestFrames[1])
 	}
 
-	// Admin servers: sees both, still no Secret in front endpoint
-	_, adminServers, adminRaw := doJSONReq(t, handler, http.MethodGet, "/api/front/servers", adminTok, "")
-	alist := adminServers["servers"].([]any)
-	if len(alist) != 2 {
-		t.Fatalf("admin front servers count = %d", len(alist))
+	// Admin /ws: sees both, still no Secret
+	adminFrames := readWSFrames(t, handler, adminTok, 1)
+	var adminStat struct {
+		Servers []map[string]any `json:"servers"`
 	}
-	if strings.Contains(adminRaw, "priv-agent-secret") {
-		t.Fatalf("front servers leaked agent secret")
+	if err := json.Unmarshal([]byte(adminFrames[0]), &adminStat); err != nil {
+		t.Fatal(err)
+	}
+	if len(adminStat.Servers) != 2 {
+		t.Fatalf("admin ws servers count = %d", len(adminStat.Servers))
+	}
+	if strings.Contains(adminFrames[0], "priv-agent-secret") {
+		t.Fatalf("admin ws leaked agent secret")
+	}
+
+	// /api/front/servers 已移除，首页改用 /ws 第一条消息
+	if _, body, _ := doJSONReq(t, handler, http.MethodGet, "/api/front/servers", "", ""); body["code"] == float64(200) {
+		t.Fatalf("/api/front/servers should be gone, got %v", body)
 	}
 
 	// Guest service: monitor Target stripped, hidden-node stripped from cycle stats
@@ -452,8 +494,6 @@ func TestAdminAPIsAuthGatesAndDataMasking(t *testing.T) {
 		"/api/admin/notifications",
 		"/api/admin/ddns",
 		"/api/admin/nat",
-		"/api/admin/tokens",
-		"/api/admin/logs",
 		"/api/admin/settings",
 	}
 
@@ -467,6 +507,23 @@ func TestAdminAPIsAuthGatesAndDataMasking(t *testing.T) {
 		if _, body, _ := doJSONReq(t, handler, http.MethodGet, path, nonSuperTok, ""); body["code"] != float64(403) {
 			t.Fatalf("non-superadmin %s expected 403, got %v", path, body)
 		}
+	}
+
+	// 日志和 Token 页改用已有的 /api/log、/api/token，权限要和 /api/admin/* 一致
+	for _, path := range []string{"/api/log", "/api/token"} {
+		if _, body, _ := doJSONReq(t, handler, http.MethodGet, path, "", ""); body["code"] != float64(403) {
+			t.Fatalf("guest %s expected 403, got %v", path, body)
+		}
+		if _, body, _ := doJSONReq(t, handler, http.MethodGet, path, "", apiTok); body["code"] != float64(403) {
+			t.Fatalf("api token %s expected 403, got %v", path, body)
+		}
+		if _, body, _ := doJSONReq(t, handler, http.MethodGet, path, nonSuperTok, ""); body["code"] != float64(403) {
+			t.Fatalf("non-superadmin %s expected 403, got %v", path, body)
+		}
+	}
+	_, logResp, _ := doJSONReq(t, handler, http.MethodGet, "/api/log?type=config&page=1&limit=20", adminTok, "")
+	if logResp["code"] != float64(200) || len(logResp["result"].(map[string]any)["logs"].([]any)) != 1 {
+		t.Fatalf("/api/log = %v", logResp)
 	}
 
 	// Subscriptions disabled => 404 even for superadmin
@@ -515,8 +572,6 @@ func TestAdminAPIsAuthGatesAndDataMasking(t *testing.T) {
 		{"/api/admin/ddns", "ddns"},
 		{"/api/admin/nat", "nat"},
 		{"/api/admin/crons", "crons"},
-		{"/api/admin/tokens", "tokens"},
-		{"/api/admin/logs?type=config&page=1", "logs"},
 	} {
 		_, resp, _ := doJSONReq(t, handler, http.MethodGet, tc.path, adminTok, "")
 		if resp["code"] != float64(200) {

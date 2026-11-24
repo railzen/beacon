@@ -33,18 +33,8 @@ func TestNetworkServerSnapshotDoesNotShareHost(t *testing.T) {
 
 func TestNetworkPayloadKeepsChartFields(t *testing.T) {
 	payload := networkPayload{
-		Now:     1700000000000,
-		Servers: []*model.Server{{Name: "edge", Secret: "hidden-secret"}},
-		MonitorInfos: map[string]any{
-			"code":    0,
-			"message": "success",
-			"result": []map[string]any{{
-				"monitor_name": "web",
-				"server_name":  "edge",
-				"created_at":   []int64{1},
-				"avg_delay":    []float32{2},
-			}},
-		},
+		Now:      1700000000000,
+		Servers:  []*model.Server{{Name: "edge", Secret: "hidden-secret"}},
 		ServerID: 4,
 	}
 	body, err := json.Marshal(model.Response{Code: 200, Message: "success", Result: payload})
@@ -70,13 +60,12 @@ func TestNetworkPayloadKeepsChartFields(t *testing.T) {
 	if _, ok := server["Secret"]; ok {
 		t.Fatal("network payload includes the agent secret")
 	}
-	infos, _ := result["monitorInfos"].(map[string]any)
-	rows, _ := infos["result"].([]any)
-	if len(rows) != 1 || rows[0].(map[string]any)["monitor_name"] != "web" {
-		t.Fatalf("monitorInfos.result = %#v", infos["result"])
+	if result["serverId"] != float64(4) {
+		t.Fatalf("serverId = %v", result["serverId"])
 	}
-	if infos["code"] != float64(0) {
-		t.Fatalf("monitor history code = %v", infos["code"])
+	// 监控历史走 /api/v1/monitor/:id，网络页接口不再重复下发。
+	if _, ok := result["monitorInfos"]; ok {
+		t.Fatal("network payload still includes monitor histories")
 	}
 
 	emptyBody, err := json.Marshal(networkPayload{Servers: []*model.Server{}})
@@ -232,33 +221,17 @@ func TestCycleHelpersMatchTemplateFuncs(t *testing.T) {
 }
 
 func TestEmptyServerStatKeepsServerArray(t *testing.T) {
-	servers := []*model.Server(nil)
-	if servers == nil {
-		servers = []*model.Server{}
-	}
-	raw, err := utils.Json.Marshal(Data{Now: 1, Servers: servers})
+	// 首页靠 /ws 第一条消息初始化，空列表也必须是 []，不能缺字段。
+	raw, err := utils.Json.Marshal(Data{Now: 1, Servers: []*model.Server{}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw = ensureServerStatArray(raw)
 	var payload map[string]interface{}
 	if err := utils.Json.Unmarshal(raw, &payload); err != nil {
 		t.Fatal(err)
 	}
 	list, ok := payload["servers"].([]interface{})
-	if !ok {
-		t.Fatalf("empty server list is not an array: %s", raw)
-	}
-	if len(list) != 0 {
-		t.Fatalf("empty server list changed: %s", raw)
-	}
-	fixed := ensureServerStatArray([]byte(`{"now":1}`))
-	payload = map[string]interface{}{}
-	if err := utils.Json.Unmarshal(fixed, &payload); err != nil {
-		t.Fatal(err)
-	}
-	list, ok = payload["servers"].([]interface{})
 	if !ok || len(list) != 0 {
-		t.Fatalf("missing servers field was not restored: %s", fixed)
+		t.Fatalf("empty server list is not an empty array: %s", raw)
 	}
 }

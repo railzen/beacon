@@ -89,32 +89,10 @@
         },
         mixins: [mixinsVue],
         created() {
-            this.servers = (beaconAPI('/api/front/servers').servers || []);
-            this.additional = this.initAdditional(this.servers);
-            if(this.showGroup) {
-                this.nodesTag = this.groupingData(this.handleNodes(this.servers),"Tag");
-                this.nodesTag.forEach(group => {
-                    group.data.forEach(item => {
-                        const additionalData = this.additional[item.ID];
-                        if (additionalData) {
-                            item.additional = additionalData; // 添加 additional 属性
-                        }
-                    });
-                });
-            } else {
-                this.nodesNoTag = this.handleNodes(this.servers);
-                this.nodesNoTag.forEach(item => {
-                    const additionalData = this.additional[item.ID];
-                    if (additionalData) {
-                        item.additional = additionalData; // 添加 additional 属性
-                    }
-                });
-            }
-            this.initCountryMap().then(countryMap => {
+            // 首屏数据来自 /ws 第一条消息（带公开备注），收到后由 initFromServers 处理。
+            this._countryMapReady = this.initCountryMap().then(countryMap => {
                 this.countryMap = countryMap;
                 this.countryNameMap = this.initCountryNameMap();
-                this.countryServer = this.initCountryServer();
-                this.countryMapChartData = this.initCountryMapChartData();
             });
         },
         mounted() {
@@ -223,6 +201,14 @@
                     }
                 });
                 return displayModeChanged;
+            },
+            initFromServers(servers) {
+                this.servers = servers || [];
+                this.additional = this.initAdditional(this.servers);
+                this._countryMapReady.then(() => {
+                    this.countryServer = this.initCountryServer();
+                    this.countryMapChartData = this.initCountryMapChartData();
+                });
             },
             initAdditional(servers) {
                 let nodes = {};
@@ -581,6 +567,10 @@
                             const lastActive = new Date(ns.LastActive).getTime()
                             data.servers[i].live = data.now - lastActive <= 20 * 1000;
                         }
+                    }
+                    if (!this._serversReady) {
+                        this._serversReady = true;
+                        this.initFromServers(data.servers);
                     }
                     if(this.showGroup) {
                         this.nodesTag = this.groupingData(this.handleNodes(data.servers),"Tag");

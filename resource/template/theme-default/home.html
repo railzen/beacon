@@ -237,9 +237,7 @@
         },
         mixins: [mixinsVue],
         created() {
-            const servers = (beaconAPI('/api/front/servers').servers || []);
-            this.initBillingInfo(servers);
-            this.servers = servers;
+            // 首屏数据来自 /ws 第一条消息（带公开备注），由 onmessage 统一处理。
             this.group()
         },
         methods: {

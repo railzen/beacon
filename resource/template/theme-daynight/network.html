@@ -3,7 +3,7 @@
 <html lang="">
 
 <head>
-    <script src="/static/beacon-front.js?v20261124f"></script>
+    <script src="/static/beacon-front.js?v20261125a"></script>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -107,7 +107,7 @@
         src="https://cdn.jsdelivr.net/npm/sweetalert2@11.4.4/dist/sweetalert2.min.js"></script>
 
     <script>
-        const beaconNet = beaconNetwork(); const monitorInfo = beaconNet.monitorInfos;
+        const beaconNet = beaconNetwork();
         const initData = beaconNet.servers || [];
         let MaxTCPPingValue = window.BEACON.maxTCPPingValue;
         // 基于准备好的dom，初始化echarts实例
@@ -177,7 +177,7 @@
             },
             mounted() {
                 this.DarkMode();
-                this.parseMonitorInfo(monitorInfo);
+                if (beaconNet.serverId) this.redirectNetwork(beaconNet.serverId);
                 window.addEventListener('resize', this.resizeHandle);
             },
             destroyed() {

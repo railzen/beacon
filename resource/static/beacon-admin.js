@@ -403,7 +403,7 @@
     var tbody = document.getElementById("api-token-rows");
     if (!tbody) return;
     tbody.textContent = "";
-    (beaconAPI("/api/admin/tokens").tokens || []).forEach(function (item) {
+    (beaconAPI("/api/token") || []).forEach(function (item) {
       var row = document.createElement("tr");
       row.appendChild(td(item.token, beaconT("Token")));
       row.appendChild(td(item.note, beaconT("Note")));
@@ -555,11 +555,57 @@
     });
   };
 
+  var LOG_PAGE_SIZE = 20;
+  var LOG_TYPE_KEYS = { auth: "LogTypeAuth", security: "LogTypeSecurity", config: "LogTypeConfig", event: "LogTypeEvent" };
+
+  function pad2(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function logTime(value) {
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return value || "";
+    return d.getFullYear() + "/" + pad2(d.getMonth() + 1) + "/" + pad2(d.getDate()) + " " +
+      pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+  }
+
+  function loadLogs(type, page) {
+    var query = "/api/log?limit=" + LOG_PAGE_SIZE + "&type=" + encodeURIComponent(type);
+    var res = beaconAPI(query + "&page=" + page);
+    var totalPages = Math.max(Math.ceil((res.total || 0) / LOG_PAGE_SIZE), 1);
+    // /api/log 不会把超出范围的页码收回到末页，这里补上，和原来的页面行为一致。
+    if (page > totalPages) {
+      page = totalPages;
+      res = beaconAPI(query + "&page=" + page);
+    }
+    return {
+      logs: (res.logs || []).map(function (item) {
+        return {
+          time: logTime(item.CreatedAt),
+          type: item.type,
+          typeKey: LOG_TYPE_KEYS[item.type] || "",
+          action: item.action,
+          detail: item.detail,
+          ip: item.ip
+        };
+      }),
+      total: res.total || 0,
+      filterType: type,
+      page: page,
+      totalPages: totalPages,
+      pageSize: LOG_PAGE_SIZE,
+      hasPrev: page > 1,
+      hasNext: page < totalPages,
+      prevPage: page - 1,
+      nextPage: page + 1
+    };
+  }
+
   window.beaconRenderLogs = function () {
     var params = new URLSearchParams(location.search);
     var type = params.get("type") || "all";
-    var page = params.get("page") || "1";
-    var data = beaconAPI("/api/admin/logs?type=" + encodeURIComponent(type) + "&page=" + encodeURIComponent(page));
+    var page = Math.max(parseInt(params.get("page"), 10) || 1, 1);
+    var data = loadLogs(type, page);
     var count = document.querySelector(".nb-log-count");
     if (count) count.textContent = beaconT("LogRecordCount") + ": " + data.total;
     document.querySelectorAll(".nb-log-filter-buttons a").forEach(function (link) {
@@ -573,9 +619,7 @@
     if (empty) empty.hidden = !none;
     if (tableWrap) tableWrap.hidden = none;
     if (cards) cards.hidden = none;
-    var requestedPage = Math.max(parseInt(page, 10) || 1, 1);
-    var pageSize = data.pageSize || 20;
-    var start = (requestedPage - 1) * pageSize + 1;
+    var start = (data.page - 1) * data.pageSize + 1;
     var tbody = document.querySelector(".nb-log-table tbody");
     if (tbody) {
       tbody.textContent = "";

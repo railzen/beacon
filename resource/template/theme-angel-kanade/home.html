@@ -125,7 +125,8 @@
 </div>
 {{template "theme-angel-kanade/footer" .}}
 <script>
-  const initData = (beaconAPI('/api/front/servers').servers || []);
+  // 首屏数据来自 /ws 第一条消息，这里先给空列表。
+  const initData = [];
   beaconApplyI18n(document);
   var statusCards = new Vue({
     el: '#app',

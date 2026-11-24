@@ -3,13 +3,11 @@ package controller
 import (
 	"encoding/json"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/railzen/beacon/model"
-	"github.com/railzen/beacon/pkg/audit"
 	"github.com/railzen/beacon/pkg/geoip"
 	"github.com/railzen/beacon/service/singleton"
 )
@@ -164,19 +162,6 @@ func serveAdminNAT(c *gin.Context) {
 	writeAPI(c, gin.H{"nat": data})
 }
 
-func serveAdminTokens(c *gin.Context) {
-	singleton.ApiLock.RLock()
-	defer singleton.ApiLock.RUnlock()
-	res := make([]gin.H, 0, len(singleton.ApiTokenList))
-	for _, item := range singleton.ApiTokenList {
-		if item == nil {
-			continue
-		}
-		res = append(res, gin.H{"token": item.Token, "note": item.Note})
-	}
-	writeAPI(c, gin.H{"tokens": res})
-}
-
 func serveAdminSubscriptions(c *gin.Context) {
 	if !singleton.Conf.EnableSubscription {
 		c.JSON(http.StatusOK, model.Response{Code: http.StatusNotFound, Message: "订阅管理未启用"})
@@ -249,71 +234,6 @@ func subscriptionPriceUnitKey(unit string, lifetime bool) string {
 		return "BillingCycleThreeYears"
 	case 60:
 		return "BillingCycleFiveYears"
-	default:
-		return ""
-	}
-}
-
-func serveAdminLogs(c *gin.Context) {
-	audit.PruneExcess()
-	filterType := c.Query("type")
-	if filterType == "" {
-		filterType = "all"
-	}
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	if page < 1 {
-		page = 1
-	}
-	q := singleton.DB.Model(&model.AuditLog{})
-	if filterType != "all" {
-		q = q.Where("type = ?", filterType)
-	}
-	var total int64
-	q.Count(&total)
-	totalPages := int((total + int64(audit.PageSize) - 1) / int64(audit.PageSize))
-	if totalPages < 1 {
-		totalPages = 1
-	}
-	if page > totalPages {
-		page = totalPages
-	}
-	var logs []model.AuditLog
-	q.Order("created_at DESC").Offset((page - 1) * audit.PageSize).Limit(audit.PageSize).Find(&logs)
-	rows := make([]gin.H, 0, len(logs))
-	for _, item := range logs {
-		rows = append(rows, gin.H{
-			"time":    item.CreatedAt.In(singleton.Loc).Format("2006/01/02 15:04:05"),
-			"type":    item.Type,
-			"typeKey": logTypeMessageID(item.Type),
-			"action":  item.Action,
-			"detail":  item.Detail,
-			"ip":      item.IP,
-		})
-	}
-	writeAPI(c, gin.H{
-		"logs":       rows,
-		"total":      total,
-		"filterType": filterType,
-		"page":       page,
-		"totalPages": totalPages,
-		"pageSize":   audit.PageSize,
-		"hasPrev":    page > 1,
-		"hasNext":    page < totalPages,
-		"prevPage":   page - 1,
-		"nextPage":   page + 1,
-	})
-}
-
-func logTypeMessageID(typ string) string {
-	switch typ {
-	case audit.TypeAuth:
-		return "LogTypeAuth"
-	case audit.TypeSecurity:
-		return "LogTypeSecurity"
-	case audit.TypeConfig:
-		return "LogTypeConfig"
-	case audit.TypeEvent:
-		return "LogTypeEvent"
 	default:
 		return ""
 	}
@@ -393,8 +313,6 @@ func registerPublicAndAdminAPI(r gin.IRouter, admin gin.IRouter) {
 	admin.GET("/notifications", serveAdminNotifications)
 	admin.GET("/ddns", serveAdminDDNS)
 	admin.GET("/nat", serveAdminNAT)
-	admin.GET("/tokens", serveAdminTokens)
 	admin.GET("/subscriptions", serveAdminSubscriptions)
-	admin.GET("/logs", serveAdminLogs)
 	admin.GET("/settings", serveAdminSettings)
 }
