@@ -37,51 +37,27 @@ func Authorize(opt AuthorizeOption) func(*gin.Context) {
 		}
 		var isLogin bool
 
-		// 用户鉴权
-		boolIsV1Api := strings.HasPrefix(c.Request.URL.Path, "/api/v1")
+		// 用户鉴权：会话只从 Cookie 读取（库内为哈希）
 		token, _ := c.Cookie(singleton.Conf.Site.CookieName)
 		token = strings.TrimSpace(token)
-		if token == "" && boolIsV1Api {
-			token, _ = c.Cookie("beacon-jwt")
-			token = strings.TrimSpace(token)
-		}
-		if token == "" {
-			token = c.GetHeader("Authorization")
-			// 兼容 v1 的鉴权
-			token = strings.TrimPrefix(token, "Bearer ")
-			token = strings.TrimSpace(token)
-		}
 		if token != "" {
-			var u model.User
-			// 优先检索用户 Session Token（库内为哈希）
-			if user, err := model.FindUserBySessionToken(singleton.DB, token); err == nil {
-				u = *user
-				isLogin = u.TokenExpired.After(time.Now().UTC())
+			if user, err := model.FindUserBySessionToken(singleton.DB, token); err == nil && user.TokenExpired.After(time.Now().UTC()) {
+				isLogin = true
+				c.Set(model.CtxKeyAuthorizedUser, user)
 			}
-			if isLogin {
-				// V1 兼容登录与 API Token 同权：V1 兼容接口签发的会话固定 SuperAdmin=false，
-				// 在 AllowAPI=false 的接口（/api 管理接口与后台页面）上不计为登录，使其可达性与
-				// API Token 一致（二者都只能使用 AllowAPI=true 的 /api/v1 接口，且都被超管校验拦下）。
-				// 正常密码/OAuth2 登录为 SuperAdmin=true，不受此限。
-				// TODO: 后续若引入 OIDC 非超管成员，需改用 LoginSource 字段精确区分，避免误伤。
-				if !u.SuperAdmin && !opt.AllowAPI {
-					isLogin = false
-				} else {
-					c.Set(model.CtxKeyAuthorizedUser, &u)
+		}
+
+		// API Token 鉴权：只计算请求明文的摘要，并查询摘要索引。
+		if !isLogin && opt.AllowAPI {
+			if apiToken, ok := singleton.FindAPIToken(strings.TrimSpace(c.GetHeader("Authorization"))); ok {
+				isLogin = true
+				apiUser := model.User{
+					Common:     model.Common{ID: apiToken.UserID},
+					Login:      "ApiUser",
+					Name:       "ApiUser",
+					SuperAdmin: false,
 				}
-			} else if opt.AllowAPI {
-				// API Token 鉴权：只计算请求明文的摘要，并查询摘要索引。
-				apiToken, ok := singleton.FindAPIToken(token)
-				if ok {
-					isLogin = true
-					apiUser := model.User{
-						Common:     model.Common{ID: apiToken.UserID},
-						Login:      "ApiUser",
-						Name:       "ApiUser",
-						SuperAdmin: false,
-					}
-					c.Set(model.CtxKeyAuthorizedUser, &apiUser)
-				}
+				c.Set(model.CtxKeyAuthorizedUser, &apiUser)
 			}
 		}
 

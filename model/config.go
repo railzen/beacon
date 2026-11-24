@@ -24,8 +24,6 @@ var Languages = map[string]string{
 var Themes = map[string]string{
 	"server-status":     "ServerStatus",
 	"server-status-dev": "ServerStatusDev",
-	"nazhua":            "Nazhua(V1)",
-	"nezha-dash":        "Nezha Dash(V1)",
 	"daynight":          "JackieSung DayNight",
 	"mdui":              "Neko Mdui",
 	"hotaru":            "Hotaru",
@@ -37,26 +35,6 @@ var Themes = map[string]string{
 var DashboardThemes = map[string]string{
 	"default": "Default",
 	"custom":  "Custom(local)",
-}
-
-// AvailableThemes 返回可选前台主题。禁用 V1 兼容 API 时隐藏名称以 (V1) 结尾的主题，但保留 currentTheme 以便用户从当前 V1 主题切换离开。
-func AvailableThemes(compatAPIDisabled bool, currentTheme string) map[string]string {
-	if !compatAPIDisabled {
-		return Themes
-	}
-	out := make(map[string]string, len(Themes))
-	for k, v := range Themes {
-		if !strings.HasSuffix(v, "(V1)") || k == currentTheme {
-			out[k] = v
-		}
-	}
-	return out
-}
-
-// IsV1Theme 判断主题是否为 V1 主题（显示名称以 (V1) 结尾）。
-func IsV1Theme(themeKey string) bool {
-	name, ok := Themes[themeKey]
-	return ok && strings.HasSuffix(name, "(V1)")
 }
 
 const (
@@ -118,8 +96,6 @@ type Config struct {
 	EnablePlainIPInNotification     bool // 通知信息IP不打码
 	DisableSwitchTemplateInFrontend bool // 前台禁用切换模板功能
 	DisableCommandExecuteInInstall  bool // 界面安装脚本默认附带 --disable-command-execute
-	CompatAPIDisable                bool // 兼容API开关
-	UseTemplateHandleNoRoute        bool // 用模板处理无路由情况
 	EnableSubscription              bool // 启用订阅管理
 	SyncServerSubscription          bool // 订阅页显示服务器账单
 	EnableCurrencyConversion        bool // 启用订阅货币换算
@@ -176,10 +152,6 @@ func (c *Config) Read(path string) error {
 		return err
 	}
 
-	// 未显式配置时默认禁用 V1 兼容 API
-	if !c.k.Exists("compatapidisable") {
-		c.CompatAPIDisable = true
-	}
 	// 未显式配置时默认显示服务器账单
 	if !c.k.Exists("syncserversubscription") {
 		c.SyncServerSubscription = true
@@ -210,6 +182,12 @@ func (c *Config) Read(path string) error {
 
 	if c.Site.Theme == "" {
 		c.Site.Theme = "default"
+	}
+	// nazhua、nezha-dash 依赖已移除的 V1 兼容 API，用过它们的站点回到默认主题。
+	// 不能按 Themes 判断：第三方主题要到加载模板时才登记。
+	if c.Site.Theme == "nazhua" || c.Site.Theme == "nezha-dash" {
+		c.Site.Theme = "default"
+		haveParaChange = true
 	}
 
 	if c.Site.DashboardTheme == "" {

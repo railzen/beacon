@@ -535,9 +535,6 @@ other = "Send Notification To Specific Notification Group"
 [NotificationMessagesDoNotHideIP]
 other = "Show Full IP Address in Notification Messages"
 
-[UseTemplateHandleNoRoute]
-other = "Use Template to Handle No Route Situation"
-
 [Save]
 other = "Save"
 
@@ -1000,9 +997,6 @@ other = "Disable Password Login"
 [DisableOauthLogin]
 other = "Disable OAuth Login"
 
-[EnableCompatAPI]
-other = "Enable Compatible API"
-
 [EnableTwoFactor]
 other = "Password login two-factor authentication (TOTP)"
 
@@ -1044,9 +1038,6 @@ other = "Changing the administrator password requires two-factor authentication.
 
 [TwoFactorSensitiveChangePrompt]
 other = "Security-sensitive settings (administrator list or custom code) have changed. Enter your current authentication code to confirm."
-
-[TwoFactorV1LoginHint]
-other = "For security reasons, enabling two-factor authentication disables Compatible API login"
 
 [TwoFactorLoginTitle]
 other = "Complete two-factor authentication"

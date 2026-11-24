@@ -61,14 +61,12 @@ type SettingChangeInput struct {
 	EnableIPChangeNotification      bool
 	EnablePlainIPInNotification     bool
 	DisableSwitchTemplateInFrontend bool
-	CompatAPIDisable                bool
 	EnableSubscription              bool
 	SyncServerSubscription          bool
 	EnableCurrencyConversion        bool
 	CurrencyProvider                string
 	BaseCurrency                    string
 	CurrencyAPIKeyChanged           bool
-	UseTemplateHandleNoRoute        bool
 	DisableOauthLogin               bool
 	DisablePasswordLogin            bool
 	GRPCHost                        string
@@ -101,7 +99,6 @@ func BuildSecuritySettingDetail(before *model.Config, in SettingChangeInput) str
 	}
 	appendBoolChange(&changes, "OAuth login disabled", before.Oauth2.DisableOauthLogin, in.DisableOauthLogin)
 	appendBoolChange(&changes, "Password login disabled", before.Site.DisablePasswordLogin, in.DisablePasswordLogin)
-	appendBoolChange(&changes, "Compat API disabled", before.CompatAPIDisable, in.CompatAPIDisable)
 	if in.ViewPasswordChanged {
 		changes = append(changes, "Frontend view password changed")
 	}
@@ -133,7 +130,6 @@ func BuildConfigSettingDetail(before *model.Config, in SettingChangeInput) strin
 	appendBoolChange(&changes, "IP change notification", before.EnableIPChangeNotification, in.EnableIPChangeNotification)
 	appendBoolChange(&changes, "Plain IP in notification", before.EnablePlainIPInNotification, in.EnablePlainIPInNotification)
 	appendBoolChange(&changes, "Disable frontend theme switch", before.DisableSwitchTemplateInFrontend, in.DisableSwitchTemplateInFrontend)
-	appendBoolChange(&changes, "Template 404 handler", before.UseTemplateHandleNoRoute, in.UseTemplateHandleNoRoute)
 	appendBoolChange(&changes, "Subscription management", before.EnableSubscription, in.EnableSubscription)
 	appendBoolChange(&changes, "Show server billing", before.SyncServerSubscription, in.SyncServerSubscription)
 	appendBoolChange(&changes, "Currency conversion", before.EnableCurrencyConversion, in.EnableCurrencyConversion)

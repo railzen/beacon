@@ -771,7 +771,6 @@
     setValue("IgnoredIPNotification", settings.ignoredIPNotification);
     setValue("IPChangeNotificationTag", settings.ipChangeNotificationTag);
     setValue("CurrencyAPIKey", settings.hasCurrencyAPIKey ? "********" : "");
-    setValue("CompatAPIDisable", settings.compatAPIDisable ? "on" : "");
     fillSelect(form.querySelector("[name=Theme]"), mapEntries(settings.themes), settings.theme);
     fillSelect(form.querySelector("[name=DashboardTheme]"), mapEntries(settings.dashboardThemes), settings.dashboardTheme);
     fillSelect(form.querySelector("[name=Language]"), mapEntries(settings.languages), settings.language);
@@ -871,7 +870,6 @@
       if (key === "passkeyOrPassword") show = !!(settings.passwordLoginActive || settings.twoFactorEnabled);
       if (key === "passkeyRequireFactor") show = !(settings.passwordLoginActive || settings.twoFactorEnabled);
       if (key === "notTwoFactor") show = !settings.twoFactorEnabled;
-      if (key === "twoFactorCompatHint") show = !!(settings.twoFactorEnabled && !settings.compatAPIDisable);
       el.hidden = !show;
     });
     return settings;
@@ -890,13 +888,11 @@
       ["enableSubscription", ".checkbox.enable-subscription"],
       ["syncServerSubscription", ".checkbox.show-server-billing"],
       ["enableCurrencyConversion", ".checkbox.enable-currency-conversion"],
-      ["showMonthlyPrice", ".checkbox.show-monthly-price"],
-      ["useTemplateHandleNoRoute", ".checkbox.template-handle-no-route"]
+      ["showMonthlyPrice", ".checkbox.show-monthly-price"]
     ];
     checks.forEach(function (item) {
       if (settings[item[0]]) $(item[1]).checkbox("set checked");
     });
-    if (!settings.compatAPIDisable) $(".checkbox.enable-compat-api").checkbox("set checked");
   };
 
   function setAdminFlag(el, show) {

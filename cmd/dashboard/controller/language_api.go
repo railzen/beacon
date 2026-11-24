@@ -68,7 +68,7 @@ func servePublicBootstrap(c *gin.Context) {
 		"siteLanguage":          singleton.Conf.Language,
 		"brand":                 singleton.Conf.Site.Brand,
 		"theme":                 singleton.Conf.Site.Theme,
-		"themes":                model.AvailableThemes(singleton.Conf.CompatAPIDisable, singleton.Conf.Site.Theme),
+		"themes":                model.Themes,
 		"maxTCPPingValue":       singleton.Conf.MaxTCPPingValue,
 		"enableSubscription":    singleton.Conf.EnableSubscription,
 		"disableSwitchTemplate": singleton.Conf.DisableSwitchTemplateInFrontend,

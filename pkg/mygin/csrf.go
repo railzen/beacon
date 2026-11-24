@@ -74,25 +74,14 @@ func SetCSRFCookie(c *gin.Context) {
 
 // 无需 CSRF 校验的路径（登录接口在用户未认证时调用，尚无 CSRF Cookie）
 var csrfSkipPaths = map[string]bool{
-	"/api/v1/login":  true, // V1 API 登录
 	"/api/logout":    true, // 注销
 	"/view-password": true, // 访问密码验证
 }
 
-// isAPICredential 判断 Authorization 头是否携带有效 API Token。
-// 兼容 README 中的两种格式：`Authorization: Bearer <Key>`（v1）与 `Authorization: <Key>`（v0），
-// 均归一化为裸 Key 后查内存表。凭据有效才返回 true——无效/空的 Authorization 头不再绕过 CSRF。
+// isAPICredential 判断 Authorization 头是否携带有效 API Token（`Authorization: <Key>`）。
+// 凭据有效才返回 true——无效/空的 Authorization 头不绕过 CSRF。
 func isAPICredential(c *gin.Context) bool {
-	auth := strings.TrimSpace(c.GetHeader("Authorization"))
-	if auth == "" {
-		return false
-	}
-	token := strings.TrimPrefix(auth, "Bearer ")
-	token = strings.TrimSpace(token)
-	if token == "" {
-		return false
-	}
-	_, ok := singleton.FindAPIToken(token)
+	_, ok := singleton.FindAPIToken(c.GetHeader("Authorization"))
 	return ok
 }
 
@@ -100,7 +89,7 @@ func isAPICredential(c *gin.Context) bool {
 // 对基于 Cookie 的 POST/PUT/DELETE/PATCH 请求校验 X-CSRF-Token 头与 CSRF Cookie 是否一致且签名有效
 func CSRFMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// 安全方法直接放行；缺失或过期的 beacon-csrf 在此自愈，避免仅 beacon-jwt 仍有效时 POST 403
+		// 安全方法直接放行；缺失或过期的 beacon-csrf 在此自愈，避免仅会话 Cookie 仍有效时 POST 403
 		switch c.Request.Method {
 		case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodTrace:
 			if cookie, err := c.Cookie(CSRFCookieName); err != nil || cookie == "" || !validateCSRFToken(cookie) {
@@ -111,7 +100,7 @@ func CSRFMiddleware() gin.HandlerFunc {
 		}
 
 		// Authorization 头携带有效 API Token 时免疫 CSRF（客户端显式设置，无 Cookie 参与）。
-		// 兼容 `Bearer <Key>` 与裸 `<Key>` 两种格式；无效/空头不跳过，落到下方 CSRF 校验。
+		// 无效/空头不跳过，落到下方 CSRF 校验。
 		if isAPICredential(c) {
 			c.Next()
 			return

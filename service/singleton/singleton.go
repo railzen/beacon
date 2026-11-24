@@ -2,7 +2,6 @@ package singleton
 
 import (
 	"log"
-	"sync/atomic"
 	"time"
 
 	"github.com/glebarez/sqlite"
@@ -19,11 +18,10 @@ var Version = "debug"
 const legacyMonitorHistoryIndex = "idx_server_id_created_at_monitor_id_avg_delay"
 
 var (
-	Conf        *model.Config
-	Cache       *cache.Cache
-	DB          *gorm.DB
-	Loc         *time.Location
-	OnlineUsers = new(atomic.Uint64)
+	Conf  *model.Config
+	Cache *cache.Cache
+	DB    *gorm.DB
+	Loc   *time.Location
 )
 
 func InitTimezoneAndCache() {

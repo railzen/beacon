@@ -16,7 +16,7 @@ const firstNotificationDelay = time.Minute * 15
 var (
 	NotificationList    map[string]map[uint64]*model.Notification // [NotificationMethodTag][NotificationID] -> model.Notification
 	NotificationIDToTag map[uint64]string                         // [NotificationID] -> NotificationTag
-	NotificationsLock   sync.RWMutex
+	notificationsLock   sync.RWMutex
 )
 
 // InitNotification 初始化 Tag <-> ID <-> Notification 的映射
@@ -28,8 +28,8 @@ func InitNotification() {
 // loadNotifications 从 DB 初始化通知方式相关参数
 func loadNotifications() {
 	InitNotification()
-	NotificationsLock.Lock()
-	defer NotificationsLock.Unlock()
+	notificationsLock.Lock()
+	defer notificationsLock.Unlock()
 
 	var notifications []model.Notification
 	if err := DB.Find(&notifications).Error; err != nil {
@@ -54,8 +54,8 @@ func SetDefaultNotificationTagInDB(n *model.Notification) {
 
 // OnRefreshOrAddNotification 刷新通知方式相关参数
 func OnRefreshOrAddNotification(n *model.Notification) {
-	NotificationsLock.Lock()
-	defer NotificationsLock.Unlock()
+	notificationsLock.Lock()
+	defer notificationsLock.Unlock()
 
 	var isEdit bool
 	if _, ok := NotificationIDToTag[n.ID]; ok {
@@ -94,8 +94,8 @@ func UpdateNotificationInList(n *model.Notification) {
 
 // OnDeleteNotification 在map中删除通知方式
 func OnDeleteNotification(id uint64) {
-	NotificationsLock.Lock()
-	defer NotificationsLock.Unlock()
+	notificationsLock.Lock()
+	defer notificationsLock.Unlock()
 
 	delete(NotificationList[NotificationIDToTag[id]], id)
 	delete(NotificationIDToTag, id)
@@ -143,12 +143,12 @@ func SendNotification(notificationTag string, desc string, muteLabel *string, ex
 		}
 	}
 	// 锁内只拷贝通知列表，HTTP 发送放到锁外，避免慢 webhook 堵住通知读写
-	NotificationsLock.RLock()
+	notificationsLock.RLock()
 	nsList := make([]*model.Notification, 0, len(NotificationList[notificationTag]))
 	for _, n := range NotificationList[notificationTag] {
 		nsList = append(nsList, n)
 	}
-	NotificationsLock.RUnlock()
+	notificationsLock.RUnlock()
 
 	for _, n := range nsList {
 		log.Println("BEACON>> 尝试通知", n.Name)

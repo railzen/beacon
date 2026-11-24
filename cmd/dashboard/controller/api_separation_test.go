@@ -118,7 +118,7 @@ func setupSeparationTestApp(t *testing.T) (http.Handler, string, string, string)
 
 	apiToken := model.ApiToken{
 		UserID: 1,
-		Token:  "api_***789",
+		Token:  utils.MaskAPIToken(apiPlainToken),
 		Hash:   utils.HashAPIToken(apiPlainToken),
 		Note:   "ci-read",
 	}
@@ -311,14 +311,14 @@ func setupSeparationTestApp(t *testing.T) (http.Handler, string, string, string)
 	return handler, adminPlainToken, nonSuperPlainToken, apiPlainToken
 }
 
-func doJSONReq(t *testing.T, handler http.Handler, method, path, cookieToken, bearerToken string) (int, map[string]any, string) {
+func doJSONReq(t *testing.T, handler http.Handler, method, path, cookieToken, apiToken string) (int, map[string]any, string) {
 	t.Helper()
 	req := httptest.NewRequest(method, path, nil)
 	if cookieToken != "" {
 		req.AddCookie(&http.Cookie{Name: singleton.Conf.Site.CookieName, Value: cookieToken})
 	}
-	if bearerToken != "" {
-		req.Header.Set("Authorization", "Bearer "+bearerToken)
+	if apiToken != "" {
+		req.Header.Set("Authorization", apiToken)
 	}
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
@@ -618,5 +618,57 @@ func TestTwoFactorGrantPageShellWithoutBusinessLeak(t *testing.T) {
 	}
 	if strings.Contains(body, "public-node") || strings.Contains(body, "pub-agent-secret") {
 		t.Fatalf("2FA grant shell leaked server business data")
+	}
+}
+
+func TestCompatAPIAndTemplateNoRouteRemoved(t *testing.T) {
+	handler, adminTok, _, apiTok := setupSeparationTestApp(t)
+
+	// 兼容层的路由都已移除，包括只用于兼容的 /dashboard 跳转
+	for _, path := range []string{
+		"/api/v1/setting",
+		"/api/v1/profile",
+		"/api/v1/server-group",
+		"/api/v1/service",
+		"/api/v1/server",
+		"/api/v1/notification",
+		"/api/v1/alert-rule",
+		"/api/v1/refresh-token",
+		"/dashboard",
+	} {
+		if code, _, _ := doJSONReq(t, handler, http.MethodGet, path, adminTok, ""); code != http.StatusNotFound {
+			t.Fatalf("%s expected 404, got %d", path, code)
+		}
+	}
+	if code, _, _ := doJSONReq(t, handler, http.MethodPost, "/api/v1/login", "", ""); code == http.StatusOK {
+		t.Fatalf("/api/v1/login should be gone")
+	}
+
+	// 未匹配的页面始终走 404 页，不再交给前台主题
+	code, _, body := doJSONReq(t, handler, http.MethodGet, "/no-such-page", "", "")
+	if code != http.StatusNotFound || strings.Contains(body, "beacon-service-rows") {
+		t.Fatalf("unknown page = %d %.200s", code, body)
+	}
+
+	// 原有 v1 接口保留，API Token 只接受 `Authorization: <Key>`
+	if _, body, _ := doJSONReq(t, handler, http.MethodGet, "/api/v1/server/list", "", apiTok); body["code"] != float64(0) {
+		t.Fatalf("/api/v1/server/list with API token = %v", body)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/server/list", nil)
+	req.Header.Set("Authorization", "Bearer "+apiTok)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	var bearer map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &bearer)
+	if bearer["code"] != float64(403) {
+		t.Fatalf("Bearer API token should be rejected, got %s", rec.Body.String())
+	}
+	if _, body, _ := doJSONReq(t, handler, http.MethodGet, "/api/v1/monitor/1", "", ""); body["code"] != float64(0) {
+		t.Fatalf("/api/v1/monitor/1 = %v", body)
+	}
+
+	// 会话只认 Cookie，不再从 Authorization 头读取
+	if _, body, _ := doJSONReq(t, handler, http.MethodGet, "/api/admin/settings", "", adminTok); body["code"] != float64(403) {
+		t.Fatalf("session token in Authorization header should be rejected, got %v", body)
 	}
 }

@@ -535,9 +535,6 @@ other = "将提醒发送至指定通知分组"
 [NotificationMessagesDoNotHideIP]
 other = "通知信息中显示完整IP地址"
 
-[UseTemplateHandleNoRoute]
-other = "使用界面主题处理无路由情况"
-
 [Save]
 other = "保存"
 
@@ -1000,9 +997,6 @@ other = "禁用密码登录"
 [DisableOauthLogin]
 other = "禁用 OAuth 登录"
 
-[EnableCompatAPI]
-other = "启用兼容 API"
-
 [EnableTwoFactor]
 other = "密码登录双重验证（TOTP）"
 
@@ -1044,9 +1038,6 @@ other = "修改管理员密码需要双重验证，请输入当前动态验证�
 
 [TwoFactorSensitiveChangePrompt]
 other = "安全敏感设置（管理员名单或自定义代码）已变更，请输入当前动态验证码以确认。"
-
-[TwoFactorV1LoginHint]
-other = "出于安全考虑，启用二次验证后将禁用兼容 API 登录"
 
 [TwoFactorLoginTitle]
 other = "完成二次验证"

@@ -1630,8 +1630,6 @@ type settingForm struct {
 	EnableIPChangeNotification      string
 	EnablePlainIPInNotification     string
 	DisableSwitchTemplateInFrontend string
-	CompatAPIDisable                string
-	UseTemplateHandleNoRoute        string
 	EnableSubscription              string
 	SyncServerSubscription          string
 	EnableCurrencyConversion        string
@@ -1689,13 +1687,6 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 		c.JSON(http.StatusOK, model.Response{
 			Code:    http.StatusBadRequest,
 			Message: fmt.Sprintf("前台主题不存在：%s", sf.Theme),
-		})
-		return
-	}
-	if sf.CompatAPIDisable == "on" && model.IsV1Theme(sf.Theme) {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: "禁用兼容 API 时无法使用 V1 主题",
 		})
 		return
 	}
@@ -1851,8 +1842,6 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 	singleton.Conf.EnableIPChangeNotification = sf.EnableIPChangeNotification == "on"
 	singleton.Conf.EnablePlainIPInNotification = sf.EnablePlainIPInNotification == "on"
 	singleton.Conf.DisableSwitchTemplateInFrontend = sf.DisableSwitchTemplateInFrontend == "on"
-	singleton.Conf.UseTemplateHandleNoRoute = sf.UseTemplateHandleNoRoute == "on"
-	singleton.Conf.CompatAPIDisable = sf.CompatAPIDisable == "on"
 	singleton.Conf.EnableSubscription = sf.EnableSubscription == "on"
 	singleton.Conf.SyncServerSubscription = sf.SyncServerSubscription == "on"
 	singleton.Conf.EnableCurrencyConversion = enableCurrencyConversion
@@ -1963,14 +1952,12 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 		EnableIPChangeNotification:      sf.EnableIPChangeNotification == "on",
 		EnablePlainIPInNotification:     sf.EnablePlainIPInNotification == "on",
 		DisableSwitchTemplateInFrontend: sf.DisableSwitchTemplateInFrontend == "on",
-		CompatAPIDisable:                sf.CompatAPIDisable == "on",
 		EnableSubscription:              sf.EnableSubscription == "on",
 		SyncServerSubscription:          sf.SyncServerSubscription == "on",
 		EnableCurrencyConversion:        enableCurrencyConversion,
 		CurrencyProvider:                currencyProvider,
 		BaseCurrency:                    baseCurrency,
 		CurrencyAPIKeyChanged:           oldConf.CurrencyAPIKey != currencyAPIKey,
-		UseTemplateHandleNoRoute:        sf.UseTemplateHandleNoRoute == "on",
 		DisableOauthLogin:               disableOauthLogin,
 		DisablePasswordLogin:            disablePasswordLogin,
 		GRPCHost:                        sf.GRPCHost,

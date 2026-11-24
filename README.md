@@ -32,25 +32,6 @@ curl -fsSL https://raw.githubusercontent.com/railzen/beacon/main/script/beacon.s
 
 本地使用 Docker Compose 首次启动时，先设置环境变量 `BEACON_ADMIN_PASSWORD`，再运行 `docker compose up --build`。管理员用户名默认为 `admin`，可通过 `BEACON_ADMIN` 修改。
 
-## 兼容API/Compatible API
-
-合并了哪吒V1版本的部分读取功能API。目前支持了：
-
-- 支持了账号密码登录（默认关闭，用户名和OAUTH共用列表，密码在设置界面配置）
-- 前台界面的所有 API （包括 WebSocket）
-- 后台界面的部分只读 API
-- 支持服务器、告警、通知的信息获取
-- 支持开启和关闭V1版本API
-- 关于鉴权
-  - 密码登陆默认关闭，可在设置界面打开密码登录选项并设置密码
-  - 支持V1版本 `/api/v1/login` 接口实现登录
-    - 账号：设置界面的管理员列表
-    - 密码：设置界面的管理员密码
-  - 支持三种提供 API Key 认证的方式
-    - Cookie: `beacon-jwt` （v1 版本 API 使用）
-    - Header: `Authorization: Bearer <API Key>` （v1 版本 API 使用）
-    - Header: `Authorization: <API Key>` （v0 版本 API 使用）
-
 ## 界面预览/Screenshots
 
 #### **Dashboard**
@@ -89,6 +70,3 @@ You can change the dashboard language in the settings page (`/setting`) after th
 ## 致谢/Acknowledgements
 
 - [nezhahq/nezha](https://github.com/nezhahq/nezha): Original Nezha Dashboard. 原版哪吒面板
-- [chenx-dust/nezha-compat](https://github.com/chenx-dust/nezha-compat):哪吒面板的V1版本API实现
-- [hamster1963/nezha-dash](https://github.com/hamster1963/nezha-dash):哪吒探针nezha-dash前台主题实现
-- [hi2shark/nazhua](https://github.com/hi2shark/nazhua):哪吒探针Nazhua前台主题实现

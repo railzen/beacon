@@ -535,9 +535,6 @@ other = "Enviar Alerta a Grupo de Notificación Específico"
 [NotificationMessagesDoNotHideIP]
 other = "Mostrar Dirección IP Completa en Mensajes de Notificación"
 
-[UseTemplateHandleNoRoute]
-other = "Uzu Ŝablonon por Pritrakti Neniun Itineran Situacion"
-
 [Save]
 other = "Guardar"
 
@@ -871,9 +868,6 @@ other = "Deshabilitar inicio de sesión con contraseña"
 [DisableOauthLogin]
 other = "Deshabilitar inicio de sesión OAuth"
 
-[EnableCompatAPI]
-other = "Habilitar API compatible"
-
 [ServersOnWorldMap]
 other = "Servidores en el mapa mundial"
 
@@ -1035,9 +1029,6 @@ other = "Cambiar la contraseña de administrador requiere autenticación en dos 
 
 [TwoFactorSensitiveChangePrompt]
 other = "La configuración de seguridad (lista de administradores o código personalizado) ha cambiado. Introduzca el código de autenticación actual para confirmar."
-
-[TwoFactorV1LoginHint]
-other = "Por seguridad, activar la autenticación en dos pasos desactiva el inicio de sesión de la API compatible"
 
 [TwoFactorLoginTitle]
 other = "Completar la autenticación en dos pasos"

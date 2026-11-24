@@ -29,8 +29,6 @@ import (
 	"github.com/railzen/beacon/service/singleton"
 )
 
-var updateNoRoute func()
-
 const requestBodyLimit int64 = 8 << 20
 
 const (
@@ -193,35 +191,6 @@ func routers(r *gin.Engine) {
 		ma := &memberAPI{api}
 		ma.serve()
 	}
-
-	updateNoRoute = func() {
-		if singleton.Conf.UseTemplateHandleNoRoute {
-			// 所有未匹配的请求，包括静态文件，都指向首页 handler
-			r.NoRoute(func(c *gin.Context) {
-				// 如果是 API 请求，直接返回 404 JSON
-				if strings.HasPrefix(c.Request.URL.Path, "/api/") {
-					c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
-					return
-				}
-
-				// 其他请求全部由首页模板处理
-				// 首页模板可以自己根据 URL 输出 HTML 或静态资源
-				cp.home(c)
-			})
-		} else {
-			// 保持原有逻辑
-			r.NoRoute(func(c *gin.Context) {
-				mygin.ShowErrorPage(c, mygin.ErrInfo{
-					Code:  http.StatusNotFound,
-					Title: "该页面不存在",
-					Msg:   "该页面内容可能已着陆火星",
-					Link:  "/",
-					Btn:   "返回首页",
-				}, true)
-			})
-		}
-	}
-	updateNoRoute()
 }
 
 func loadThirdPartyTemplates(tmpl *template.Template) *template.Template {

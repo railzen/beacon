@@ -48,20 +48,6 @@ func (cp *commonPage) serve() {
 	cr.Use(mygin.PreferredTheme)
 	cr.POST("/view-password", cp.issueViewPassword)
 	cr.GET("/terminal/:id", cp.terminal)
-	{
-		v1 := cr.Group("api/v1")
-		v1.Use(mygin.Authorize(mygin.AuthorizeOption{
-			MemberOnly: false,
-			IsPage:     false,
-			AllowAPI:   true,
-		}))
-		v1.Use(mygin.ValidateViewPassword(mygin.ValidateViewPasswordOption{
-			IsPage:        false,
-			AbortWhenFail: true,
-		}))
-		cv := &compatV1{r: v1}
-		cv.serve()
-	}
 	front := cr.Group("/api/front")
 	front.Use(mygin.ValidateViewPassword(mygin.ValidateViewPasswordOption{
 		IsPage:        false,
@@ -83,20 +69,10 @@ func (cp *commonPage) serve() {
 	cr.POST("/terminal", cp.createTerminal)
 	cr.POST("/file", cp.createFM)
 	cr.GET("/file/:id", cp.fm)
-	cr.GET("/dashboard", cp.v1Dashboard)
 }
 
 type viewPasswordForm struct {
 	Password string
-}
-
-func (p *commonPage) v1Dashboard(c *gin.Context) {
-	_, isMember := c.Get(model.CtxKeyAuthorizedUser)
-	if !isMember {
-		c.Redirect(302, "/login")
-	} else {
-		c.Redirect(302, "/server")
-	}
 }
 
 func (p *commonPage) issueViewPassword(c *gin.Context) {
@@ -276,8 +252,6 @@ func (cp *commonPage) ws(c *gin.Context) {
 		return
 	}
 	defer conn.Close()
-	singleton.OnlineUsers.Add(1)
-	defer singleton.OnlineUsers.Add(^uint64(0))
 	count := 0
 	for {
 		// 首页首屏数据就取第一条消息，所以第一条带公开备注，后面的不带。
