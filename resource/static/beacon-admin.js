@@ -92,6 +92,8 @@
     if (!tbody) return;
     var serverData = beaconAPI("/api/admin/servers");
     var servers = (serverData.servers || []);
+    window.BEACON_SERVER_GROUPS = uniqueSortedGroups(servers.map(function (s) { return s.Tag; }));
+    beaconAttachGroupPicker("#serverForm input[name=Tag]", function () { return window.BEACON_SERVER_GROUPS || []; });
     window.BEACON_SUBSCRIPTION = {
       baseCurrency: serverData.baseCurrency || "",
       currencies: serverData.currencies || []
@@ -226,6 +228,7 @@
   };
 
   window.beaconRenderAdminMonitors = function () {
+    beaconAttachGroupPicker("#monitorForm input[name=NotificationTag]", beaconGetNotificationGroups);
     var tbody = document.getElementById("monitor-rows");
     if (!tbody) return;
     tbody.textContent = "";
@@ -258,6 +261,7 @@
   };
 
   window.beaconRenderAdminCrons = function () {
+    beaconAttachGroupPicker("#cronForm input[name=NotificationTag]", beaconGetNotificationGroups);
     var tbody = document.getElementById("cron-rows");
     if (!tbody) return;
     tbody.textContent = "";
@@ -316,6 +320,9 @@
 
   window.beaconRenderAdminNotifications = function () {
     var data = beaconAPI("/api/admin/notifications");
+    window.BEACON_NOTIFICATION_GROUPS = uniqueSortedGroups((data.notifications || []).map(function (item) { return item.Tag; }));
+    beaconAttachGroupPicker("#notificationForm input[name=Tag]", beaconGetNotificationGroups);
+    beaconAttachGroupPicker("#ruleForm input[name=NotificationTag]", beaconGetNotificationGroups);
     var notes = document.getElementById("notification-rows");
     if (notes) {
       notes.textContent = "";
@@ -439,6 +446,8 @@
     if (!tbody) return;
     var data = beaconAPI("/api/admin/subscriptions");
     var rows = data.subscriptions || [];
+    window.BEACON_SUBSCRIPTION_GROUPS = uniqueSortedGroups(rows.map(function (row) { return row.group; }));
+    beaconAttachGroupPicker("#subscriptionForm input[name=Group]", function () { return window.BEACON_SUBSCRIPTION_GROUPS || []; });
     var priceHeader = document.getElementById("subscription-price-header");
     var priceLabel = document.getElementById("subscription-price-label");
     if (priceLabel) priceLabel.textContent = data.showMonthlyPrice ? beaconT("PriceMonthly") : beaconT("Price");
@@ -783,6 +792,7 @@
     setValue("CustomCodeDashboard", settings.customCodeDashboard);
     setValue("IgnoredIPNotification", settings.ignoredIPNotification);
     setValue("IPChangeNotificationTag", settings.ipChangeNotificationTag);
+    beaconAttachGroupPicker("#settingForm input[name=IPChangeNotificationTag]", beaconGetNotificationGroups);
     setValue("CurrencyAPIKey", settings.hasCurrencyAPIKey ? "********" : "");
     fillSelect(form.querySelector("[name=Theme]"), mapEntries(settings.themes), settings.theme);
     fillSelect(form.querySelector("[name=DashboardTheme]"), mapEntries(settings.dashboardThemes), settings.dashboardTheme);
@@ -907,6 +917,106 @@
       if (settings[item[0]]) $(item[1]).checkbox("set checked");
     });
   };
+
+  function uniqueSortedGroups(list) {
+    var seen = Object.create(null);
+    var out = [];
+    (list || []).forEach(function (raw) {
+      var val = String(raw == null ? "" : raw).trim();
+      if (!val || seen[val]) return;
+      seen[val] = true;
+      out.push(val);
+    });
+    return out.sort(function (a, b) { return a.localeCompare(b); });
+  }
+
+  function beaconGetNotificationGroups() {
+    if (Array.isArray(window.BEACON_NOTIFICATION_GROUPS)) {
+      return window.BEACON_NOTIFICATION_GROUPS;
+    }
+    try {
+      var data = beaconAPI("/api/admin/notifications");
+      window.BEACON_NOTIFICATION_GROUPS = uniqueSortedGroups((data.notifications || []).map(function (item) { return item.Tag; }));
+    } catch (err) {
+      window.BEACON_NOTIFICATION_GROUPS = [];
+    }
+    return window.BEACON_NOTIFICATION_GROUPS;
+  }
+
+  function beaconAttachGroupPicker(selector, getOptions) {
+    function mount() {
+      var input = document.querySelector(selector);
+      if (!input || typeof window.jQuery === "undefined") return;
+      var $input = window.jQuery(input);
+      if ($input.data("beaconGroupPickerAttached")) {
+        $input.data("beaconGroupPickerGetter", getOptions);
+        return;
+      }
+      $input.data("beaconGroupPickerAttached", true);
+      $input.data("beaconGroupPickerGetter", getOptions);
+
+      var wrapper = document.createElement("div");
+      wrapper.className = "ui action input beacon-group-picker";
+      input.parentNode.insertBefore(wrapper, input);
+      wrapper.appendChild(input);
+
+      var btn = document.createElement("div");
+      btn.className = "ui icon top right pointing dropdown button beacon-group-picker-btn";
+      btn.setAttribute("tabindex", "0");
+      var icon = document.createElement("i");
+      icon.className = "angle down icon";
+      var menu = document.createElement("div");
+      menu.className = "menu";
+      btn.appendChild(icon);
+      btn.appendChild(menu);
+      wrapper.appendChild(btn);
+
+      var $btn = window.jQuery(btn);
+      function rebuildMenu() {
+        var getter = $input.data("beaconGroupPickerGetter");
+        var options = typeof getter === "function" ? uniqueSortedGroups(getter()) : [];
+        var current = String(input.value || "").trim();
+        menu.textContent = "";
+        if (!options.length) {
+          var empty = document.createElement("div");
+          empty.className = "disabled item";
+          empty.textContent = "-";
+          menu.appendChild(empty);
+          return;
+        }
+        options.forEach(function (opt) {
+          var item = document.createElement("div");
+          item.className = "item" + (opt === current ? " active selected" : "");
+          item.textContent = opt;
+          item.addEventListener("click", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (input.disabled || input.readOnly) return;
+            input.value = opt;
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+            $btn.dropdown("hide");
+          });
+          menu.appendChild(item);
+        });
+      }
+
+      $btn.dropdown({
+        action: "nothing",
+        onShow: function () {
+          if (input.disabled || input.readOnly) return false;
+          rebuildMenu();
+        }
+      });
+    }
+
+    if (document.readyState === "loading" || typeof window.jQuery === "undefined" || !document.querySelector(selector)) {
+      window.addEventListener("load", mount);
+    } else {
+      mount();
+    }
+  }
+  window.beaconAttachGroupPicker = beaconAttachGroupPicker;
 
   function setAdminFlag(el, show) {
     if (el.tagName === "OPTION") {

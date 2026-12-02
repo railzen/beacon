@@ -194,3 +194,30 @@ html[nz-theme='dark'] .ui.loading.button.beacon-passkey-btn:after {
 .beacon-secondary-font {
   color: rgb(10, 148, 242) !important;
 }
+
+.ui.form .field .ui.action.input.beacon-group-picker {
+  width: 100%;
+}
+
+.ui.action.input.beacon-group-picker > .beacon-group-picker-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: .85em;
+  padding-right: .85em;
+}
+
+.ui.action.input.beacon-group-picker > .beacon-group-picker-btn > .menu {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+html[nz-theme='dark'] .ui.action.input.beacon-group-picker > .beacon-group-picker-btn {
+  background-color: #3f3f3f !important;
+  color: #fff !important;
+}
+
+html[nz-theme='dark'] .ui.action.input.beacon-group-picker > .beacon-group-picker-btn:hover {
+  background-color: #4f4f4f !important;
+}
