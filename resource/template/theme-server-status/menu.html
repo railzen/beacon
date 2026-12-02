@@ -16,7 +16,7 @@
         <nav id="navbar" class="navbar-collapse collapse">
             <ul class="nav navbar-nav">
                 <li :class="isMenuActive('index')"><a href="/"><i class="home icon"></i>{{tr "Home" }}</a></li>
-                <li v-if="admin && enableSubscription" :class="isMenuActive('subscription')"><a href="/subscriptions"><i class="credit card outline icon"></i>{{tr "Subscription"}}</a></li>
+                <li v-if="admin && enableSubscription" :class="isMenuActive('subscription')"><a href="/subscriptions"><i class="bi bi-wallet2 icon"></i>{{tr "Subscription"}}</a></li>
                 <li :class="isMenuActive('service')"><a href="/service"><i class="rss icon"></i>{{tr "Services" }}</a></li>
                 <li :class="isMenuActive('network')"><a href="/network"><i class="bi bi-hdd-network icon"></i>{{tr "NetworkSpiter"}}</a></li>
                 <li class="dropdown" v-if="showTemplateSwitch">
