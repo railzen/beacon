@@ -672,3 +672,80 @@ func TestCompatAPIAndTemplateNoRouteRemoved(t *testing.T) {
 		t.Fatalf("session token in Authorization header should be rejected, got %v", body)
 	}
 }
+
+func TestMonitorDisabledToggle(t *testing.T) {
+	handler, adminTok, _, _ := setupSeparationTestApp(t)
+
+	csrfReq := httptest.NewRequest(http.MethodGet, "/authinfo", nil)
+	csrfRec := httptest.NewRecorder()
+	handler.ServeHTTP(csrfRec, csrfReq)
+	var csrfCookie *http.Cookie
+	for _, ck := range csrfRec.Result().Cookies() {
+		if ck.Name == mygin.CSRFCookieName {
+			csrfCookie = ck
+		}
+	}
+	if csrfCookie == nil {
+		t.Fatal("expected CSRF cookie from /authinfo")
+	}
+
+	postMonitor := func(payload string) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodPost, "/api/monitor", strings.NewReader(payload))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-CSRF-Token", csrfCookie.Value)
+		req.AddCookie(csrfCookie)
+		req.AddCookie(&http.Cookie{Name: singleton.Conf.Site.CookieName, Value: adminTok})
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		var resp map[string]any
+		_ = json.Unmarshal(rec.Body.Bytes(), &resp)
+		if rec.Code != http.StatusOK || resp["code"] != float64(200) {
+			t.Fatalf("POST /api/monitor = %d %s", rec.Code, rec.Body.String())
+		}
+	}
+
+	// 初始启用时前台服务页包含该监控
+	_, frontBefore, _ := doJSONReq(t, handler, http.MethodGet, "/api/front/service", "", "")
+	if len(frontBefore["result"].(map[string]any)["services"].(map[string]any)) != 1 {
+		t.Fatalf("expected 1 enabled service before disable, got %v", frontBefore)
+	}
+
+	// 停用监控
+	postMonitor(`{"ID":1,"Name":"web-check","Target":"https://internal.secret/health","Type":1,"Cover":0,"Duration":30,"SkipServersRaw":"[]","FailTriggerTasksRaw":"[]","RecoverTriggerTasksRaw":"[]","EnableShowInService":"on","Enabled":"off"}`)
+
+	_, frontDisabled, _ := doJSONReq(t, handler, http.MethodGet, "/api/front/service", "", "")
+	if len(frontDisabled["result"].(map[string]any)["services"].(map[string]any)) != 0 {
+		t.Fatalf("disabled monitor should not appear in /api/front/service: %v", frontDisabled)
+	}
+	_, adminMonitors, _ := doJSONReq(t, handler, http.MethodGet, "/api/admin/monitors", adminTok, "")
+	monitors := adminMonitors["result"].(map[string]any)["monitors"].([]any)
+	if monitors[0].(map[string]any)["Disabled"] != true {
+		t.Fatalf("expected Disabled=true in /api/admin/monitors, got %v", monitors[0])
+	}
+	if got := singleton.ServiceSentinelShared.Monitors(); len(got) != 1 || !got[0].Disabled || got[0].CronJobID != 0 {
+		t.Fatalf("disabled monitor should not be scheduled: %+v", got[0])
+	}
+
+	// 历史延迟数据照常返回
+	_, histBody, _ := doJSONReq(t, handler, http.MethodGet, "/api/v1/monitor/1", "", "")
+	if histResult, _ := histBody["result"].([]any); len(histResult) == 0 {
+		t.Fatalf("disabled monitor history should still be returned: %v", histBody)
+	}
+
+	// 旧客户端省略 Enabled 字段编辑时保留数据库中的停用状态
+	postMonitor(`{"ID":1,"Name":"web-check-renamed","Target":"https://internal.secret/health","Type":1,"Cover":0,"Duration":30,"SkipServersRaw":"[]","FailTriggerTasksRaw":"[]","RecoverTriggerTasksRaw":"[]","EnableShowInService":"on"}`)
+	if got := singleton.ServiceSentinelShared.Monitors(); len(got) != 1 || !got[0].Disabled || got[0].CronJobID != 0 || got[0].Name != "web-check-renamed" {
+		t.Fatalf("omitting Enabled should preserve Disabled=true: %+v", got[0])
+	}
+
+	// 重新启用后恢复调度与前台展示
+	postMonitor(`{"ID":1,"Name":"web-check-renamed","Target":"https://internal.secret/health","Type":1,"Cover":0,"Duration":30,"SkipServersRaw":"[]","FailTriggerTasksRaw":"[]","RecoverTriggerTasksRaw":"[]","EnableShowInService":"on","Enabled":"on"}`)
+	if got := singleton.ServiceSentinelShared.Monitors(); len(got) != 1 || got[0].Disabled || got[0].CronJobID == 0 {
+		t.Fatalf("re-enabled monitor should be scheduled: %+v", got[0])
+	}
+	_, frontReenabled, _ := doJSONReq(t, handler, http.MethodGet, "/api/front/service", "", "")
+	if len(frontReenabled["result"].(map[string]any)["services"].(map[string]any)) != 1 {
+		t.Fatalf("re-enabled monitor should appear in /api/front/service: %v", frontReenabled)
+	}
+}

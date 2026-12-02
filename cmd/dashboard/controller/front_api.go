@@ -127,7 +127,7 @@ func (cp *commonPage) servicePayload(c *gin.Context) (map[uint64]model.ServiceIt
 		loaded := singleton.ServiceSentinelShared.LoadStats()
 		stats := make(map[uint64]model.ServiceItemResponse, len(loaded))
 		for id, item := range loaded {
-			if item == nil || item.Monitor == nil || !item.Monitor.EnableShowInService {
+			if item == nil || item.Monitor == nil || !item.Monitor.EnableShowInService || item.Monitor.Disabled {
 				continue
 			}
 			stats[id] = cloneServiceItem(item)

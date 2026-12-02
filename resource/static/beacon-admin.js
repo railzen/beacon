@@ -239,6 +239,7 @@
       row.appendChild(td(monitor.EnableTriggerTask, beaconT("EnableTriggerTask")));
       row.appendChild(td(monitor.FailTriggerTasksRaw, beaconT("FailTriggerTasks")));
       row.appendChild(td(monitor.RecoverTriggerTasksRaw, beaconT("RecoverTriggerTasks")));
+      row.appendChild(td(!monitor.Disabled, beaconT("Enable")));
       row.appendChild(actionCell(beaconT("Administration"), [
         iconButton("edit", function () { addOrEditMonitor(monitor); }),
         iconButton("trash alternate outline", confirmDelete("DeleteService", "ConfirmToDeleteThisService", "/api/monitor/" + monitor.ID))
