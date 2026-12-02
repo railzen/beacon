@@ -1,7 +1,10 @@
 {{define "theme-server-status/network"}}
 {{template "theme-server-status/header" .}}
 {{template "theme-server-status/menu" .}}
-<div class="container-fluid content network-box">
+<div v-if="servers.length === 0" class="container-fluid content" style="min-height: .01%;overflow-x: auto;">
+    <p>No Valid Network Monitor Configuration Entries Found. Please Verify in the <a href="/monitor">Admin Panel</a>.</p>
+</div>
+<div v-else class="container-fluid content network-box">
     <div class="network-box-header btn-group">
         <div class="dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
             <i class="bi bi-list-ul"></i> {{tr "NetworkSpiterList"}} <i class="bi bi-chevron-compact-down"></i>
@@ -44,7 +47,7 @@
             if (initialId) this.showCharts(initialId);
         },
         mounted() {
-            this.initSearch();            
+            if (this.servers.length > 0) this.initSearch();
         },
         methods: {
             showCharts(id) {

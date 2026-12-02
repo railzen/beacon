@@ -90,7 +90,13 @@
   window.beaconRenderAdminServers = function () {
     var tbody = document.getElementById("server-rows");
     if (!tbody) return;
-    var servers = (beaconAPI("/api/admin/servers").servers || []);
+    var serverData = beaconAPI("/api/admin/servers");
+    var servers = (serverData.servers || []);
+    window.BEACON_SUBSCRIPTION = {
+      baseCurrency: serverData.baseCurrency || "",
+      currencies: serverData.currencies || []
+    };
+    beaconFillSubscriptionCurrencies();
     var install = beaconAPI("/api/admin/install");
     var discover = document.querySelector("[data-beacon-discover]");
     if (discover) discover.setAttribute("data-clipboard-text", discoverCommand(install));
@@ -177,8 +183,11 @@
       pubButton.appendChild(pubIcon);
       pub.appendChild(pubButton);
       row.appendChild(pub);
+      var billingBtn = iconButton("calendar alternate outline", function () { editServerBilling(server); });
+      billingBtn.title = beaconT("ServerBillingInfo");
       row.appendChild(actionCell(beaconT("Administration"), [
         iconButton("terminal", function () { connectToServer(server.ID); }),
+        billingBtn,
         iconButton("edit", function () { addOrEditServer(server); }),
         iconButton("trash alternate outline", confirmDelete("DeleteServer", "ConfirmToDeleteServer", "/api/server/" + server.ID))
       ]));
@@ -531,8 +540,8 @@
       edit.className = "ui button";
       edit.appendChild(Object.assign(document.createElement("i"), { className: "edit icon" }));
       if (row.server) {
-        edit.title = beaconT("EditSubscription");
-        edit.onclick = function () { PublicNoteEditor.open({ server: row.serverData, saveDirect: true, billingOnly: true }); };
+        edit.title = beaconT("ServerBillingInfo");
+        edit.onclick = function () { editServerBilling(row.serverData); };
       } else {
         edit.onclick = function () { addOrEditSubscription(row.form); };
       }
@@ -726,11 +735,14 @@
   window.beaconFillSubscriptionCurrencies = function () {
     var meta = window.BEACON_SUBSCRIPTION;
     if (!meta) return;
-    var select = document.querySelector("#subscriptionForm select[name=Currency]");
-    if (!select) return;
-    fillSelect(select, orderedCurrencies(meta.currencies).map(function (item) {
+    var selects = document.querySelectorAll("#subscriptionForm select[name=Currency], #serverBillingForm select[name=Currency]");
+    if (!selects || !selects.length) return;
+    var entries = orderedCurrencies(meta.currencies).map(function (item) {
       return { value: item.Code, label: item.Code + " - " + item.Name };
-    }), meta.baseCurrency);
+    });
+    selects.forEach(function (select) {
+      fillSelect(select, entries, meta.baseCurrency);
+    });
   };
 
   function fillSelect(select, entries, selected) {

@@ -1221,6 +1221,9 @@ other = "新增订阅"
 [EditSubscription]
 other = "修改订阅"
 
+[ServerBillingInfo]
+other = "账单信息"
+
 [DeleteSubscription]
 other = "删除订阅"
 

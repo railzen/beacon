@@ -1213,6 +1213,9 @@ other = "Añadir suscripción"
 [EditSubscription]
 other = "Editar suscripción"
 
+[ServerBillingInfo]
+other = "Información de facturación"
+
 [DeleteSubscription]
 other = "Eliminar suscripción"
 

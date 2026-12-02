@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"sort"
@@ -10,6 +11,7 @@ import (
 	"code.cloudfoundry.org/bytefmt"
 	"github.com/gin-gonic/gin"
 	"github.com/jinzhu/copier"
+	"gorm.io/gorm"
 
 	"github.com/railzen/beacon/model"
 	"github.com/railzen/beacon/pkg/mygin"
@@ -439,9 +441,15 @@ func (cp *commonPage) prepareNetwork(c *gin.Context) (*networkPayload, *mygin.Er
 	}
 
 	id = pickDefaultServerID()
+	idStr := c.Param("id")
+	hasHistory := true
 	if err := singleton.DB.Model(&model.MonitorHistory{}).Select("monitor_id, server_id").
 		Where("monitor_id != 0 and server_id != 0").Limit(1).First(&monitorHistory).Error; err != nil {
-		return fail(http.StatusNotFound, "server monitor history not found")
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			hasHistory = false
+		} else {
+			return fail(http.StatusInternalServerError, "failed to query server monitor history")
+		}
 	} else if monitorHistory != nil && monitorHistory.ServerID != 0 {
 		singleton.ServerLock.RLock()
 		server := singleton.ServerList[monitorHistory.ServerID]
@@ -451,7 +459,6 @@ func (cp *commonPage) prepareNetwork(c *gin.Context) (*networkPayload, *mygin.Er
 		}
 	}
 
-	idStr := c.Param("id")
 	if idStr != "" {
 		parsed, err := strconv.ParseUint(idStr, 10, 64)
 		if err != nil {
@@ -468,6 +475,13 @@ func (cp *commonPage) prepareNetwork(c *gin.Context) (*networkPayload, *mygin.Er
 			return fail(http.StatusNotFound, "server id not found")
 		}
 	} else {
+		if !hasHistory || id == 0 {
+			return &networkPayload{
+				Now:      time.Now().Unix() * 1000,
+				Servers:  []*model.Server{},
+				ServerID: 0,
+			}, nil
+		}
 		singleton.ServerLock.RLock()
 		server := singleton.ServerList[id]
 		singleton.ServerLock.RUnlock()
@@ -476,7 +490,11 @@ func (cp *commonPage) prepareNetwork(c *gin.Context) (*networkPayload, *mygin.Er
 		}
 	}
 	if id == 0 {
-		return fail(http.StatusNotFound, "no visible server")
+		return &networkPayload{
+			Now:      time.Now().Unix() * 1000,
+			Servers:  []*model.Server{},
+			ServerID: 0,
+		}, nil
 	}
 
 	serverIDs, err := serverIDsWithMonitorHistory()
@@ -498,6 +516,9 @@ func (cp *commonPage) prepareNetwork(c *gin.Context) (*networkPayload, *mygin.Er
 	singleton.SortedServerLock.RUnlock()
 	if servers == nil {
 		servers = []*model.Server{}
+	}
+	if len(servers) == 0 && idStr == "" {
+		id = 0
 	}
 	for i, server := range servers {
 		servers[i] = snapshotPublicServer(server)

@@ -57,6 +57,7 @@ func (ma *memberAPI) serve() {
 	wr := mr.Group("")
 	wr.Use(mygin.RequireSuperAdmin())
 	wr.POST("/monitor", ma.addOrEditMonitor)
+	wr.POST("/server/billing", ma.updateServerBilling)
 	wr.POST("/force-update", ma.forceUpdate)
 	wr.POST("/alert-rule", ma.addOrEditAlertRule)
 	wr.POST("/subscription", ma.addOrEditSubscription)
@@ -441,7 +442,16 @@ func (ma *memberAPI) addOrEditSubscription(c *gin.Context) {
 			writeAPIError(c, http.StatusBadRequest, "Server subscription sync is not enabled")
 			return
 		}
-		ma.updateServerSubscriptionLink(c, form)
+		ma.saveServerBilling(c, serverBillingForm{
+			ID:          form.ID,
+			StartDate:   form.StartDate,
+			EndDate:     form.EndDate,
+			Price:       form.Price,
+			PriceUnit:   form.PriceUnit,
+			Currency:    form.Currency,
+			AutoRenewal: form.AutoRenewal,
+			Link:        form.Link,
+		})
 		return
 	}
 	form.Name = strings.TrimSpace(form.Name)
@@ -518,7 +528,27 @@ func (ma *memberAPI) addOrEditSubscription(c *gin.Context) {
 	c.JSON(http.StatusOK, model.Response{Code: http.StatusOK})
 }
 
-func (ma *memberAPI) updateServerSubscriptionLink(c *gin.Context, form subscriptionForm) {
+type serverBillingForm struct {
+	ID          uint64
+	StartDate   string
+	EndDate     string
+	Price       string
+	PriceUnit   string
+	Currency    string
+	AutoRenewal string
+	Link        string
+}
+
+func (ma *memberAPI) updateServerBilling(c *gin.Context) {
+	var form serverBillingForm
+	if err := c.ShouldBindJSON(&form); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
+	}
+	ma.saveServerBilling(c, form)
+}
+
+func (ma *memberAPI) saveServerBilling(c *gin.Context, form serverBillingForm) {
 	if form.ID == 0 {
 		writeAPIError(c, http.StatusBadRequest, "Missing server ID")
 		return
@@ -532,21 +562,69 @@ func (ma *memberAPI) updateServerSubscriptionLink(c *gin.Context, form subscript
 		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 		return
 	}
+	price := strings.TrimSpace(form.Price)
+	priceUnit := model.CanonicalSubscriptionCycle(form.PriceUnit)
+	currency := strings.ToUpper(strings.TrimSpace(form.Currency))
+	if currency != "" && !model.IsSupportedCurrency(currency) {
+		writeAPIError(c, http.StatusBadRequest, "Unsupported billing currency")
+		return
+	}
+	if currency == "" && price != "" {
+		currency = model.DetectCurrency(price)
+		if currency == "" {
+			currency = singleton.Conf.BaseCurrency
+			if currency == "" {
+				currency = "USD"
+			}
+		}
+	}
+	startDate, err := parseOptionalSubscriptionDate(form.StartDate)
+	if err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
+	}
+	var endDate time.Time
+	if !model.IsLifetimeSubscriptionCycle(priceUnit) {
+		endDate, err = parseOptionalSubscriptionDate(form.EndDate)
+		if err != nil {
+			writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+			return
+		}
+		if !startDate.IsZero() && !endDate.IsZero() && endDate.Before(startDate) {
+			writeAPIError(c, http.StatusBadRequest, "End date cannot be earlier than start date")
+			return
+		}
+	}
+	autoRenewal := form.AutoRenewal == "on"
 	link := normalizeSubscriptionLink(form.Link)
-	if err := singleton.DB.Model(&server).Updates(map[string]any{"link": link}).Error; err != nil {
+	updates := map[string]any{
+		"start_date":   startDate,
+		"end_date":     endDate,
+		"price":        price,
+		"price_unit":   priceUnit,
+		"currency":     currency,
+		"auto_renewal": autoRenewal,
+		"link":         link,
+	}
+	if err := singleton.DB.Model(&server).Updates(updates).Error; err != nil {
 		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 		return
 	}
-	// 订阅页读 Link 时只持 SortedServerLock，写 Link 需同时持有两把锁；
 	// 锁顺序与 ReSortServer 保持一致（先 ServerLock 后 SortedServerLock），避免死锁
 	singleton.ServerLock.Lock()
 	singleton.SortedServerLock.Lock()
 	if running := singleton.ServerList[server.ID]; running != nil {
+		running.StartDate = startDate
+		running.EndDate = endDate
+		running.Price = price
+		running.PriceUnit = priceUnit
+		running.Currency = currency
+		running.AutoRenewal = autoRenewal
 		running.Link = link
 	}
 	singleton.SortedServerLock.Unlock()
 	singleton.ServerLock.Unlock()
-	audit.Record(c, audit.TypeConfig, "Server link updated", fmt.Sprintf("server: %s (ID %d)", server.Name, server.ID))
+	audit.Record(c, audit.TypeConfig, "Server billing updated", fmt.Sprintf("server: %s (ID %d)", server.Name, server.ID))
 	c.JSON(http.StatusOK, model.Response{Code: http.StatusOK})
 }
 
@@ -690,6 +768,13 @@ func (ma *memberAPI) addOrEditServer(c *gin.Context) {
 		if s.Secret == "" {
 			writeAPIError(c, http.StatusBadRequest, "Server secret cannot be empty")
 			return
+		}
+		var existing model.Server
+		if err := singleton.DB.First(&existing, s.ID).Error; err == nil {
+			s.CopyBillingFrom(&existing)
+			if strings.TrimSpace(sf.Link) != "" {
+				s.Link = normalizeSubscriptionLink(sf.Link)
+			}
 		}
 		isEdit = true
 		if err := singleton.DB.Save(&s).Error; err != nil {

@@ -45,10 +45,12 @@ func checkServerExpirationReminders() {
 		expiration time.Time
 	}
 	type serverSnapshotSource struct {
-		id         uint64
-		name       string
-		publicNote string
-		server     *model.Server
+		id          uint64
+		name        string
+		endDate     time.Time
+		priceUnit   string
+		autoRenewal bool
+		server      *model.Server
 	}
 	now := time.Now()
 	var expirations []serverExpiration
@@ -59,23 +61,44 @@ func checkServerExpirationReminders() {
 			continue
 		}
 		servers = append(servers, serverSnapshotSource{
-			id:         id,
-			name:       server.Name,
-			publicNote: server.PublicNote,
-			server:     server,
+			id:          id,
+			name:        server.Name,
+			endDate:     server.EndDate,
+			priceUnit:   server.PriceUnit,
+			autoRenewal: server.AutoRenewal,
+			server:      server,
 		})
 	}
 	ServerLock.RUnlock()
 
 	for _, source := range servers {
-		if expiration, ok := parsePublicNoteExpiration(source.publicNote, now); ok {
-			host, _, _, _, _ := source.server.RuntimeSnapshot()
-			ip := ""
-			if host != nil {
-				ip = IPDesensitize(host.IP)
-			}
-			expirations = append(expirations, serverExpiration{id: source.id, name: source.name, ip: ip, expiration: expiration})
+		if source.endDate.IsZero() || model.IsLifetimeSubscriptionCycle(source.priceUnit) {
+			continue
 		}
+		expiration := source.endDate
+		if source.autoRenewal {
+			if renewedEnd, renewed := model.RenewSubscriptionEndDate(expiration, source.priceUnit, now); renewed {
+				if err := DB.Model(&model.Server{}).Where("id = ?", source.id).Update("end_date", renewedEnd).Error; err != nil {
+					log.Printf("BEACON>> renew server %d billing failed: %v", source.id, err)
+				} else {
+					ServerLock.Lock()
+					if live := ServerList[source.id]; live != nil {
+						live.EndDate = renewedEnd
+					}
+					ServerLock.Unlock()
+					log.Printf("BEACON>> server %d (%s) auto-renewed: end_date %s -> %s",
+						source.id, source.name,
+						expiration.Format("2006-01-02"), renewedEnd.Format("2006-01-02"))
+					expiration = renewedEnd
+				}
+			}
+		}
+		host, _, _, _, _ := source.server.RuntimeSnapshot()
+		ip := ""
+		if host != nil {
+			ip = IPDesensitize(host.IP)
+		}
+		expirations = append(expirations, serverExpiration{id: source.id, name: source.name, ip: ip, expiration: expiration})
 	}
 
 	for _, rule := range rules {
@@ -208,11 +231,6 @@ func calendarDaysBetween(from, to time.Time) int {
 	to = to.In(from.Location())
 	toDate := time.Date(to.Year(), to.Month(), to.Day(), 0, 0, 0, 0, time.UTC)
 	return int(toDate.Sub(fromDate) / (24 * time.Hour))
-}
-
-func parsePublicNoteExpiration(publicNote string, now time.Time) (time.Time, bool) {
-	item := model.ParseServerSubscription(&model.Server{PublicNote: publicNote}, now)
-	return item.EndDate, !item.EndDate.IsZero()
 }
 
 const maxCurrencyResponseSize = 1 << 20

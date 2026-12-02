@@ -32,12 +32,17 @@ func TestParseAndConvertCurrency(t *testing.T) {
 }
 
 func TestParseServerSubscription(t *testing.T) {
-	now := time.Date(2026, 9, 19, 12, 0, 0, 0, time.FixedZone("UTC+8", 8*60*60))
+	loc := time.FixedZone("UTC+8", 8*60*60)
+	now := time.Date(2026, 9, 19, 12, 0, 0, 0, loc)
 	server := &Server{
-		Common: Common{ID: 42},
-		Name:   "node-a",
-		PublicNote: `{"billingDataMod":{"startDate":"2026-01-01","endDate":"2026-09-01",` +
-			`"cycle":"月","amount":"$3.99","autoRenewal":true}}`,
+		Common:      Common{ID: 42},
+		Name:        "node-a",
+		StartDate:   time.Date(2026, 1, 1, 0, 0, 0, 0, loc),
+		EndDate:     time.Date(2026, 9, 1, 0, 0, 0, 0, loc),
+		Price:       "3.99",
+		PriceUnit:   "月",
+		Currency:    "USD",
+		AutoRenewal: true,
 	}
 	got := ParseServerSubscription(server, now)
 	if got.ServerID != 42 || got.Name != "node-a" || got.Group != ServerSubscriptionGroup {
@@ -49,7 +54,7 @@ func TestParseServerSubscription(t *testing.T) {
 	if got.EndDate.Format("2006-01-02") != "2026-10-01" {
 		t.Fatalf("unexpected renewed end date: %v", got.EndDate)
 	}
-	if got.Price != "$3.99" {
+	if got.Price != "3.99" {
 		t.Fatalf("unexpected price: %q", got.Price)
 	}
 	if got.PriceUnit != "月" {
@@ -59,10 +64,39 @@ func TestParseServerSubscription(t *testing.T) {
 		t.Fatalf("unexpected currency: %q", got.Currency)
 	}
 
-	server.PublicNote = `{"billingDataMod":{"endDate":"0000-00-00","cycle":"年","amount":"$100"}}`
+	server.EndDate = time.Time{}
+	server.PriceUnit = "永续"
+	server.Price = "100"
 	got = ParseServerSubscription(server, now)
 	if !got.Lifetime || !got.EndDate.IsZero() {
 		t.Fatalf("lifetime server subscription was not recognized: %+v", got)
+	}
+}
+
+func TestMigrateServerBillingFromPublicNote(t *testing.T) {
+	server := &Server{
+		Common: Common{ID: 7},
+		Name:   "legacy-node",
+		PublicNote: `{"billingDataMod":{"startDate":"2026-01-01","endDate":"2026-12-01","cycle":"季","amount":"$12.50","autoRenewal":"1"},` +
+			`"planDataMod":{"bandwidth":"1Gbps"},"countryCode":"US"}`,
+	}
+	if !MigrateServerBillingFromPublicNote(server) {
+		t.Fatalf("expected migration to return true")
+	}
+	if server.StartDate.Format("2006-01-02") != "2026-01-01" {
+		t.Fatalf("migrated StartDate = %v", server.StartDate)
+	}
+	if server.EndDate.Format("2006-01-02") != "2026-12-01" {
+		t.Fatalf("migrated EndDate = %v", server.EndDate)
+	}
+	if server.Price != "12.50" || server.Currency != "USD" || server.PriceUnit != "季度" || !server.AutoRenewal {
+		t.Fatalf("migrated billing = %+v", server)
+	}
+	if server.PublicNote == "" || server.PublicNote == "{}" {
+		t.Fatalf("expected planDataMod and countryCode to be preserved, got %q", server.PublicNote)
+	}
+	if MigrateServerBillingFromPublicNote(server) {
+		t.Fatalf("expected second migration call to be a no-op")
 	}
 }
 

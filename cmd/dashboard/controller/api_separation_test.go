@@ -138,7 +138,10 @@ func setupSeparationTestApp(t *testing.T) (http.Handler, string, string, string)
 		Tag:        "lab",
 		Secret:     "pub-agent-secret",
 		Note:       "admin note",
-		PublicNote: `{"billingDataMod":{"amount":"10USD","cycle":"月"}}`,
+		PublicNote: `{"planDataMod":{"bandwidth":"1Gbps"}}`,
+		Price:      "10",
+		Currency:   "USD",
+		PriceUnit:  "月",
 		Host:       &model.Host{IP: "1.1.1.1", CountryCode: "us", Version: "1.0.0"},
 		State:      &model.HostState{CPU: 12.5},
 	}
@@ -418,10 +421,10 @@ func TestFrontAPIsFilterHiddenServersAndSecrets(t *testing.T) {
 	if strings.Contains(guestFrames[0], "pub-agent-secret") {
 		t.Fatalf("guest ws leaked agent secret: %s", guestFrames[0])
 	}
-	if !strings.Contains(guestFrames[0], "billingDataMod") {
+	if !strings.Contains(guestFrames[0], "planDataMod") {
 		t.Fatalf("guest ws first frame missing PublicNote: %s", guestFrames[0])
 	}
-	if strings.Contains(guestFrames[1], "billingDataMod") {
+	if strings.Contains(guestFrames[1], "planDataMod") {
 		t.Fatalf("guest ws later frame still carries PublicNote: %s", guestFrames[1])
 	}
 
@@ -838,4 +841,116 @@ func TestErrorResponsesUseEnglishAndHTTPStatusCodes(t *testing.T) {
 		t.Fatalf("view-password protected /api/front/service = %d %v", status, body)
 	}
 	assertEnglishOnly(t, "view-password protected /api/front/service", body["message"].(string))
+}
+
+func TestServerBillingAPIAndFrontSubscriptionsPage(t *testing.T) {
+	handler, adminTok, _, _ := setupSeparationTestApp(t)
+
+	// Acquire CSRF cookie
+	initRec := httptest.NewRecorder()
+	initReq := httptest.NewRequest(http.MethodGet, "/api/public/bootstrap", nil)
+	handler.ServeHTTP(initRec, initReq)
+	var csrfCookie *http.Cookie
+	for _, c := range initRec.Result().Cookies() {
+		if c.Name == "beacon-csrf" {
+			csrfCookie = c
+		}
+	}
+	if csrfCookie == nil {
+		t.Fatalf("missing beacon-csrf cookie")
+	}
+
+	// Update server billing via POST /api/server/billing
+	billingPayload := `{"ID":1,"StartDate":"2026-01-01","EndDate":"2027-01-01","Price":"19.99","PriceUnit":"年","Currency":"USD","Link":"example.com/vps","AutoRenewal":"on"}`
+	req := httptest.NewRequest(http.MethodPost, "/api/server/billing", strings.NewReader(billingPayload))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-CSRF-Token", csrfCookie.Value)
+	req.AddCookie(csrfCookie)
+	req.AddCookie(&http.Cookie{Name: singleton.Conf.Site.CookieName, Value: adminTok})
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST /api/server/billing = %d %s", rec.Code, rec.Body.String())
+	}
+
+	var updated model.Server
+	if err := singleton.DB.First(&updated, 1).Error; err != nil {
+		t.Fatalf("load updated server: %v", err)
+	}
+	if updated.Price != "19.99" || updated.Currency != "USD" || updated.PriceUnit != "年" || !updated.AutoRenewal {
+		t.Fatalf("unexpected billing fields: %+v", updated)
+	}
+	if updated.StartDate.Format("2006-01-02") != "2026-01-01" || updated.EndDate.Format("2006-01-02") != "2027-01-01" {
+		t.Fatalf("unexpected billing dates: start=%v end=%v", updated.StartDate, updated.EndDate)
+	}
+	if updated.Link != "https://example.com/vps" {
+		t.Fatalf("unexpected normalized link: %q", updated.Link)
+	}
+	if !strings.Contains(updated.PublicNote, "planDataMod") {
+		t.Fatalf("PublicNote planDataMod should be preserved, got %q", updated.PublicNote)
+	}
+
+	// Editing server basic info via POST /api/server must preserve billing fields
+	editPayload := `{"id":1,"name":"public-node-renamed","Tag":"lab","DisplayIndex":0,"secret":"pub-agent-secret","Note":"admin note","PublicNote":"{\"planDataMod\":{\"bandwidth\":\"2Gbps\"}}","Link":"https://example.com/vps","DDNSProfilesRaw":"[]"}`
+	editReq := httptest.NewRequest(http.MethodPost, "/api/server", strings.NewReader(editPayload))
+	editReq.Header.Set("Content-Type", "application/json")
+	editReq.Header.Set("X-CSRF-Token", csrfCookie.Value)
+	editReq.AddCookie(csrfCookie)
+	editReq.AddCookie(&http.Cookie{Name: singleton.Conf.Site.CookieName, Value: adminTok})
+	editRec := httptest.NewRecorder()
+	handler.ServeHTTP(editRec, editReq)
+	if editRec.Code != http.StatusOK {
+		t.Fatalf("POST /api/server = %d %s", editRec.Code, editRec.Body.String())
+	}
+	var afterEdit model.Server
+	if err := singleton.DB.First(&afterEdit, 1).Error; err != nil {
+		t.Fatalf("load server after edit: %v", err)
+	}
+	if afterEdit.Price != "19.99" || afterEdit.Currency != "USD" || afterEdit.PriceUnit != "年" || !afterEdit.AutoRenewal {
+		t.Fatalf("billing fields were lost after POST /api/server: %+v", afterEdit)
+	}
+
+	// GET /subscriptions: unauthenticated -> 401
+	singleton.Conf.EnableSubscription = true
+	singleton.Conf.Site.Theme = "server-status"
+	guestRec := httptest.NewRecorder()
+	handler.ServeHTTP(guestRec, httptest.NewRequest(http.MethodGet, "/subscriptions", nil))
+	if guestRec.Code != http.StatusUnauthorized {
+		t.Fatalf("guest GET /subscriptions = %d, want 401", guestRec.Code)
+	}
+
+	// GET /subscriptions: authenticated admin -> 200 read-only page
+	adminReq := httptest.NewRequest(http.MethodGet, "/subscriptions", nil)
+	adminReq.AddCookie(&http.Cookie{Name: singleton.Conf.Site.CookieName, Value: adminTok})
+	adminRec := httptest.NewRecorder()
+	handler.ServeHTTP(adminRec, adminReq)
+	if adminRec.Code != http.StatusOK {
+		t.Fatalf("admin GET /subscriptions = %d", adminRec.Code)
+	}
+	html := adminRec.Body.String()
+	if !strings.Contains(html, "/api/admin/subscriptions") || strings.Contains(html, "addOrEditSubscription") {
+		t.Fatalf("unexpected /subscriptions HTML")
+	}
+
+	// GET /subscriptions: disabled -> 404
+	singleton.Conf.EnableSubscription = false
+	disabledRec := httptest.NewRecorder()
+	handler.ServeHTTP(disabledRec, adminReq)
+	if disabledRec.Code != http.StatusNotFound {
+		t.Fatalf("disabled GET /subscriptions = %d, want 404", disabledRec.Code)
+	}
+
+	// Empty monitor histories: /network and /api/front/network return HTTP 200 with empty list (no 404 error page)
+	if err := singleton.DB.Where("1 = 1").Delete(&model.MonitorHistory{}).Error; err != nil {
+		t.Fatalf("clear monitor histories: %v", err)
+	}
+	netPageRec := httptest.NewRecorder()
+	handler.ServeHTTP(netPageRec, httptest.NewRequest(http.MethodGet, "/network", nil))
+	if netPageRec.Code != http.StatusOK {
+		t.Fatalf("empty GET /network = %d, want 200", netPageRec.Code)
+	}
+	netAPIStatus, netAPIBody, _ := doJSONReq(t, handler, http.MethodGet, "/api/front/network", "", "")
+	if netAPIStatus != http.StatusOK || netAPIBody["code"] != float64(http.StatusOK) {
+		t.Fatalf("empty GET /api/front/network = %d %v", netAPIStatus, netAPIBody)
+	}
 }

@@ -22,9 +22,8 @@ var Languages = map[string]string{
 }
 
 var Themes = map[string]string{
-	"server-status":     "ServerStatus",
-	"server-status-dev": "ServerStatusDev",
-	"daynight":          "JackieSung DayNight",
+	"server-status": "ServerStatus",
+	"daynight":      "JackieSung DayNight",
 	"mdui":              "Neko Mdui",
 	"hotaru":            "Hotaru",
 	"angel-kanade":      "AngelKanade",
@@ -182,6 +181,10 @@ func (c *Config) Read(path string) error {
 
 	if c.Site.Theme == "" {
 		c.Site.Theme = "default"
+	}
+	if c.Site.Theme == "server-status-dev" {
+		c.Site.Theme = "server-status"
+		haveParaChange = true
 	}
 	// nazhua、nezha-dash 依赖已移除的 V1 兼容 API，用过它们的站点回到默认主题。
 	// 不能按 Themes 判断：第三方主题要到加载模板时才登记。

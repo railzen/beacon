@@ -27,6 +27,10 @@
 <body>
 {{template "theme-mdui/menu" .}}
 <div class="nb-container" id="app">
+    <div v-if="servers.length === 0" class="ui container" style="padding: 20px;">
+        <p>No Valid Network Monitor Configuration Entries Found. Please Verify in the <a href="/monitor">Admin Panel</a>.</p>
+    </div>
+    <template v-else>
     <div class="ui container">
         <div class="service-status">
             <table class="ui celled table">
@@ -42,6 +46,7 @@
     <div class="ui container">
         <div ref="chartDom" style="border-radius: 28px; margin-top: 15px;height: 520px;max-width: 1400px;overflow: hidden"></div>
     </div>
+    </template>
 </div>
 
 {{template "theme-mdui/footer" .}}
@@ -123,8 +128,10 @@
             chartOnOff: true,
         },
         mounted() {
-            this.renderChart();
-            if (beaconNet.serverId) this.redirectNetwork(beaconNet.serverId);
+            if (this.servers.length > 0) {
+                this.renderChart();
+                if (beaconNet.serverId) this.redirectNetwork(beaconNet.serverId);
+            }
 	    window.addEventListener('resize', this.resizeHandle);
         },
 	resizeHandle () {

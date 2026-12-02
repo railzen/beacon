@@ -1222,6 +1222,9 @@ other = "Add Subscription"
 [EditSubscription]
 other = "Edit Subscription"
 
+[ServerBillingInfo]
+other = "Billing Info"
+
 [DeleteSubscription]
 other = "Delete Subscription"
 

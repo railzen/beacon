@@ -9,6 +9,7 @@ const mixinsVue = {
         showTools: false,
         preferredTemplate: null,
         admin: window.BEACON && window.BEACON.admin,
+        enableSubscription: !!(window.BEACON && window.BEACON.enableSubscription),
         showTemplateSwitch: !!(window.BEACON && window.BEACON.showTemplateSwitch),
         semiTransparent: false,
         staticUrl: '/static/theme-server-status',

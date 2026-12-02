@@ -16,6 +16,7 @@
         <nav id="navbar" class="navbar-collapse collapse">
             <ul class="nav navbar-nav">
                 <li :class="isMenuActive('index')"><a href="/"><i class="home icon"></i>{{tr "Home" }}</a></li>
+                <li v-if="admin && enableSubscription" :class="isMenuActive('subscription')"><a href="/subscriptions"><i class="credit card outline icon"></i>{{tr "Subscription"}}</a></li>
                 <li :class="isMenuActive('service')"><a href="/service"><i class="rss icon"></i>{{tr "Services" }}</a></li>
                 <li :class="isMenuActive('network')"><a href="/network"><i class="bi bi-hdd-network icon"></i>{{tr "NetworkSpiter"}}</a></li>
                 <li class="dropdown" v-if="showTemplateSwitch">
@@ -36,14 +37,15 @@
                     </li>
             </ul>
             <ul class="nav navbar-nav navbar-right">
-                <li v-if="admin" class="dropdown">
+                <li v-if="admin" class="dropdown nav-user-menu hidden-xs">
                     <a data-toggle="dropdown"><i class="user icon"></i>@#admin.name#@<b class="caret"></b></a>
                     <ul class="dropdown-menu" style="margin-bottom:20px;">
                         <li><a href="/server"><i class="terminal icon"></i>{{tr "AdminPanel" }}</a></li>
                         <li><a @click="logOut(admin.id)"><i class="logout icon"></i>{{tr "Logout"}}</a></li>
                     </ul>
                 </li>
-                <li v-else><a href="/login"><i class="sign-in icon"></i>{{tr "Login" }}</a></li>
+                <li v-if="admin" class="nav-user-admin visible-xs"><a href="/server"><i class="terminal icon"></i>{{tr "AdminPanel" }}</a></li>
+                <li v-if="!admin"><a href="/login"><i class="sign-in icon"></i>{{tr "Login" }}</a></li>
             </ul>
         </nav>
     </div>

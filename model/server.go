@@ -3,7 +3,6 @@ package model
 import (
 	"context"
 	"errors"
-	"fmt"
 	"html/template"
 	"log"
 	"sync"
@@ -57,15 +56,21 @@ func CloseTaskChan(ch chan error) {
 type Server struct {
 	Common
 	Name         string
-	Tag          string   // 分组名
-	Secret       string   `gorm:"uniqueIndex" json:"-"`
-	Note         string   `json:"-"`                    // 管理员可见备注
-	PublicNote   string   `json:"PublicNote,omitempty"` // 公开备注
-	Link         string   `json:"-"`                    // 订阅页跳转链接，不进入公开状态
-	DisplayIndex int      // 展示排序，越大越靠前
-	HideForGuest bool     // 对游客隐藏
-	EnableDDNS   bool     // 启用DDNS
-	DDNSProfiles []uint64 `gorm:"-" json:"-"` // DDNS配置
+	Tag          string    // 分组名
+	Secret       string    `gorm:"uniqueIndex" json:"-"`
+	Note         string    `json:"-"`                    // 管理员可见备注
+	PublicNote   string    `json:"PublicNote,omitempty"` // 公开备注（套餐、地区等信息）
+	Link         string    `json:"-"`                    // 账单/订阅页跳转链接，不进入公开状态
+	StartDate    time.Time // 账单开始日期
+	EndDate      time.Time // 账单结束日期
+	Price        string    // 账单价格
+	PriceUnit    string    // 付款周期
+	Currency     string    `gorm:"size:3"` // 货币单位（ISO 4217 三字母代码）
+	AutoRenewal  bool      `gorm:"not null;default:false"` // 自动续期
+	DisplayIndex int       // 展示排序，越大越靠前
+	HideForGuest bool      // 对游客隐藏
+	EnableDDNS   bool      // 启用DDNS
+	DDNSProfiles []uint64  `gorm:"-" json:"-"` // DDNS配置
 
 	DDNSProfilesRaw string `gorm:"default:'[]';column:ddns_profiles_raw" json:"-"`
 
@@ -218,25 +223,71 @@ func (s *Server) AfterFind(tx *gorm.DB) error {
 	return nil
 }
 
-func boolToString(b bool) string {
-	if b {
-		return "true"
-	}
-	return "false"
-}
-
 // ShowCountryFlag 与主界面逻辑一致
 func (s *Server) ShowCountryFlag() bool {
 	return s.State != nil && s.State.Uptime > 0
 }
 
+// HasBillingData reports whether the server has any persisted billing field set.
+func (s *Server) HasBillingData() bool {
+	if s == nil {
+		return false
+	}
+	return !s.StartDate.IsZero() || !s.EndDate.IsZero() ||
+		s.Price != "" || s.PriceUnit != "" || s.Currency != "" || s.AutoRenewal
+}
+
+// CopyBillingFrom copies the billing fields and link from another Server.
+func (s *Server) CopyBillingFrom(src *Server) {
+	if s == nil || src == nil {
+		return
+	}
+	s.StartDate = src.StartDate
+	s.EndDate = src.EndDate
+	s.Price = src.Price
+	s.PriceUnit = src.PriceUnit
+	s.Currency = src.Currency
+	s.AutoRenewal = src.AutoRenewal
+	s.Link = src.Link
+}
+
 func (s Server) MarshalForDashboard() template.JS {
-	name, _ := utils.Json.Marshal(s.Name)
-	tag, _ := utils.Json.Marshal(s.Tag)
-	note, _ := utils.Json.Marshal(s.Note)
-	secret, _ := utils.Json.Marshal(s.Secret)
-	ddnsProfilesRaw, _ := utils.Json.Marshal(s.DDNSProfilesRaw)
-	publicNote, _ := utils.Json.Marshal(s.PublicNote)
-	link, _ := utils.Json.Marshal(s.Link)
-	return template.JS(fmt.Sprintf(`{"ID":%d,"Name":%s,"Secret":%s,"DisplayIndex":%d,"Tag":%s,"Note":%s,"HideForGuest": %s,"EnableDDNS": %s,"DDNSProfilesRaw": %s,"PublicNote": %s,"Link": %s}`, s.ID, name, secret, s.DisplayIndex, tag, note, boolToString(s.HideForGuest), boolToString(s.EnableDDNS), ddnsProfilesRaw, publicNote, link))
+	payload, _ := utils.Json.Marshal(struct {
+		ID              uint64    `json:"ID"`
+		Name            string    `json:"Name"`
+		Secret          string    `json:"Secret"`
+		DisplayIndex    int       `json:"DisplayIndex"`
+		Tag             string    `json:"Tag"`
+		Note            string    `json:"Note"`
+		HideForGuest    bool      `json:"HideForGuest"`
+		EnableDDNS      bool      `json:"EnableDDNS"`
+		DDNSProfilesRaw string    `json:"DDNSProfilesRaw"`
+		PublicNote      string    `json:"PublicNote"`
+		Link            string    `json:"Link"`
+		StartDate       time.Time `json:"StartDate"`
+		EndDate         time.Time `json:"EndDate"`
+		Price           string    `json:"Price"`
+		PriceUnit       string    `json:"PriceUnit"`
+		Currency        string    `json:"Currency"`
+		AutoRenewal     bool      `json:"AutoRenewal"`
+	}{
+		ID:              s.ID,
+		Name:            s.Name,
+		Secret:          s.Secret,
+		DisplayIndex:    s.DisplayIndex,
+		Tag:             s.Tag,
+		Note:            s.Note,
+		HideForGuest:    s.HideForGuest,
+		EnableDDNS:      s.EnableDDNS,
+		DDNSProfilesRaw: s.DDNSProfilesRaw,
+		PublicNote:      s.PublicNote,
+		Link:            s.Link,
+		StartDate:       s.StartDate,
+		EndDate:         s.EndDate,
+		Price:           s.Price,
+		PriceUnit:       s.PriceUnit,
+		Currency:        s.Currency,
+		AutoRenewal:     s.AutoRenewal,
+	})
+	return template.JS(payload)
 }

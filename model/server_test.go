@@ -1,7 +1,6 @@
 package model
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/railzen/beacon/pkg/utils"
@@ -28,9 +27,9 @@ func TestServerMarshal(t *testing.T) {
 		if server.Name != serverRestore.Name {
 			t.Fatalf("Expected %s, but got %s", server.Name, serverRestore.Name)
 		}
-		linkJSON, _ := utils.Json.Marshal(server.Link)
-		if !strings.Contains(serverStr, `"Link": `+string(linkJSON)) {
-			t.Fatalf("dashboard JSON missing link: %s", serverStr)
+		var raw map[string]any
+		if utils.Json.Unmarshal([]byte(serverStr), &raw) != nil || raw["Link"] != server.Link {
+			t.Fatalf("dashboard JSON missing link %q: %s", server.Link, serverStr)
 		}
 	}
 }

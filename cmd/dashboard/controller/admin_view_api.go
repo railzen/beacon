@@ -58,7 +58,13 @@ func serveAdminServers(c *gin.Context) {
 			"Tag":             server.Tag,
 			"Note":            server.Note,
 			"PublicNote":      server.PublicNote,
-			"Link":            server.Link,
+			"Link":            normalizeSubscriptionLink(server.Link),
+			"StartDate":       subscriptionDate(server.StartDate),
+			"EndDate":         subscriptionDate(server.EndDate),
+			"Price":           server.Price,
+			"PriceUnit":       subscriptionFormCycle(server.PriceUnit, model.IsLifetimeSubscriptionCycle(server.PriceUnit)),
+			"Currency":        server.Currency,
+			"AutoRenewal":     server.AutoRenewal,
 			"HideForGuest":    server.HideForGuest,
 			"EnableDDNS":      server.EnableDDNS,
 			"DDNSProfilesRaw": server.DDNSProfilesRaw,
@@ -68,7 +74,11 @@ func serveAdminServers(c *gin.Context) {
 			"ShowCountryFlag": server.ShowCountryFlag(),
 		})
 	}
-	writeAPI(c, gin.H{"servers": rows})
+	writeAPI(c, gin.H{
+		"servers":      rows,
+		"baseCurrency": singleton.Conf.BaseCurrency,
+		"currencies":   model.SortedCurrencies(),
+	})
 }
 
 func serveAdminMonitors(c *gin.Context) {

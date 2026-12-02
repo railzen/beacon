@@ -291,7 +291,7 @@ func SortedCurrencies() []Currency {
 }
 
 // Subscription stores subscriptions entered manually. Server subscriptions are
-// read directly from Server.PublicNote and are never copied into this table.
+// read directly from Server billing columns and are never copied into this table.
 type Subscription struct {
 	Common
 	Name         string
@@ -321,7 +321,7 @@ type ServerSubscription struct {
 	AutoRenewal bool
 }
 
-// ParseServerSubscription reads billing data from the existing server row.
+// ParseServerSubscription reads billing data directly from Server billing columns.
 func ParseServerSubscription(server *Server, now time.Time) ServerSubscription {
 	result := ServerSubscription{Group: ServerSubscriptionGroup}
 	if server == nil {
@@ -329,31 +329,25 @@ func ParseServerSubscription(server *Server, now time.Time) ServerSubscription {
 	}
 	result.ServerID = server.ID
 	result.Name = server.Name
-
-	var note struct {
-		BillingDataMod struct {
-			StartDate   string          `json:"startDate"`
-			EndDate     string          `json:"endDate"`
-			Cycle       string          `json:"cycle"`
-			Amount      json.RawMessage `json:"amount"`
-			AutoRenewal json.RawMessage `json:"autoRenewal"`
-		} `json:"billingDataMod"`
+	result.StartDate = server.StartDate
+	result.EndDate = server.EndDate
+	result.Price = strings.TrimSpace(server.Price)
+	result.PriceUnit = strings.TrimSpace(server.PriceUnit)
+	result.Lifetime = IsLifetimeSubscriptionCycle(result.PriceUnit)
+	result.Currency = strings.ToUpper(strings.TrimSpace(server.Currency))
+	if result.Currency == "" && result.Price != "" {
+		result.Currency = DetectCurrency(result.Price)
 	}
-	if json.Unmarshal([]byte(server.PublicNote), &note) != nil {
+	result.AutoRenewal = server.AutoRenewal
+
+	if result.Lifetime {
+		result.EndDate = time.Time{}
 		return result
 	}
-	result.StartDate, _ = ParseSubscriptionDate(note.BillingDataMod.StartDate)
-	result.EndDate, _ = ParseSubscriptionDate(note.BillingDataMod.EndDate)
-	result.Lifetime = strings.Contains(note.BillingDataMod.EndDate, "0000-00-00")
-	result.Price = rawSubscriptionValue(note.BillingDataMod.Amount)
-	result.PriceUnit = strings.TrimSpace(note.BillingDataMod.Cycle)
-	result.Currency = DetectCurrency(result.Price)
-	result.AutoRenewal = subscriptionAutoRenewal(note.BillingDataMod.AutoRenewal)
-
-	if result.EndDate.IsZero() || !subscriptionAutoRenewal(note.BillingDataMod.AutoRenewal) {
+	if result.EndDate.IsZero() || !result.AutoRenewal {
 		return result
 	}
-	months := SubscriptionCycleMonths(note.BillingDataMod.Cycle)
+	months := SubscriptionCycleMonths(result.PriceUnit)
 	if months == 0 {
 		return result
 	}
@@ -361,6 +355,63 @@ func ParseServerSubscription(server *Server, now time.Time) ServerSubscription {
 		result.EndDate = result.EndDate.AddDate(0, months, 0)
 	}
 	return result
+}
+
+// MigrateServerBillingFromPublicNote extracts legacy billingDataMod from
+// server.PublicNote into Server billing columns and removes billingDataMod from
+// PublicNote while keeping planDataMod, countryCode, and other fields intact.
+// It returns true if the server was modified.
+func MigrateServerBillingFromPublicNote(server *Server) bool {
+	if server == nil || server.HasBillingData() || strings.TrimSpace(server.PublicNote) == "" {
+		return false
+	}
+	var rawMap map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(server.PublicNote), &rawMap); err != nil {
+		return false
+	}
+	billingRaw, exists := rawMap["billingDataMod"]
+	if !exists || len(billingRaw) == 0 {
+		return false
+	}
+	var legacy struct {
+		StartDate   string          `json:"startDate"`
+		EndDate     string          `json:"endDate"`
+		Cycle       string          `json:"cycle"`
+		Amount      json.RawMessage `json:"amount"`
+		AutoRenewal json.RawMessage `json:"autoRenewal"`
+	}
+	if err := json.Unmarshal(billingRaw, &legacy); err != nil {
+		return false
+	}
+	startDate, _ := ParseSubscriptionDate(legacy.StartDate)
+	endDate, _ := ParseSubscriptionDate(legacy.EndDate)
+	lifetime := strings.Contains(legacy.EndDate, "0000-00-00") || IsLifetimeSubscriptionCycle(legacy.Cycle)
+	rawAmount := strings.TrimSpace(rawSubscriptionValue(legacy.Amount))
+	currency := DetectCurrency(rawAmount)
+	price := rawAmount
+	if num := priceNumberPattern.FindString(rawAmount); num != "" && currency != "" {
+		price = num
+	}
+	priceUnit := CanonicalSubscriptionCycle(legacy.Cycle)
+	if lifetime {
+		priceUnit = "永续"
+		endDate = time.Time{}
+	}
+
+	server.StartDate = startDate
+	server.EndDate = endDate
+	server.Price = price
+	server.PriceUnit = priceUnit
+	server.Currency = currency
+	server.AutoRenewal = subscriptionAutoRenewal(legacy.AutoRenewal)
+
+	delete(rawMap, "billingDataMod")
+	if len(rawMap) == 0 {
+		server.PublicNote = ""
+	} else if updatedNote, err := json.Marshal(rawMap); err == nil {
+		server.PublicNote = string(updatedNote)
+	}
+	return true
 }
 
 func ParseSubscriptionDate(value string) (time.Time, bool) {

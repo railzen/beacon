@@ -244,12 +244,10 @@
             initBillingInfo(servers, previousServers = []) {
                 const previousBilling = new Map(previousServers.map(server => [server.ID, server.billing]));
                 servers.forEach(server => {
-                    server.billing = server.PublicNote
-                        ? this.getBillingInfo(server.PublicNote)
-                        : previousBilling.get(server.ID) || this.getBillingInfo(null);
+                    server.billing = this.getBillingInfo(server, previousBilling.get(server.ID));
                 });
             },
-            getBillingInfo(note) {
+            getBillingInfo(server, previousBilling = null) {
                 const billing = {
                     hasPrice: false,
                     amount: null,
@@ -267,77 +265,125 @@
                     }
                 };
 
-                if (!note) return billing;
-
-                let parsed;
-                try {
-                    parsed = JSON.parse(note);
-                } catch (e) {
-                    return billing;
+                if (server && typeof server === 'object') {
+                    const rawPrice = server.Price != null ? String(server.Price).trim() : '';
+                    const rawCurrency = server.Currency != null ? String(server.Currency).trim().toUpperCase() : '';
+                    const rawCycle = server.PriceUnit != null ? String(server.PriceUnit).trim() : '';
+                    if (rawPrice !== '') {
+                        billing.hasPrice = true;
+                        if (rawPrice === '0' || rawPrice === '-1') {
+                            billing.amount = rawPrice;
+                        } else {
+                            billing.amount = rawCurrency ? (rawPrice + ' ' + rawCurrency) : rawPrice;
+                        }
+                        billing.cycle = rawCycle || null;
+                    }
+                    billing.remaining = this.getRemainingDays(server);
                 }
 
-                const data = parsed.billingDataMod;
-                if (data && typeof data === 'object' && data.amount !== undefined && data.amount !== null && data.amount !== '') {
-                    billing.hasPrice = true;
-                    billing.amount = data.amount;
-                    billing.cycle = data.cycle || null;
-                }
-                if (data && typeof data === 'object') {
-                    billing.remaining = this.getRemainingDays(data);
-                }
-
-                const plan = parsed.planDataMod;
-                if (plan && typeof plan === 'object') {
-                    billing.plan.bandwidth = plan.bandwidth || null;
-                    billing.plan.trafficVol = plan.trafficVol || null;
-                    billing.plan.trafficType = plan.trafficType || null;
-                    billing.plan.ipv4 = plan.IPv4 >= 1;
-                    billing.plan.ipv6 = plan.IPv6 >= 1;
-                    billing.plan.networkRoute = typeof plan.networkRoute === 'string'
-                        ? plan.networkRoute.split(',').map(item => item.trim()).filter(Boolean)
-                        : [];
-                    billing.plan.extra = typeof plan.extra === 'string'
-                        ? plan.extra.split(',').map(item => item.trim()).filter(Boolean)
-                        : [];
-                    billing.hasPlan = Boolean(
-                        billing.plan.bandwidth || billing.plan.trafficVol || billing.plan.ipv4 || billing.plan.ipv6 ||
-                        billing.plan.networkRoute.length || billing.plan.extra.length
-                    );
+                if (server && server.PublicNote) {
+                    let parsed;
+                    try {
+                        parsed = JSON.parse(server.PublicNote);
+                    } catch (e) {
+                        parsed = null;
+                    }
+                    const plan = parsed && parsed.planDataMod;
+                    if (plan && typeof plan === 'object') {
+                        billing.plan.bandwidth = plan.bandwidth || null;
+                        billing.plan.trafficVol = plan.trafficVol || null;
+                        billing.plan.trafficType = plan.trafficType || null;
+                        billing.plan.ipv4 = plan.IPv4 >= 1;
+                        billing.plan.ipv6 = plan.IPv6 >= 1;
+                        billing.plan.networkRoute = typeof plan.networkRoute === 'string'
+                            ? plan.networkRoute.split(',').map(item => item.trim()).filter(Boolean)
+                            : [];
+                        billing.plan.extra = typeof plan.extra === 'string'
+                            ? plan.extra.split(',').map(item => item.trim()).filter(Boolean)
+                            : [];
+                        billing.hasPlan = Boolean(
+                            billing.plan.bandwidth || billing.plan.trafficVol || billing.plan.ipv4 || billing.plan.ipv6 ||
+                            billing.plan.networkRoute.length || billing.plan.extra.length
+                        );
+                    }
+                } else if (previousBilling && previousBilling.hasPlan) {
+                    billing.hasPlan = previousBilling.hasPlan;
+                    billing.plan = previousBilling.plan;
                 }
                 return billing;
             },
-            getBillingCycle(billingCycle) {
-                const cycle = String(billingCycle).toLowerCase();
+            isLifetimeCycle(billingCycle) {
+                if (!billingCycle) return false;
+                const cycle = String(billingCycle).trim().toLowerCase();
+                return cycle === '永续' || cycle === '永久' || cycle === 'lifetime';
+            },
+            getBillingCycleMonths(billingCycle) {
+                if (!billingCycle) return 0;
+                const cycle = String(billingCycle).trim().toLowerCase();
                 switch (cycle) {
                     case '月':
                     case 'mo':
                     case 'month':
                     case 'monthly':
                     case 'm':
-                        return 'M';
+                        return 1;
                     case '季':
+                    case '季度':
+                    case 'quarter':
                     case 'quarterly':
                     case 'q':
-                        return 'Q';
+                        return 3;
                     case '半':
                     case '半年':
                     case 'half':
+                    case 'half-year':
                     case 'semi-annually':
                     case 'h':
-                        return 'H';
+                        return 6;
                     case '年':
                     case 'yr':
                     case 'year':
+                    case 'yearly':
                     case 'annually':
                     case 'y':
-                        return 'Y';
+                        return 12;
+                    case '两年':
+                    case '2年':
+                    case '2y':
+                    case '2yr':
+                    case '2years':
+                    case 'biennial':
+                        return 24;
+                    case '三年':
+                    case '3年':
+                    case '3y':
+                    case '3yr':
+                    case '3years':
+                    case 'triennial':
+                        return 36;
+                    case '五年':
+                    case '5年':
+                    case '5y':
+                    case '5yr':
+                    case '5years':
+                        return 60;
                     default:
-                        return null;
+                        return 0;
                 }
             },
-            parsePublicNoteDate(value) {
+            addMonthsClamped(date, months) {
+                const year = date.getFullYear();
+                const month = date.getMonth() + months;
+                const targetYear = year + Math.floor(month / 12);
+                const targetMonth = ((month % 12) + 12) % 12;
+                const maxDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+                const day = Math.min(date.getDate(), maxDay);
+                return new Date(targetYear, targetMonth, day, date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds());
+            },
+            parseBillingDate(value) {
                 if (!value || typeof value !== 'string') return null;
                 const trimmed = value.trim();
+                if (!trimmed || trimmed.startsWith('0001-01-01') || trimmed.startsWith('0000-00-00')) return null;
                 let parsed;
                 if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(trimmed)) {
                     parsed = new Date(trimmed);
@@ -350,61 +396,40 @@
                     }
                     parsed = new Date(normalized + '+08:00');
                 }
-                return isNaN(parsed.getTime()) ? null : parsed;
+                if (isNaN(parsed.getTime()) || parsed.getFullYear() <= 1) return null;
+                return parsed;
             },
             getAdjustTimezone(reference, target) {
                 const timezoneDifference = (reference.getTimezoneOffset() - target.getTimezoneOffset()) * 60 * 1000;
                 return new Date(target.getTime() + timezoneDifference);
             },
             getAutoRenewalEndDate(endDate, billingCycle) {
-                const expiration = this.parsePublicNoteDate(endDate);
-                if (!expiration || !billingCycle) return expiration;
+                const expiration = this.parseBillingDate(endDate);
+                const months = this.getBillingCycleMonths(billingCycle);
+                if (!expiration || !months) return expiration;
                 const current = this.getAdjustTimezone(expiration, new Date());
                 if (current < expiration) return expiration;
-
-                const nextExpiration = new Date(expiration);
-                let expirationMonth = expiration.getMonth();
-
-                switch (billingCycle) {
-                    case 'M':
-                        nextExpiration.setFullYear(current.getFullYear());
-                        nextExpiration.setMonth(current < new Date(current.getFullYear(), current.getMonth(), expiration.getDate())
-                            ? current.getMonth()
-                            : current.getMonth() + 1);
-                        break;
-                    case 'Q':
-                        nextExpiration.setFullYear(current.getFullYear());
-                        while (expirationMonth < current.getMonth()) expirationMonth += 3;
-                        nextExpiration.setMonth(expirationMonth);
-                        if (current >= nextExpiration) nextExpiration.setMonth(expirationMonth + 3);
-                        break;
-                    case 'H':
-                        nextExpiration.setFullYear(current.getFullYear());
-                        while (expirationMonth < current.getMonth()) expirationMonth += 6;
-                        nextExpiration.setMonth(expirationMonth);
-                        if (current >= nextExpiration) nextExpiration.setMonth(expirationMonth + 6);
-                        break;
-                    case 'Y':
-                        nextExpiration.setFullYear(current < new Date(current.getFullYear(), expiration.getMonth(), expiration.getDate())
-                            ? current.getFullYear()
-                            : current.getFullYear() + 1);
-                        break;
+                let nextExpiration = new Date(expiration.getTime());
+                let guard = 0;
+                while (current >= nextExpiration && guard < 1200) {
+                    guard += 1;
+                    nextExpiration = this.addMonthsClamped(expiration, months * guard);
                 }
-
-                nextExpiration.setHours(expiration.getHours(), expiration.getMinutes(), expiration.getSeconds(), expiration.getMilliseconds());
                 return nextExpiration;
             },
-            getRemainingDays(billing) {
-                const endDate = billing.endDate;
+            getRemainingDays(server) {
+                if (!server || typeof server !== 'object') return null;
+                if (this.isLifetimeCycle(server.PriceUnit)) return 'lifetime';
+                const endDate = server.EndDate;
                 if (!endDate || typeof endDate !== 'string') return null;
                 if (endDate.includes('0000-00-00')) return 'lifetime';
 
-                const expiration = this.parsePublicNoteDate(endDate);
+                const expiration = this.parseBillingDate(endDate);
                 if (!expiration) return null;
 
                 const current = this.getAdjustTimezone(expiration, new Date());
-                const end = billing.autoRenewal == 1
-                    ? this.getAutoRenewalEndDate(endDate, this.getBillingCycle(billing.cycle || '月'))
+                const end = server.AutoRenewal
+                    ? this.getAutoRenewalEndDate(endDate, server.PriceUnit || '月')
                     : expiration;
                 return Math.ceil((end - current) / (1000 * 60 * 60 * 24));
             },

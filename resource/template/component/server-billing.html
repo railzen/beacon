@@ -1,0 +1,65 @@
+{{define "component/server-billing"}}
+<div class="ui small server-billing modal transition hidden">
+    <div class="header">{{tr "ServerBillingInfo"}}</div>
+    <div class="content">
+        <form id="serverBillingForm" class="ui form">
+            <input type="hidden" name="ID">
+            <div class="two fields">
+                <div class="field pne-date-row">
+                    <label>{{tr "SubscriptionStartDate"}}</label>
+                    {{template "component/pne-wheel" "StartDate"}}
+                    <input type="hidden" name="StartDate">
+                </div>
+                <div class="field pne-date-row">
+                    <label>{{tr "SubscriptionEndDate"}}</label>
+                    {{template "component/pne-wheel" "EndDate"}}
+                    <input type="hidden" name="EndDate">
+                </div>
+            </div>
+            <div class="two fields">
+                <div class="field">
+                    <label>{{tr "Price"}}</label>
+                    <input type="text" name="Price">
+                </div>
+                <div class="field">
+                    <label>{{tr "Currency"}}</label>
+                    <select name="Currency" class="ui fluid dropdown currency-priority-dropdown"></select>
+                </div>
+            </div>
+            <div class="field">
+                <label>{{tr "PriceUnit"}}</label>
+                <select name="PriceUnit" class="ui fluid dropdown">
+                    <option value="">{{tr "PNEUnset"}}</option>
+                    <option value="月">{{tr "PNECycleMonthly"}}</option>
+                    <option value="季度">{{tr "PNECycleQuarterly"}}</option>
+                    <option value="半年">{{tr "PNECycleHalfYear"}}</option>
+                    <option value="年">{{tr "PNECycleYearly"}}</option>
+                    <option value="两年">{{tr "BillingCycleTwoYears"}}</option>
+                    <option value="三年">{{tr "BillingCycleThreeYears"}}</option>
+                    <option value="五年">{{tr "BillingCycleFiveYears"}}</option>
+                    <option value="永续">{{tr "PNELifetime"}}</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>{{tr "Link"}}</label>
+                <div class="ui action input">
+                    <input type="text" name="Link" placeholder="example.com">
+                    <a class="ui icon button server-billing-link-open disabled" href="#" target="_blank" rel="noopener noreferrer" title="{{tr "OpenLink"}}" aria-label="{{tr "OpenLink"}}" tabindex="-1">
+                        <i class="external alternate icon"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="field">
+                <div class="ui checkbox server-billing-auto-renewal">
+                    <input name="AutoRenewal" type="checkbox" tabindex="0" class="hidden">
+                    <label>{{tr "SubscriptionAutoRenewal"}}</label>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="actions">
+        <div class="ui negative button">{{tr "Cancel"}}</div>
+        <button class="ui positive beacon-primary-btn right labeled icon button">{{tr "Confirm"}}<i class="checkmark icon"></i></button>
+    </div>
+</div>
+{{end}}

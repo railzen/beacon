@@ -31,69 +31,12 @@
     <div class="content">
         <div class="pne-hint">{{tr "PublicNoteEditorHint"}}</div>
         <div class="ui top attached tabular menu pne-menu">
-            <a class="item active" data-tab="pne-billing"><i class="calendar alternate outline icon"></i> {{tr "PNEBillingTab"}}</a>
-            <a class="item" data-tab="pne-plan"><i class="server icon"></i> {{tr "PNEPlanTab"}}</a>
+            <a class="item active" data-tab="pne-plan"><i class="server icon"></i> {{tr "PNEPlanTab"}}</a>
             <a class="item" data-tab="pne-country"><i class="flag icon"></i> {{tr "PNECountryTab"}}</a>
             <a class="item" data-tab="pne-preview"><i class="code icon"></i> {{tr "PNEPreviewTab"}}</a>
         </div>
 
-        <div class="ui bottom attached segment tab active pne-tab-body" data-tab="pne-billing">
-            <form class="ui form">
-                <div class="field">
-                    <div class="ui toggle checkbox">
-                        <input type="checkbox" name="pne_billing_enabled" checked tabindex="0">
-                        <label>{{tr "PNEEnableBilling"}}</label>
-                    </div>
-                </div>
-                <div class="two fields">
-                    <div class="field pne-date-row">
-                        <label>{{tr "PNEStartDate"}}</label>
-                        {{template "component/pne-wheel" "pne_start_date"}}
-                        <input type="hidden" name="pne_start_date">
-                    </div>
-                    <div class="field pne-date-row">
-                        <label>{{tr "PNEEndDate"}}</label>
-                        {{template "component/pne-wheel" "pne_end_date"}}
-                        <input type="hidden" name="pne_end_date">
-                    </div>
-                </div>
-                <div class="field">
-                    <div class="ui checkbox">
-                        <input type="checkbox" name="pne_lifetime" tabindex="0">
-                        <label>{{tr "PNELifetime"}}</label>
-                    </div>
-                </div>
-                <div class="two fields">
-                    <div class="field">
-                        <label>{{tr "PNEPaymentCycle"}}</label>
-                        <select name="pne_cycle" class="ui dropdown">
-                            <option value="__pne_unset__">{{tr "PNEUnset"}}</option>
-                            <option value="月">{{tr "PNECycleMonthly"}}</option>
-                            <option value="季">{{tr "PNECycleQuarterly"}}</option>
-                            <option value="半年">{{tr "PNECycleHalfYear"}}</option>
-                            <option value="年">{{tr "PNECycleYearly"}}</option>
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label>{{tr "PNEPrice"}}</label>
-                        <input type="text" name="pne_amount" placeholder="$3.99">
-                        <div class="pne-field-hint">{{tr "PNEPriceHint"}}</div>
-                    </div>
-                </div>
-                <div class="field">
-                    <div class="ui checkbox">
-                        <input type="checkbox" name="pne_auto_renewal" tabindex="0">
-                        <label>{{tr "PNEAutoRenewal"}}</label>
-                    </div>
-                </div>
-                <div class="field pne-subscription-link-field" style="display: none;">
-                    <label>{{tr "Link"}}</label>
-                    <input type="text" name="pne_subscription_link" placeholder="example.com">
-                </div>
-            </form>
-        </div>
-
-        <div class="ui bottom attached segment tab pne-tab-body" data-tab="pne-plan">
+        <div class="ui bottom attached segment tab active pne-tab-body" data-tab="pne-plan">
             <form class="ui form">
                 <div class="field">
                     <div class="ui toggle checkbox">

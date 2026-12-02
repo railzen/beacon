@@ -1,6 +1,23 @@
 {{define "theme-server-status/home"}}
 {{template "theme-server-status/header" .}}
 {{template "theme-server-status/menu" .}}   
+<style>
+    .expandRow .node-detail-list {
+        min-width: 0;
+        width: 100%;
+    }
+    .expandRow .node-echarts-expand {
+        display: block;
+        min-width: 0;
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden;
+    }
+    .expandRow .chartbox {
+        min-width: 0;
+        max-width: 100%;
+    }
+</style>
 <!--  showGroup true -->
 <template v-if="showGroup">
     <div class="container-fluid table-responsive content" v-for="group in nodesTag">
@@ -79,20 +96,112 @@
             });
         },
         mounted() {
-            // 初始化时建立WebSocket连接
+            // Initialize the WebSocket connection on first load
             this.connect();
-            // 监听页面可见性变化
-            document.addEventListener("visibilitychange", () => {
+            this._responsiveViewportWidth = window.innerWidth;
+            this.scheduleResponsiveTableLayout();
+            window.addEventListener("resize", this.scheduleResponsiveTableLayout);
+            this._handleVisibilityChange = () => {
                 if (document.visibilityState === "visible") {
                     setTimeout(() => {
                         if (document.hasFocus()) {
-                            this.connect();
+                            // 仅在连接已断开或长时间无数据（休眠唤醒后的假活连接）时重连，避免反复切换标签导致连接抖动
+                            const stale = !this._lastMessageAt || Date.now() - this._lastMessageAt > 10000;
+                            if (!this.ws || this.ws.readyState === WebSocket.CLOSED || this.ws.readyState === WebSocket.CLOSING || stale) {
+                                this.connect();
+                            }
+                            this.scheduleResponsiveTableLayout();
                         }
                     }, 200);
                 }
-            });
+            };
+            // Reconnect and recompute layout when the page becomes visible again
+            document.addEventListener("visibilitychange", this._handleVisibilityChange);
+        },
+        updated() {
+            this.scheduleResponsiveTableLayout();
+        },
+        beforeDestroy() {
+            window.removeEventListener("resize", this.scheduleResponsiveTableLayout);
+            if (this._handleVisibilityChange) {
+                document.removeEventListener("visibilitychange", this._handleVisibilityChange);
+            }
+            if (this._responsiveTableLayoutFrame) {
+                cancelAnimationFrame(this._responsiveTableLayoutFrame);
+                this._responsiveTableLayoutFrame = null;
+            }
         },
         methods: {
+            scheduleResponsiveTableLayout() {
+                if (this._responsiveTableLayoutFrame) {
+                    cancelAnimationFrame(this._responsiveTableLayoutFrame);
+                }
+                this._responsiveTableLayoutFrame = requestAnimationFrame(() => {
+                    const viewportWidth = window.innerWidth;
+                    const viewportWidthChanged = viewportWidth !== this._responsiveViewportWidth;
+                    this._responsiveViewportWidth = viewportWidth;
+                    const displayModeChanged = this.applyResponsiveTableLayout();
+                    if (displayModeChanged) {
+                        this.reloadCharts();
+                    } else if (viewportWidthChanged) {
+                        this.resizeVisibleCharts();
+                    }
+                });
+            },
+            resizeVisibleCharts() {
+                document.querySelectorAll('.chartbox[chartbox-show="1"]').forEach(chartContainer => {
+                    const chart = echarts.getInstanceByDom(chartContainer);
+                    if (!chart) {
+                        return;
+                    }
+                    const responsiveContainer = chartContainer.closest('.table-responsive.content');
+                    if (!responsiveContainer) {
+                        chart.resize();
+                        return;
+                    }
+                    const containerStyle = window.getComputedStyle(responsiveContainer);
+                    let chartWidth = responsiveContainer.clientWidth
+                        - (parseFloat(containerStyle.paddingLeft) || 0)
+                        - (parseFloat(containerStyle.paddingRight) || 0);
+                    const accordionBody = chartContainer.closest('.accordian-body');
+                    if (accordionBody) {
+                        const accordionStyle = window.getComputedStyle(accordionBody);
+                        chartWidth -= (parseFloat(accordionStyle.marginLeft) || 0)
+                            + (parseFloat(accordionStyle.marginRight) || 0);
+                    }
+                    chart.resize({ width: Math.max(0, Math.floor(chartWidth)) });
+                });
+            },
+            applyResponsiveTableLayout() {
+                const currentIsMobile = this.checkIsMobile();
+                const displayModeChanged = currentIsMobile !== this.isMobile;
+                this._responsiveTableLayoutFrame = null;
+                this.isMobile = currentIsMobile;
+                const containers = document.querySelectorAll(".table-responsive.content");
+                containers.forEach(container => {
+                    const table = container.querySelector("table");
+                    if (!table) {
+                        return;
+                    }
+                    container.classList.remove("table-responsive-compact");
+                    if (!currentIsMobile) {
+                        return;
+                    }
+                    const availableWidth = container.clientWidth;
+                    if (!availableWidth) {
+                        return;
+                    }
+                    const tableWidth = table.scrollWidth;
+                    if (tableWidth <= availableWidth) {
+                        return;
+                    }
+                    const overflowRatio = (tableWidth - availableWidth) / availableWidth;
+                    if (overflowRatio <= 0.10) {
+                        container.classList.add("table-responsive-compact");
+                    }
+                });
+                return displayModeChanged;
+            },
             initFromServers(servers) {
                 this.servers = servers || [];
                 this.additional = this.initAdditional(this.servers);
@@ -104,8 +213,13 @@
             initAdditional(servers) {
                 let nodes = {};
                 servers?.forEach(server => {
-                    //处理异常
-                    if (!server.PublicNote) return;
+                    const hasBilling = Boolean(
+                        (server.Price != null && String(server.Price).trim() !== '') ||
+                        (server.PriceUnit != null && String(server.PriceUnit).trim() !== '') ||
+                        this.parseBillingDate(server.StartDate) ||
+                        this.parseBillingDate(server.EndDate)
+                    );
+                    if (!server.PublicNote && !hasBilling) return;
 
                     // 初始化节点
                     nodes[server.ID] = {
@@ -114,44 +228,48 @@
                         "plan": {}
                     };
 
-                    // 处理 billingDataMod 的 remaining 配置
-                    const remainingEndDate = this.getRemainingDays(this.getNoteElementValue(server.PublicNote, "billingDataMod", "endDate"), server.PublicNote, 1);
-                    const remainingFormat = this.getRemainingFormat(server.live, server.PublicNote);
-                    const remainingDays = this.getRemainingDays(this.getNoteElementValue(server.PublicNote, "billingDataMod", "endDate"), server.PublicNote);
-                    const remainingPercent = this.getRemainingPercent(
-                        this.getNoteElementValue(server.PublicNote, "billingDataMod", "startDate"),
-                        this.getNoteElementValue(server.PublicNote, "billingDataMod", "endDate"),
-                        server.PublicNote
-                    );
+                    // 处理账单 remaining 配置
+                    const remainingEndDate = this.getRemainingDays(server, 1);
+                    const remainingFormat = this.getRemainingFormat(server.live, server);
+                    const remainingDays = this.getRemainingDays(server);
+                    const remainingPercent = this.getRemainingPercent(server);
                     // 设置 remaining 属性
                     if (remainingEndDate) nodes[server.ID].remaining.endDate = remainingEndDate;
                     if (remainingFormat) nodes[server.ID].remaining.format = remainingFormat;
-                    if (remainingDays) nodes[server.ID].remaining.days = remainingDays;
+                    if (remainingDays != null) nodes[server.ID].remaining.days = remainingDays;
                     if (remainingPercent) nodes[server.ID].remaining.percent = this.toFixed2(100 - remainingPercent);
 
-                    // 处理 billingDataMod 的 price 配置
-                    const priceAmount = this.getNoteElementValue(server.PublicNote, "billingDataMod", "amount");
-                    const priceCycle = this.getNoteElementValue(server.PublicNote, "billingDataMod", "cycle");
-                    // 设置 price 属性
-                    if (priceAmount) nodes[server.ID].price.amount = priceAmount;
-                    if (priceCycle && priceAmount) nodes[server.ID].price.cycle = priceCycle;
+                    // 处理账单 price 配置
+                    const rawPrice = server.Price != null ? String(server.Price).trim() : '';
+                    const rawCurrency = server.Currency != null ? String(server.Currency).trim().toUpperCase() : '';
+                    const priceCycle = server.PriceUnit != null ? String(server.PriceUnit).trim() : '';
+                    if (rawPrice !== '') {
+                        if (rawPrice === '0' || rawPrice === '-1') {
+                            nodes[server.ID].price.amount = rawPrice;
+                        } else {
+                            nodes[server.ID].price.amount = rawCurrency ? (rawPrice + ' ' + rawCurrency) : rawPrice;
+                        }
+                        if (priceCycle) nodes[server.ID].price.cycle = priceCycle;
+                    }
                     
                     // 处理 planDataMod 配置
-                    const planBandwidth = this.getNoteElementValue(server.PublicNote, "planDataMod", "bandwidth");
-                    const planTrafficVol = this.getNoteElementValue(server.PublicNote, "planDataMod", "trafficVol");
-                    const planTrafficType = this.getNoteElementValue(server.PublicNote, "planDataMod", "trafficType");
-                    const planIPv4 = this.getNoteElementValue(server.PublicNote, "planDataMod", "IPv4");
-                    const planIPv6 = this.getNoteElementValue(server.PublicNote, "planDataMod", "IPv6");
-                    const planNetworkRoute = this.getNoteElementValue(server.PublicNote, "planDataMod", "networkRoute");
-                    const planExtra = this.getNoteElementValue(server.PublicNote, "planDataMod", "extra");
-                    // 设置 plan 属性
-                    if (planBandwidth) nodes[server.ID].plan.bandwidth = planBandwidth;
-                    if (planTrafficVol) nodes[server.ID].plan.trafficVol = planTrafficVol;
-                    if (planTrafficType) nodes[server.ID].plan.trafficType = planTrafficType;
-                    if (planIPv4) nodes[server.ID].plan.ipv4 = planIPv4 >= 1;
-                    if (planIPv6) nodes[server.ID].plan.ipv6 = planIPv6 >= 1;
-                    if (planNetworkRoute) nodes[server.ID].plan.networkRoute = planNetworkRoute.split(',');
-                    if (planExtra) nodes[server.ID].plan.extra = planExtra.split(',');
+                    if (server.PublicNote) {
+                        const planBandwidth = this.getNoteElementValue(server.PublicNote, "planDataMod", "bandwidth");
+                        const planTrafficVol = this.getNoteElementValue(server.PublicNote, "planDataMod", "trafficVol");
+                        const planTrafficType = this.getNoteElementValue(server.PublicNote, "planDataMod", "trafficType");
+                        const planIPv4 = this.getNoteElementValue(server.PublicNote, "planDataMod", "IPv4");
+                        const planIPv6 = this.getNoteElementValue(server.PublicNote, "planDataMod", "IPv6");
+                        const planNetworkRoute = this.getNoteElementValue(server.PublicNote, "planDataMod", "networkRoute");
+                        const planExtra = this.getNoteElementValue(server.PublicNote, "planDataMod", "extra");
+                        // 设置 plan 属性
+                        if (planBandwidth) nodes[server.ID].plan.bandwidth = planBandwidth;
+                        if (planTrafficVol) nodes[server.ID].plan.trafficVol = planTrafficVol;
+                        if (planTrafficType) nodes[server.ID].plan.trafficType = planTrafficType;
+                        if (planIPv4) nodes[server.ID].plan.ipv4 = planIPv4 >= 1;
+                        if (planIPv6) nodes[server.ID].plan.ipv6 = planIPv6 >= 1;
+                        if (planNetworkRoute) nodes[server.ID].plan.networkRoute = planNetworkRoute.split(',');
+                        if (planExtra) nodes[server.ID].plan.extra = planExtra.split(',');
+                    }
                 });
                 return nodes;
             },
@@ -427,18 +545,27 @@
                 return parseFloat((bytes / Math.pow(1024, i)).toFixed(2)) + sizes[i];
             },
             connect() {
-                // 如果已经存在 WebSocket 连接并且处于开启状态，则不重复建立连接
-                if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                // 取消尚未执行的自动重连，避免多条重连链并行
+                clearTimeout(this._reconnectTimer);
+                // 关闭旧连接（含仍在建立中的），并摘掉其回调，避免主动关闭触发 onclose 引发连锁重连
+                if (this.ws && this.ws.readyState !== WebSocket.CLOSED) {
                     console.log('Closing old WebSocket connection...');
+                    this.ws.onopen = null;
+                    this.ws.onmessage = null;
+                    this.ws.onclose = null;
+                    this.ws.onerror = null;
                     this.ws.close();
                 }
                 const wsProtocol = window.location.protocol === "https:" ? "wss" : "ws";
-                this.ws = new WebSocket(wsProtocol + '://' + window.location.host + '/ws');
+                const ws = new WebSocket(wsProtocol + '://' + window.location.host + '/ws');
+                this.ws = ws;
+                this._lastMessageAt = Date.now();
 
-                this.ws.onopen = function () {
+                ws.onopen = function () {
                     console.log("Connection open ...")
                 }
-                this.ws.onmessage = (evt) => {
+                ws.onmessage = (evt) => {
+                    this._lastMessageAt = Date.now();
                     let jsonData = evt.data
                     const data = JSON.parse(jsonData)
                     for (let i = 0; i < data.servers?.length; i++) {
@@ -447,7 +574,7 @@
                             data.servers[i].live = false
                         } else {
                             const lastActive = new Date(ns.LastActive).getTime()
-                            data.servers[i].live = data.now - lastActive <= 10 * 1000;
+                            data.servers[i].live = data.now - lastActive <= 20 * 1000;
                         }
                     }
                     if (!this._serversReady) {
@@ -474,13 +601,14 @@
                         });
                     }
                 }
-                this.ws.onclose = () => {
-                    setTimeout(() => {
+                ws.onclose = () => {
+                    clearTimeout(this._reconnectTimer);
+                    this._reconnectTimer = setTimeout(() => {
                         this.connect();
                     }, 5000);
                 };
-                this.ws.onerror = () => {
-                    this.ws.close()
+                ws.onerror = () => {
+                    ws.close()
                 }
             },
             handleNodes(servers) {
@@ -815,340 +943,174 @@
                     return elementName in obj ? obj[elementName] : null;
                 }
             },
-            getBillingCycle(billingCycle) { 
-                // 统一转换为小写进行比较
-                const cycle = billingCycle.toLowerCase();
-
+            isLifetimeCycle(billingCycle) {
+                if (!billingCycle) return false;
+                const cycle = String(billingCycle).trim().toLowerCase();
+                return cycle === '永续' || cycle === '永久' || cycle === 'lifetime';
+            },
+            getBillingCycleMonths(billingCycle) {
+                if (!billingCycle) return 0;
+                const cycle = String(billingCycle).trim().toLowerCase();
                 switch (cycle) {
                     case '月':
                     case 'mo':
                     case 'month':
                     case 'monthly':
                     case 'm':
-                        return "M";
+                        return 1;
                     case '季':
+                    case '季度':
+                    case 'quarter':
                     case 'quarterly':
                     case 'q':
-                        return "Q";                        
+                        return 3;
                     case '半':
                     case '半年':
                     case 'half':
+                    case 'half-year':
                     case 'semi-annually':
                     case 'h':
-                        return "H";                        
+                        return 6;
                     case '年':
                     case 'yr':
                     case 'year':
+                    case 'yearly':
                     case 'annually':
                     case 'y':
-                        return "Y";
+                        return 12;
+                    case '两年':
+                    case '2年':
+                    case '2y':
+                    case '2yr':
+                    case '2years':
+                    case 'biennial':
+                        return 24;
+                    case '三年':
+                    case '3年':
+                    case '3y':
+                    case '3yr':
+                    case '3years':
+                    case 'triennial':
+                        return 36;
+                    case '五年':
+                    case '5年':
+                    case '5y':
+                    case '5yr':
+                    case '5years':
+                        return 60;
                     default:
-                        return null;
-                }                
+                        return 0;
+                }
+            },
+            addMonthsClamped(date, months) {
+                const year = date.getFullYear();
+                const month = date.getMonth() + months;
+                const targetYear = year + Math.floor(month / 12);
+                const targetMonth = ((month % 12) + 12) % 12;
+                const maxDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+                const day = Math.min(date.getDate(), maxDay);
+                return new Date(targetYear, targetMonth, day, date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds());
+            },
+            parseBillingDate(value) {
+                if (!value || typeof value !== 'string') return null;
+                const trimmed = value.trim();
+                if (!trimmed || trimmed.startsWith('0001-01-01') || trimmed.startsWith('0000-00-00')) return null;
+                let parsed;
+                if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(trimmed)) {
+                    parsed = new Date(trimmed);
+                } else {
+                    let normalized = trimmed;
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(normalized)) {
+                        normalized += 'T00:00:00';
+                    } else if (/^\d{4}-\d{2}-\d{2} /.test(normalized)) {
+                        normalized = normalized.replace(' ', 'T');
+                    }
+                    parsed = new Date(normalized + '+08:00');
+                }
+                if (isNaN(parsed.getTime()) || parsed.getFullYear() <= 1) return null;
+                return parsed;
             },
             getAdjustTimezone(reference, target) {
-                // 获取时区
-                const referenceTimezoneOffset = reference.getTimezoneOffset(); 
+                const referenceTimezoneOffset = reference.getTimezoneOffset();
                 const targetTimezoneOffset = target.getTimezoneOffset();
-
-                // 计算时区差异
                 const timezoneDifference = (referenceTimezoneOffset - targetTimezoneOffset) * 60 * 1000;
-
-                // 将 target 日期调整到 reference 时区
                 return new Date(target.getTime() + timezoneDifference);
             },
             getAutoRenewalEndDate(endDate, billingCycle) {
-                const expiration = new Date(endDate);
-                const current = this.getAdjustTimezone(new Date(endDate), new Date());
+                const expiration = this.parseBillingDate(endDate);
+                const months = this.getBillingCycleMonths(billingCycle);
+                const result = { flag: 0, steps: 0, months: months, date: expiration };
+                if (!expiration || !months) return result;
+                const current = this.getAdjustTimezone(expiration, new Date());
+                if (current < expiration) return result;
 
-                // 如果 expiration 无效，记录日志
-                if (isNaN(expiration.getTime())) {
-                    console.log("getAutoRenewalEndDate: Invalid expiration format");
+                let nextExpiration = new Date(expiration.getTime());
+                let steps = 0;
+                while (current >= nextExpiration && steps < 1200) {
+                    steps += 1;
+                    nextExpiration = this.addMonthsClamped(expiration, months * steps);
                 }
-
-                const result = {
-                    flag: 1,  // 1表示需要更新
-                    check: 0, // 判断逻辑标记
-                    count: 0  // 周期累计计数
-                };
-
-                // 如果当前时间还没到到期时间，直接返回到期时间
-                if (current < expiration) {
-                    result.flag = 0;
-                    result.date = expiration;
-                    return result;
-                }
-
-                let nextExpiration = new Date(expiration); // 初始化为原到期时间
-                let newExpirationMonth = expiration.getMonth(); // 获取expiration初始月份
-
-                switch (billingCycle.toUpperCase()) {
-                    case 'M': // 月度
-                        nextExpiration.setFullYear(current.getFullYear());
-
-                        const monthCheck = current < new Date(current.getFullYear(), current.getMonth(), expiration.getDate());
-
-                        // 检查当前月是否在有效期内
-                        if (monthCheck) {
-                            nextExpiration.setMonth(current.getMonth());
-                            result.check = 1;
-                        } else {
-                            nextExpiration.setMonth(current.getMonth() + 1);
-                            result.check = 2;
-                        }
-                        break;
-
-                    case 'Q': // 季度
-                        nextExpiration.setFullYear(current.getFullYear());
-
-                        // 每次增加 3 个月，直到新的月份大于当前月份
-                        while (newExpirationMonth < current.getMonth()) {
-                            newExpirationMonth += 3;
-                            result.count += 1;
-                        }
-
-                        // nextExpiration设置获取到的新月份
-                        nextExpiration.setMonth(newExpirationMonth);
-
-                        const quarterlyCheck = current < nextExpiration;
-
-                        // 检查新月份是否在有效期内
-                        if (quarterlyCheck) {
-                            result.check = 3;
-                        } else {
-                            nextExpiration.setMonth(current.getMonth() + 3);
-                            result.check = 4;
-                            result.count += 1;
-                        }
-                        break;
-
-                    case 'H': // 半年
-                        nextExpiration.setFullYear(current.getFullYear());
-                
-                        // 每次增加 6 个月，直到新的月份大于当前月份
-                        while (newExpirationMonth < current.getMonth()) {
-                            newExpirationMonth += 6;
-                            result.count += 1;
-                        }
-
-                        // nextExpiration设置获取到的新月份
-                        nextExpiration.setMonth(newExpirationMonth);
-
-                        const halfCheck = current < nextExpiration;
-
-                        // 检查新月份是否在有效期内
-                        if (halfCheck) {
-                            result.check = 5;
-                        } else {
-                            nextExpiration.setMonth(current.getMonth() + 6);
-                            result.check = 6;
-                            result.count += 1;
-                        }    
-                        break;
-
-                    case 'Y': // 年度
-                        const yearCheck = current < new Date(current.getFullYear(), expiration.getMonth(), expiration.getDate());
-
-                        // 如果当前时间比这一年有效期早，则到期为本年
-                        if (yearCheck) {
-                            nextExpiration.setFullYear(current.getFullYear());
-                            result.check = 7;
-                        } else {
-                            // 否则推到下一年
-                            nextExpiration.setFullYear(current.getFullYear() + 1);
-                            result.check = 8;
-                        }
-                        break;
-
-                    default:
-                        throw new Error("Invalid billing cycle");
-                }
-
-                // 保持原到期时间的时分秒
-                nextExpiration.setHours(expiration.getHours());
-                nextExpiration.setMinutes(expiration.getMinutes());
-                nextExpiration.setSeconds(expiration.getSeconds());
-
+                result.flag = 1;
+                result.steps = steps;
                 result.date = nextExpiration;
-
                 return result;
             },
-            getAutoRenewalStartDate(flag, startDate, check, count) {
-                //1.判断什么时候改变 2.如何改变
-                const start = new Date(startDate);
-                const current = this.getAdjustTimezone(start, new Date());
-
-                // 检查 startDate 格式是否有效，若无效返回 null
-                if (isNaN(start.getTime())) {
-                    console.log("getAutoRenewalStartDate: Invalid startDate format");
-                }
-
-                // 如果 flag 为 0，直接返回开始日期
-                if (flag === 0) {
-                    return start;
-                } 
-
-                // 初始化新的开始日期
-                const newStart = new Date(start);
-
-                switch (check) {
-                    case 1: // 处理月份：设置为上个月
-                        newStart.setFullYear(current.getFullYear());
-                        newStart.setMonth(current.getMonth() - 1);
-                        break;
-
-                    case 2: // 处理月份：设置为当前月
-                        newStart.setFullYear(current.getFullYear());
-                        newStart.setMonth(current.getMonth());
-                        break;
-
-                    case 3:
-                    case 4: // 处理季度
-                        newStart.setFullYear(current.getFullYear());
-                        newStart.setMonth(start.getMonth() + 3 * count);
-                        break;
-
-                    case 5:
-                    case 6: // 处理半年
-                        newStart.setFullYear(current.getFullYear());
-                        newStart.setMonth(start.getMonth() + 6 * count);
-                        break;
-
-                    case 7: // 处理年份：设置为上一年
-                        newStart.setFullYear(current.getFullYear() - 1);
-                        break;
-
-                    case 8: // 处理年份：保持当前年份
-                        newStart.setFullYear(current.getFullYear());
-                        break;
-
-                    default: // 默认处理：直接返回
-                        return;
-                }
-
-                return newStart;
+            getAutoRenewalStartDate(autoEnd, startDate) {
+                const start = this.parseBillingDate(startDate);
+                if (!start) return null;
+                if (!autoEnd || autoEnd.flag === 0 || !autoEnd.months || !autoEnd.steps) return start;
+                return this.addMonthsClamped(start, autoEnd.months * autoEnd.steps);
             },
-            getRemainingFormat(online, note) {
-                if (!note) return null;
-                const startDate = this.getNoteElementValue(note, "billingDataMod", "startDate");
-                const endDate = this.getNoteElementValue(note, "billingDataMod", "endDate");
-
-                // 检查 startDate 和 endDate 是否有效
-                if (!startDate || !endDate || typeof startDate !== 'string' || typeof endDate !== 'string') {
-                    return null; // 如果无效，返回 null 或其他错误处理逻辑
-                }
-
-                // 处理特殊时间格式
-                if (startDate.includes('0000-00-00') || endDate.includes("0000-00-00")) {
+            getRemainingFormat(online, server) {
+                if (!server) return null;
+                if (this.isLifetimeCycle(server.PriceUnit)) {
                     return this.formatPercents(online, this.toFixed2(100));
                 }
-
-                // 检查 startDate 和 endDate 是否为合法的Date
-                if (isNaN(new Date(startDate).getTime()) || isNaN(new Date(endDate).getTime())) {
-                    return {
-                        "class": "",
-                        "style": "width: 0%",
-                        "percent": "0"
-                    }
-                }
-
-                //处理特殊时间格式
-                const percent = this.getRemainingPercent(startDate, endDate, note);
-                return this.formatPercents(online, this.toFixed2(percent));                    
-                
+                const startDate = this.parseBillingDate(server.StartDate);
+                const endDate = this.parseBillingDate(server.EndDate);
+                if (!startDate || !endDate) return null;
+                const percent = this.getRemainingPercent(server);
+                return this.formatPercents(online, this.toFixed2(percent));
             },
-            getRemainingDays(endDate, note, type) {
-                // 检查 endDate 是否有效
-                if (!endDate || typeof endDate !== 'string') {
-                    return null;
-                }
-
-                // 处理特殊时间格式
-                if (endDate.includes("0000-00-00")) {
+            getRemainingDays(server, type) {
+                if (!server) return null;
+                if (this.isLifetimeCycle(server.PriceUnit)) {
                     return "lifetime";
                 }
+                const parsedEndDate = this.parseBillingDate(server.EndDate);
+                if (!parsedEndDate) return null;
 
-                // 检查 endDate 是否为合法的Date
-                if (isNaN(new Date(endDate).getTime())) {
-                    return  type === 1 ? null : "NaN";
-                }
-                
-                // 获取当前时间，并调整时区
-                const currentTime = this.getAdjustTimezone(new Date(endDate), new Date());
+                const currentTime = this.getAdjustTimezone(parsedEndDate, new Date());
+                const billingCycle = server.PriceUnit || "月";
+                const autoEndDate = this.getAutoRenewalEndDate(server.EndDate, billingCycle);
+                const end = server.AutoRenewal && autoEndDate.date ? autoEndDate.date : parsedEndDate;
 
-                // 获取计费周期和自动续订日期
-                const billingCycle = this.getNoteElementValue(note, "billingDataMod", "cycle") || "月";
-                const autoEndDate = this.getAutoRenewalEndDate(
-                    this.getNoteElementValue(note, "billingDataMod", "endDate"),
-                    this.getBillingCycle(billingCycle)
-                );
-
-                // 检查 autoRenewal 状态
-                const autoRenewal = this.getNoteElementValue(note, "billingDataMod", "autoRenewal") == 1;
-
-                // 确定到期时间
-                const end = autoRenewal ? autoEndDate.date : new Date(endDate);
-
-                // 直接返回处理后的到期时间
                 if (type === 1) return end;
-
-                // 计算剩余天数
                 const timeDiff = end - currentTime;
-                const daysDiff = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
-
-                return daysDiff;
+                return Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
             },
-            getRemainingPercent(startDate, endDate, note) {
-                // 检查 startDate 和 endDate 是否为有效字符串并处理特殊格式
-                if (!startDate || !endDate || typeof startDate !== 'string' || typeof endDate !== 'string') {
-                    return null;
-                }
+            getRemainingPercent(server) {
+                if (!server) return null;
+                if (this.isLifetimeCycle(server.PriceUnit)) return 100;
+                const parsedStart = this.parseBillingDate(server.StartDate);
+                const parsedEnd = this.parseBillingDate(server.EndDate);
+                if (!parsedStart || !parsedEnd) return null;
 
-                // 处理特殊时间格式
-                if (startDate.includes("0000-00-00") || endDate.includes("0000-00-00")) {
-                    return 100;
-                }
+                const now = this.getAdjustTimezone(parsedEnd, new Date());
+                const billingCycle = server.PriceUnit || "月";
+                const autoEndDate = this.getAutoRenewalEndDate(server.EndDate, billingCycle);
+                const autoStartDate = this.getAutoRenewalStartDate(autoEndDate, server.StartDate);
 
-                // 检查 startDate 和 endDate 是否为合法的Date
-                if (isNaN(new Date(startDate).getTime()) || isNaN(new Date(endDate).getTime())) {
-                    return "NaN";
-                }
-                
-                // 获取当前时间并调整时区
-                const now = this.getAdjustTimezone(new Date(endDate), new Date());
+                const start = server.AutoRenewal && autoStartDate ? autoStartDate : parsedStart;
+                const end = server.AutoRenewal && autoEndDate.date ? autoEndDate.date : parsedEnd;
 
-                // 获取计费周期
-                const billingCycle = this.getNoteElementValue(note, "billingDataMod", "cycle") || "月";
-
-                // 自动获取结束日期
-                const autoEndDate = this.getAutoRenewalEndDate(
-                    this.getNoteElementValue(note, "billingDataMod", "endDate"),
-                    this.getBillingCycle(billingCycle)
-                );
-
-                // 自动获取开始日期
-                const autoStartDate = autoEndDate.flag == 1
-                    ? this.getAutoRenewalStartDate(autoEndDate.flag, this.getNoteElementValue(note, "billingDataMod", "startDate"), autoEndDate.check, autoEndDate.count)
-                    : new Date(startDate);
-                
-                // 计算开始和结束时间
-                const autoRenewal = this.getNoteElementValue(note, "billingDataMod", "autoRenewal") == 1;
-                const start = autoRenewal ? autoStartDate : new Date(startDate);
-                const end = autoRenewal ? autoEndDate.date : new Date(endDate);
-
-                // 计算剩余百分比
-                if (now < start) {
-                    return 0.01; //避免当条件判断!percent被过滤
-                }
-                if (now >= end) {
-                    return 100;
-                }
+                if (now < start) return 0.01;
+                if (now >= end) return 100;
 
                 const totalDuration = end - start;
+                if (totalDuration <= 0) return 100;
                 const elapsedDuration = now - start;
                 const percent = (elapsedDuration / totalDuration) * 100;
-
-                // 确保百分比在 0-100 之间
                 return Math.min(Math.max(percent, 0), 100);
             }
         }

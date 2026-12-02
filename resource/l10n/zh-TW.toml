@@ -1221,6 +1221,9 @@ other = "新增訂閱"
 [EditSubscription]
 other = "修改訂閱"
 
+[ServerBillingInfo]
+other = "帳單資訊"
+
 [DeleteSubscription]
 other = "刪除訂閱"
 

@@ -8,7 +8,6 @@
     server: null,
     saveDirect: false,
     formMode: false,
-    billingOnly: false,
     originalNote: {},
     $modal: null,
     initialized: false,
@@ -49,44 +48,8 @@
 
   function readForm() {
     var $m = state.$modal;
-    var billingEnabled = $m.find('input[name="pne_billing_enabled"]').is(":checked");
     var planEnabled = $m.find('input[name="pne_plan_enabled"]').is(":checked");
     var countryEnabled = $m.find('input[name="pne_country_enabled"]').is(":checked");
-
-    var billing = {};
-    if (billingEnabled) {
-      var startDate = trim($m.find('.pne-date-manual[data-target="pne_start_date"]').val());
-      var lifetime = $m.find('input[name="pne_lifetime"]').is(":checked");
-      var endDate = lifetime ? "0000-00-00" : trim($m.find('.pne-date-manual[data-target="pne_end_date"]').val());
-      var cycle = trim($m.find('select[name="pne_cycle"]').val());
-      if (cycle === PNE_UNSET_VALUE) cycle = "";
-      var amount = trim($m.find('input[name="pne_amount"]').val());
-
-      if (startDate) {
-        var normStart = normalizeDateInput(startDate);
-        if (normStart && normStart !== "lifetime") billing.startDate = normStart;
-        else if (startDate) billing.startDate = startDate;
-      }
-      if (endDate) {
-        if (lifetime) {
-          billing.endDate = "0000-00-00";
-        } else {
-          var normEnd = normalizeDateInput(endDate);
-          if (normEnd && normEnd !== "lifetime") billing.endDate = normEnd;
-          else if (endDate) billing.endDate = endDate;
-        }
-      }
-      if (cycle) billing.cycle = cycle;
-      if (amount !== "") billing.amount = amount;
-      if ($m.find('input[name="pne_auto_renewal"]').is(":checked")) billing.autoRenewal = "1";
-    }
-
-    if (state.billingOnly) {
-      var original = Object.assign({}, state.originalNote);
-      if (billingEnabled && Object.keys(billing).length) original.billingDataMod = billing;
-      else delete original.billingDataMod;
-      return original;
-    }
 
     var plan = {};
     if (planEnabled) {
@@ -107,7 +70,6 @@
     }
 
     var out = {};
-    if (billingEnabled && Object.keys(billing).length) out.billingDataMod = billing;
     if (planEnabled && Object.keys(plan).length) out.planDataMod = plan;
     if (countryEnabled) {
       var cc = trim($m.find('input[name="pne_country_code"]').val()).toUpperCase();
@@ -741,19 +703,6 @@
     bindManualDateHandlers();
   }
 
-  function syncEndDateWheel() {
-    var lifetime = state.$modal.find('input[name="pne_lifetime"]').is(":checked");
-    var $end = state.$modal.find('.pne-wheel-date[data-target="pne_end_date"]');
-    $end.toggleClass("is-disabled", lifetime);
-    if (lifetime) {
-      state.$modal.find('input[name="pne_end_date"]').val("");
-      state.$modal.find('.pne-date-manual[data-target="pne_end_date"]').val("");
-      $end.data("pneConfigured", false);
-      $end.data("pneTouched", false);
-      setWheelEmpty($end);
-    }
-  }
-
   function toggleTabBody(tab, enabled) {
     state.$modal.find('.pne-tab-body[data-tab="' + tab + '"]').toggleClass("is-disabled", !enabled);
   }
@@ -765,44 +714,14 @@
 
   function fillFormFromNote(note) {
     var $m = state.$modal;
-    var billing = note.billingDataMod || {};
     var plan = note.planDataMod || {};
-    var hasBilling = !!Object.keys(billing).length;
     var hasPlan = !!Object.keys(plan).length;
     var hasCountry = !!trim(note.countryCode);
 
-    setCheckbox("pne_billing_enabled", hasBilling || !note || !Object.keys(note).length);
-    setCheckbox("pne_plan_enabled", hasPlan);
+    setCheckbox("pne_plan_enabled", hasPlan || (!hasCountry && (!note || !Object.keys(note).length)));
     setCheckbox("pne_country_enabled", hasCountry);
-    toggleTabBody("pne-billing", hasBilling || !note || !Object.keys(note).length);
-    toggleTabBody("pne-plan", hasPlan);
+    toggleTabBody("pne-plan", hasPlan || (!hasCountry && (!note || !Object.keys(note).length)));
     toggleTabBody("pne-country", hasCountry);
-
-    var startNorm = normalizeDateInput(billing.startDate);
-    var startVal = startNorm === "lifetime" ? "" : startNorm;
-    $m.find('input[name="pne_start_date"]').val(startVal);
-    $m.find('.pne-date-manual[data-target="pne_start_date"]').val(startVal);
-
-    var endNorm = normalizeDateInput(billing.endDate);
-    if (endNorm === "lifetime") {
-      setCheckbox("pne_lifetime", true);
-      $m.find('input[name="pne_end_date"]').val("");
-      $m.find('.pne-date-manual[data-target="pne_end_date"]').val("");
-    } else {
-      setCheckbox("pne_lifetime", false);
-      var endVal = endNorm || "";
-      $m.find('input[name="pne_end_date"]').val(endVal);
-      $m.find('.pne-date-manual[data-target="pne_end_date"]').val(endVal);
-    }
-
-    var $cycle = $m.find('select[name="pne_cycle"]');
-    if (billing.cycle) {
-      setFormSelectValue($cycle, billing.cycle);
-    } else {
-      setFormSelectValue($cycle, PNE_UNSET_VALUE);
-    }
-    $m.find('input[name="pne_amount"]').val(billing.amount != null ? billing.amount : "");
-    setCheckbox("pne_auto_renewal", String(billing.autoRenewal) === "1");
 
     $m.find('input[name="pne_bandwidth"]').val(plan.bandwidth || "");
     $m.find('input[name="pne_traffic_vol"]').val(plan.trafficVol || "");
@@ -818,7 +737,6 @@
     $m.find('input[name="pne_extra"]').val(plan.extra || "");
 
     $m.find('input[name="pne_country_code"]').val(formatCountryCodeInput(note.countryCode || ""));
-    updateAllDateClearVisibility();
     updatePreview();
   }
 
@@ -843,10 +761,6 @@
       updatePreview();
     });
 
-    state.$modal.on("change", 'input[name="pne_billing_enabled"]', function () {
-      toggleTabBody("pne-billing", $(this).is(":checked"));
-      updatePreview();
-    });
     state.$modal.on("change", 'input[name="pne_plan_enabled"]', function () {
       toggleTabBody("pne-plan", $(this).is(":checked"));
       updatePreview();
@@ -855,12 +769,6 @@
       toggleTabBody("pne-country", $(this).is(":checked"));
       updatePreview();
     });
-    state.$modal.on("change", 'input[name="pne_lifetime"]', function () {
-      syncEndDateWheel();
-      updatePreview();
-    });
-
-    toggleTabBody("pne-plan", false);
 
     state.$modal.find(".pne-apply-btn").on("click", function () {
       applyToTextarea();
@@ -917,10 +825,7 @@
           state.$modal.closest(".ui.dimmer").off("mousedown.pneModalClickClose mouseup.pneModalClickClose");
         },
         onVisible: function () {
-          initAllWheelDates();
-          syncEndDateWheel();
           state.$modal.modal("refresh");
-          // 锁定内容区高度到账单 tab 的高度，切 tab 不再跳动
           requestAnimationFrame(function () {
             var $content = state.$modal.find('.content');
             $content.css('min-height', $content.outerHeight() + 'px');
@@ -983,7 +888,6 @@
 
     $btn.addClass("loading");
     var payload = serverToPayload(state.server, json);
-    if (state.billingOnly) payload.Link = trim(state.$modal.find('input[name="pne_subscription_link"]').val());
     $.post("/api/server", JSON.stringify(payload))
       .done(function (resp) {
         $btn.removeClass("loading");
@@ -1024,14 +928,9 @@
     state.server = options.server || null;
     state.saveDirect = !!options.saveDirect;
     state.formMode = !!options.formMode;
-    state.billingOnly = !!options.billingOnly;
-    state.$modal.toggleClass("pne-billing-only", state.billingOnly);
-    state.$modal.find('input[name="pne_billing_enabled"]').closest(".ui.checkbox").toggleClass("toggle", !state.billingOnly);
-    state.$modal.find(".header").text(pneMsg(state.billingOnly ? "billing-title" : "title"));
-    state.$modal.find(".pne-subscription-link-field").toggle(state.billingOnly);
-    state.$modal.find('input[name="pne_subscription_link"]').val(state.server ? state.server.Link || "" : "");
+    state.$modal.find(".header").text(pneMsg("title"));
     state.$modal.find(".pne-menu .item, .pne-tab-body").removeClass("active");
-    state.$modal.find('[data-tab="pne-billing"]').addClass("active");
+    state.$modal.find('[data-tab="pne-plan"]').addClass("active");
     state.$modal.find(".content").css("min-height", "");
 
     var raw = options.publicNote;

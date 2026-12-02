@@ -19,6 +19,7 @@ import (
 	"github.com/railzen/beacon/pkg/utils"
 	"github.com/railzen/beacon/pkg/websocketx"
 	"github.com/railzen/beacon/proto"
+	"github.com/railzen/beacon/resource"
 	"github.com/railzen/beacon/service/rpc"
 	"github.com/railzen/beacon/service/singleton"
 )
@@ -61,6 +62,7 @@ func (cp *commonPage) serve() {
 		AbortWhenFail: true,
 	}))
 	cr.GET("/", cp.home)
+	cr.GET("/subscriptions", cp.subscriptions)
 	cr.GET("/service", cp.service)
 	// TODO: 界面直接跳转使用该接口
 	cr.GET("/network/:id", cp.network)
@@ -116,6 +118,40 @@ func (p *commonPage) issueViewPassword(c *gin.Context) {
 	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(singleton.Conf.Site.CookieName+"-vp", hash, 60*60*24, "/", "", mygin.CookieSecure(c), true)
 	c.Redirect(http.StatusFound, mygin.SafeRedirectPath(c))
+}
+
+func (p *commonPage) subscriptions(c *gin.Context) {
+	if _, authorized := c.Get(model.CtxKeyAuthorizedUser); !authorized {
+		mygin.ShowErrorPage(c, mygin.ErrInfo{
+			Code:  http.StatusUnauthorized,
+			Title: "Unauthorized",
+			Msg:   "Authentication required",
+			Link:  "/login",
+			Btn:   "Login",
+		}, true)
+		return
+	}
+	if mygin.BlockIfNotSuperAdmin(c, true) {
+		return
+	}
+	if !singleton.Conf.EnableSubscription {
+		mygin.ShowErrorPage(c, mygin.ErrInfo{
+			Code:  http.StatusNotFound,
+			Title: "Not Found",
+			Msg:   "Subscription management is not enabled",
+			Link:  "/",
+			Btn:   "Back to Home",
+		}, true)
+		return
+	}
+	themeTemplate := mygin.GetPreferredTheme(c, "/subscription")
+	if !resource.IsTemplateFileExist("template/"+themeTemplate+".html") && !utils.IsFileExists("resource/template/"+themeTemplate+".html") {
+		c.Redirect(http.StatusFound, "/subscription")
+		return
+	}
+	c.HTML(http.StatusOK, themeTemplate, mygin.CommonEnvironment(c, gin.H{
+		"TitleID": "Subscription",
+	}))
 }
 
 func (p *commonPage) service(c *gin.Context) {

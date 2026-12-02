@@ -51,6 +51,9 @@
 
     <main>
         <div id="network">
+            <div v-if="servers.length === 0" style="padding: 20px; text-align: center;">
+                <p>No Valid Network Monitor Configuration Entries Found. Please Verify in the <a href="/monitor">Admin Panel</a>.</p>
+            </div>
             <div class="server-info-container" v-for='server in servers' :id="server.ID">
                 <div class="info-body" @click="redirectNetwork(server.ID)">
                     <ul class="server-info-body-container">

@@ -35,6 +35,19 @@ func loadServers() {
 	DB.Find(&servers)
 	for _, s := range servers {
 		innerS := s
+		if model.MigrateServerBillingFromPublicNote(&innerS) {
+			if err := DB.Model(&innerS).Updates(map[string]any{
+				"start_date":   innerS.StartDate,
+				"end_date":     innerS.EndDate,
+				"price":        innerS.Price,
+				"price_unit":   innerS.PriceUnit,
+				"currency":     innerS.Currency,
+				"auto_renewal": innerS.AutoRenewal,
+				"public_note":  innerS.PublicNote,
+			}).Error; err != nil {
+				log.Printf("BEACON>> migrate server %d billing from public_note failed: %v", innerS.ID, err)
+			}
+		}
 		innerS.Host = &model.Host{}
 		innerS.State = &model.HostState{}
 		innerS.TaskCloseLock = new(sync.Mutex)

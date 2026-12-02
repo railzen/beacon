@@ -1110,6 +1110,140 @@ function addOrEditServer(server, conf) {
   showFormModal(".server.modal", "#serverForm", "/api/server");
 }
 
+function normalizeServerBillingDate(value) {
+  if (!value) return "";
+  var s = String(value).trim();
+  if (!s || s.indexOf("0001-01-01") === 0 || s.indexOf("0000-00-00") === 0) return "";
+  if (s.length >= 10 && s[4] === "-" && s[7] === "-") return s.slice(0, 10);
+  var d = new Date(s);
+  if (isNaN(d.getTime()) || d.getFullYear() <= 1) return "";
+  var m = String(d.getMonth() + 1).padStart(2, "0");
+  var day = String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() + "-" + m + "-" + day;
+}
+
+function normalizeServerBillingLinkHref(raw) {
+  var value = String(raw || "").trim();
+  if (!value) return "";
+  if (/^https?:\/\//i.test(value)) return value;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value)) return "";
+  return "https://" + value;
+}
+
+function syncServerBillingLinkButton(form) {
+  var href = normalizeServerBillingLinkHref(form.find("input[name=Link]").val());
+  var btn = form.find(".server-billing-link-open");
+  if (!btn.length) return;
+  if (href) {
+    btn.attr("href", href).removeClass("disabled").removeAttr("tabindex");
+  } else {
+    btn.attr("href", "#").addClass("disabled").attr("tabindex", "-1");
+  }
+}
+
+function syncServerBillingLifetimeState(form) {
+  var unit = String(form.find("[name=PriceUnit]").val() || "").trim();
+  var isLifetime = unit === "永续" || unit === "永久" || unit.toLowerCase() === "lifetime";
+  var wheel = form.find('.pne-wheel-date[data-target="EndDate"]');
+  wheel.toggleClass("is-disabled", isLifetime);
+  form.find('.pne-date-manual[data-target="EndDate"]').prop("disabled", isLifetime);
+  if (isLifetime) {
+    form.find("input[name=EndDate]").val("");
+    form.find('.pne-date-manual[data-target="EndDate"]').val("");
+    wheel.find(".pne-wheel-manual").removeClass("has-value");
+  }
+}
+
+function editServerBilling(server) {
+  if (!server || !server.ID) return;
+  if (typeof beaconFillSubscriptionCurrencies === "function") {
+    beaconFillSubscriptionCurrencies();
+  }
+  const modal = $(".server-billing.modal");
+  const form = $("#serverBillingForm");
+  const title = (typeof beaconT === "function" ? beaconT("ServerBillingInfo") : "Billing Info") +
+    (server.Name ? " - " + server.Name : "");
+  modal.children(".header").text(title);
+
+  const startDate = normalizeServerBillingDate(server.StartDate);
+  const endDate = normalizeServerBillingDate(server.EndDate);
+  const defaultCurrency = (window.BEACON_SUBSCRIPTION && window.BEACON_SUBSCRIPTION.baseCurrency) || "";
+
+  form.find("input[name=ID]").val(server.ID);
+  form.find("input[name=StartDate]").val(startDate);
+  form.find('.pne-date-manual[data-target="StartDate"]').val(startDate);
+  form.find("input[name=EndDate]").val(endDate);
+  form.find('.pne-date-manual[data-target="EndDate"]').val(endDate);
+  form.find("input[name=Price]").val(server.Price || "");
+
+  const currencySelect = form.find("select[name=Currency]");
+  const currencyControl = initFormSelect(currencySelect);
+  if (!currencyControl.is("select")) {
+    currencyControl.addClass("currency-priority-dropdown");
+    currencyControl.dropdown("setting", "onShow", function () {
+      const menu = $(this).closest(".ui.dropdown").children(".menu");
+      requestAnimationFrame(function () { menu.scrollTop(0); });
+    });
+  }
+  setFormSelectValue(currencyControl, server.Currency || defaultCurrency);
+
+  const unitSelect = form.find("select[name=PriceUnit]");
+  const unitControl = initFormSelect(unitSelect, { forceSelection: false });
+  setFormSelectValue(unitControl, server.PriceUnit || "");
+
+  form.find("input[name=Link]").val(server.Link || "");
+  syncServerBillingLinkButton(form);
+
+  form.find("input[name=Link]")
+    .off("input.serverBillingLink change.serverBillingLink")
+    .on("input.serverBillingLink change.serverBillingLink", function () {
+      syncServerBillingLinkButton(form);
+    });
+
+  form.find(".server-billing-link-open")
+    .off("click.serverBillingLink")
+    .on("click.serverBillingLink", function (e) {
+      if ($(this).hasClass("disabled")) e.preventDefault();
+    });
+
+  form.find("select[name=PriceUnit]")
+    .off("change.serverBillingUnit")
+    .on("change.serverBillingUnit", function () {
+      syncServerBillingLifetimeState(form);
+    });
+
+  const autoRenewalCheckbox = form.find(".server-billing-auto-renewal.checkbox");
+  autoRenewalCheckbox.checkbox();
+  autoRenewalCheckbox.checkbox(server.AutoRenewal ? "set checked" : "set unchecked");
+
+  syncServerBillingLifetimeState(form);
+
+  showFormModal(
+    ".server-billing.modal",
+    "#serverBillingForm",
+    "/api/server/billing",
+    function () {
+      return {
+        ID: parseInt(form.find("input[name=ID]").val(), 10) || 0,
+        StartDate: form.find("input[name=StartDate]").val(),
+        EndDate: form.find("input[name=EndDate]").val(),
+        Price: form.find("input[name=Price]").val().trim(),
+        PriceUnit: String(form.find("[name=PriceUnit]").val() || "").trim(),
+        Currency: String(form.find("[name=Currency]").val() || "").trim(),
+        Link: form.find("input[name=Link]").val().trim(),
+        AutoRenewal: form.find("input[name=AutoRenewal]").is(":checked") ? "on" : "off",
+      };
+    },
+    null,
+    function () {
+      if (window.BeaconDateWheel && typeof window.BeaconDateWheel.init === "function") {
+        window.BeaconDateWheel.init(modal);
+      }
+      syncServerBillingLifetimeState(form);
+    }
+  );
+}
+
 function addOrEditMonitor(monitor) {
   const modal = $(".monitor.modal");
   modal.children(".header").text((monitor ? LANG.Edit : LANG.Add) + ' ' + LANG.Monitor);

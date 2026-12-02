@@ -5,6 +5,12 @@
 {{end}}
 {{template "theme-default/menu" .}}
 <div class="nb-container">
+    <div v-if="servers.length === 0" class="ui container">
+        <div class="ui message">
+            <p>No Valid Network Monitor Configuration Entries Found. Please Verify in the <a href="/monitor">Admin Panel</a>.</p>
+        </div>
+    </div>
+    <template v-else>
     <div class="ui container">
         <div class="service-status">
             <table class="ui celled table">
@@ -20,6 +26,7 @@
     <div class="ui container">
         <div ref="chartDom" style="margin-top: 15px;height: auto;overflow: hidden"></div>
     </div>
+    </template>
 </div>
 
 {{template "theme-default/footer" .}}
@@ -93,8 +100,10 @@
             }
         },
         mounted() {
-            this.renderChart();
-            if (beaconNet.serverId) this.redirectNetwork(beaconNet.serverId);
+            if (this.servers.length > 0) {
+                this.renderChart();
+                if (beaconNet.serverId) this.redirectNetwork(beaconNet.serverId);
+            }
             window.addEventListener('resize', this.resizeHandle);
         },
         destroyed () {
