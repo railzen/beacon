@@ -367,7 +367,6 @@
                 if (!row.enabled) return 'sub-status-gray';
                 if (row.lifetime || !row.hasEndDate) return 'sub-status-good';
                 if (row.remainingDays < 0) return 'sub-status-gray';
-                if (row.remainingDays <= 3) return 'sub-status-danger';
                 if (row.remainingDays <= 7) return 'sub-status-warning';
                 return 'sub-status-good';
             },
