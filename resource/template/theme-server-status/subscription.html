@@ -41,12 +41,13 @@
     <table class="table table-striped table-condensed table-hover">
         <thead>
             <tr>
+                <th class="node-cell status center">{{tr "Status"}}</th>
                 <th class="node-cell center">{{tr "Name"}}</th>
                 <th class="node-cell center">
                     <div class="dropdown sub-group-dropdown" v-if="groups.length > 0">
-                        <a class="dropdown-toggle sub-group-trigger" :class="{ 'is-filtered': !!selectedGroup }" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-                            <span>@#selectedGroup || t('SubscriptionGroup')#@</span>
-                            <i class="chevron down icon sub-filter-caret"></i>
+                        <a class="dropdown-toggle sub-group-trigger" :class="{ 'is-active': !!selectedGroup }" :title="selectedGroup || t('AllSubscriptionGroups')" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
+                            {{tr "SubscriptionGroup"}}
+                            <i class="angle down icon sub-sort-icon"></i>
                         </a>
                         <ul class="dropdown-menu">
                             <li>
@@ -76,14 +77,20 @@
                 </th>
                 <th class="node-cell center">{{tr "PriceUnit"}}</th>
                 <th class="node-cell center" v-if="hasNotes">{{tr "Note"}}</th>
+                <th class="node-cell remaining center">{{tr "Remaining"}}</th>
             </tr>
         </thead>
         <tbody>
             <tr v-if="displayedRows.length === 0">
-                <td :colspan="hasNotes ? 7 : 6" class="node-cell center" style="padding: 24px; opacity: 0.65;">-</td>
+                <td :colspan="hasNotes ? 9 : 8" class="node-cell center" style="padding: 24px; opacity: 0.65;">-</td>
             </tr>
             <template v-for="(row, index) in displayedRows">
                 <tr :key="'row-' + row._key" data-toggle="collapse" :data-target="'#sub-detail-' + row._key" class="accordion-toggle" :class="index % 2 === 0 ? 'odd' : 'even'" aria-expanded="false">
+                    <td class="node-cell status center">
+                        <div class="status-container">
+                            <div class="status-icon" :class="statusIconClass(row)"></div>
+                        </div>
+                    </td>
                     <td class="node-cell center">
                         <span>@#row.name#@</span>
                         <a v-if="row.link" :href="row.link" target="_blank" rel="noopener noreferrer" class="sub-name-link" :title="t('OpenLink')" @click.stop>
@@ -106,9 +113,24 @@
                     </td>
                     <td class="node-cell center">@#cycleText(row)#@</td>
                     <td class="node-cell center sub-note-cell" v-if="hasNotes" :title="row.note || ''">@#row.note || '-'#@</td>
+                    <td class="node-cell remaining">
+                        <div :class="['progress', row.enabled ? 'progress-online' : 'progress-offline']">
+                            <template v-if="remainingBar(row)">
+                                <div :style="remainingBar(row).style" :class="row.lifetime ? '' : remainingBar(row).barClass"></div>
+                                <div class="additional">
+                                    <small v-if="row.lifetime">{{tr "Lifetime"}}</small>
+                                    <small v-else-if="row.remainingDays < 0">{{tr "Expired"}}</small>
+                                    <small v-else>
+                                        <span class="node-cell-remaining-days">@#row.remainingDays#@{{tr "Days"}}</span>
+                                        <span class="node-cell-remaining-percent">@#remainingBar(row).remainingPercent#@%</span>
+                                    </small>
+                                </div>
+                            </template>
+                        </div>
+                    </td>
                 </tr>
                 <tr :key="'exp-' + row._key" class="expandRow" :class="index % 2 === 0 ? 'odd' : 'even'">
-                    <td :colspan="hasNotes ? 7 : 6">
+                    <td :colspan="hasNotes ? 9 : 8">
                         <div class="accordian-body collapse" :id="'sub-detail-' + row._key">
                             <div class="node-detail-list" style="display: flex; justify-content: center; flex-direction: column;">
                                 <span class="node-cell-expand">
@@ -340,6 +362,80 @@
             },
             autoRenewalText(row) {
                 return (row.form && row.form.AutoRenewal) ? this.t('Enable') : this.t('Disabled');
+            },
+            statusIconClass(row) {
+                if (!row.enabled) return 'sub-status-gray';
+                if (row.lifetime || !row.hasEndDate) return 'sub-status-good';
+                if (row.remainingDays < 0) return 'sub-status-gray';
+                if (row.remainingDays <= 3) return 'sub-status-danger';
+                if (row.remainingDays <= 7) return 'sub-status-warning';
+                return 'sub-status-good';
+            },
+            cycleMonths(row) {
+                const key = row.priceUnitKey || '';
+                switch (key) {
+                    case 'PNECycleMonthly': return 1;
+                    case 'PNECycleQuarterly': return 3;
+                    case 'PNECycleHalfYear': return 6;
+                    case 'PNECycleYearly': return 12;
+                    case 'BillingCycleTwoYears': return 24;
+                    case 'BillingCycleThreeYears': return 36;
+                    case 'BillingCycleFiveYears': return 60;
+                    default: return 0;
+                }
+            },
+            parseDateOnly(value) {
+                if (!value || typeof value !== 'string') return null;
+                const match = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (!match) return null;
+                const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+                return isNaN(d.getTime()) ? null : d;
+            },
+            remainingBar(row) {
+                if (!row) return null;
+                if (row.lifetime) {
+                    return {
+                        barClass: '',
+                        style: 'width: 100%',
+                        remainingPercent: '100.00'
+                    };
+                }
+                if (!row.hasEndDate || !row.endDate) return null;
+                const end = this.parseDateOnly(row.endDate);
+                if (!end) return null;
+
+                let start = this.parseDateOnly(row.form && row.form.StartDate);
+                if (!start || start >= end) {
+                    const months = this.cycleMonths(row);
+                    if (months > 0) {
+                        start = new Date(end.getFullYear(), end.getMonth() - months, end.getDate());
+                    }
+                }
+
+                let elapsed = 0;
+                const now = new Date();
+                if (row.remainingDays < 0 || now >= end) {
+                    elapsed = 100;
+                } else if (start && start < end) {
+                    if (now <= start) {
+                        elapsed = 0;
+                    } else {
+                        elapsed = Math.min(Math.max(((now - start) / (end - start)) * 100, 0), 100);
+                    }
+                }
+
+                let barClass = 'progress-bar progress-bar-success';
+                if (elapsed >= 90) {
+                    barClass = 'progress-bar progress-bar-danger';
+                } else if (elapsed >= 80) {
+                    barClass = 'progress-bar progress-bar-warning';
+                }
+
+                return {
+                    barClass,
+                    style: `width: ${Math.min(parseInt(elapsed, 10) + 1, 100)}%`,
+                    remainingPercent: (100 - elapsed).toFixed(2)
+                };
             },
             remainingClass(row) {
                 if (!row.enabled) return 'sub-days-disabled';
