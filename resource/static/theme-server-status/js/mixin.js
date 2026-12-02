@@ -149,11 +149,12 @@ const mixinsVue = {
                     if (resp.code == 200) {
                         window.location.reload();
                     } else {
-                        alert('注销失败(Error ' + resp.code + '): ' + resp.message);
+                        alert('Logout failed (Error ' + resp.code + '): ' + resp.message);
                     }
                 },
                 error: function (err) {
-                    alert('网络错误: ' + err.responseText);
+                    var msg = (err && err.responseJSON && err.responseJSON.message) || (err && err.responseText) || 'Request failed';
+                    alert('Logout failed: ' + msg);
                 }
             });
         },

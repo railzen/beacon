@@ -40,12 +40,12 @@ func (ma *memberAPI) passkey(c *gin.Context) {
 		Credential json.RawMessage `json:"credential"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "请求错误"})
+		writeAPIError(c, http.StatusBadRequest, "Invalid request")
 		return
 	}
 	binding, ok := passkeySessionBinding(c)
 	if !ok {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusForbidden, Message: "当前登录会话不支持通行密钥"})
+		writeAPIError(c, http.StatusForbidden, "Current login session does not support passkeys")
 		return
 	}
 	user := c.MustGet(model.CtxKeyAuthorizedUser).(*model.User)
@@ -53,12 +53,12 @@ func (ma *memberAPI) passkey(c *gin.Context) {
 	switch strings.TrimSpace(req.Operation) {
 	case "verify-options":
 		if !singleton.PasskeyEnabled() {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "未添加通行密钥"})
+			writeAPIError(c, http.StatusBadRequest, "No passkey registered")
 			return
 		}
 		assertion, err := beginPasskeyAssertion(c, passkeyPurposeSessionVerify, binding)
 		if err != nil {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: err.Error()})
+			writeAPIError(c, http.StatusBadRequest, err.Error())
 			return
 		}
 		c.JSON(http.StatusOK, model.Response{Code: http.StatusOK, Result: assertion})
@@ -69,12 +69,12 @@ func (ma *memberAPI) passkey(c *gin.Context) {
 	case "register-options":
 		// 仅 OAuth 登录且未开启双重验证时没有可校验的因素，被盗会话可无声植入通行密钥，须先开启双重验证
 		if !singleton.Conf.PasswordLoginActive() && !singleton.Conf.TwoFactorActive() {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusForbidden, Message: "仅使用 OAuth 登录时，需先开启双重验证才能添加通行密钥"})
+			writeAPIError(c, http.StatusForbidden, "Two-factor authentication must be enabled before adding a passkey when using OAuth-only login")
 			return
 		}
 		name, message := normalizePasskeyName(req.Name)
 		if message != "" {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: message})
+			writeAPIError(c, http.StatusBadRequest, message)
 			return
 		}
 		// 通行密钥可直接登录面板，属于持久凭据，且不会随改密码失效：
@@ -88,20 +88,20 @@ func (ma *memberAPI) passkey(c *gin.Context) {
 		}
 		creation, err := beginPasskeyRegistration(c, binding, user.Login, name)
 		if err != nil {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: err.Error()})
+			writeAPIError(c, http.StatusBadRequest, err.Error())
 			return
 		}
 		c.JSON(http.StatusOK, model.Response{Code: http.StatusOK, Result: creation})
 
 	case "register":
 		if !singleton.Conf.PasswordLoginActive() && !singleton.Conf.TwoFactorActive() {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusForbidden, Message: "仅使用 OAuth 登录时，需先开启双重验证才能添加通行密钥"})
+			writeAPIError(c, http.StatusForbidden, "Two-factor authentication must be enabled before adding a passkey when using OAuth-only login")
 			return
 		}
 		row, err := finishPasskeyRegistration(c, binding, req.Credential)
 		if err != nil {
 			audit.Record(c, audit.TypeSecurity, "Passkey register failed", "passkey registration failed")
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: err.Error()})
+			writeAPIError(c, http.StatusBadRequest, err.Error())
 			return
 		}
 		c.JSON(http.StatusOK, model.Response{Code: http.StatusOK, Message: "Success"})
@@ -110,12 +110,12 @@ func (ma *memberAPI) passkey(c *gin.Context) {
 
 	case "delete":
 		if req.ID == 0 {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "请求错误"})
+			writeAPIError(c, http.StatusBadRequest, "Invalid request")
 			return
 		}
 		var row model.Passkey
 		if err := singleton.DB.Where("id = ?", req.ID).Limit(1).Find(&row).Error; err != nil || row.ID == 0 {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "通行密钥不存在"})
+			writeAPIError(c, http.StatusNotFound, "Passkey not found")
 			return
 		}
 		if !ma.passkeyRequireTwoFactor(c, req.Code, req.Passkey, "Passkey delete failed") {
@@ -128,7 +128,7 @@ func (ma *memberAPI) passkey(c *gin.Context) {
 		}
 		passkeyMutationMu.Unlock()
 		if deleteErr != nil {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusInternalServerError, Message: "删除失败，请稍后重试"})
+			writeAPIError(c, http.StatusInternalServerError, "Failed to delete passkey, please try again later")
 			return
 		}
 		// 删除通常意味着设备丢失或凭据不再可信：注销除当前会话外的全部会话，并清空敏感操作授权
@@ -144,7 +144,7 @@ func (ma *memberAPI) passkey(c *gin.Context) {
 			fmt.Sprintf("passkey: %q, owner: %s, domain: %s; other sessions revoked", row.Name, row.UserLogin, row.RPID))
 
 	default:
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "未知操作"})
+		writeAPIError(c, http.StatusBadRequest, "Unknown operation")
 	}
 }
 
@@ -155,24 +155,28 @@ func (ma *memberAPI) passkeyGrant(c *gin.Context, assertion string) {
 		return
 	}
 	if !allowAuthRateLimitedCheck(c) {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusTooManyRequests, Message: "请求过于频繁，请稍后再试"})
+		writeAPIError(c, http.StatusTooManyRequests, "Too many requests, please try again later")
 		return
 	}
 	if !singleton.PasskeyEnabled() {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "未添加通行密钥"})
+		writeAPIError(c, http.StatusBadRequest, "No passkey registered")
 		return
 	}
 	if strings.TrimSpace(assertion) == "" {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "请完成通行密钥验证"})
+		writeAPIError(c, http.StatusBadRequest, "Please complete passkey verification")
 		return
 	}
 	if message := verifySessionPasskey(c, assertion); message != "" {
 		audit.Record(c, audit.TypeSecurity, "Two-factor grant verification failed", "invalid passkey")
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: message})
+		statusCode := http.StatusUnauthorized
+		if mygin.TwoFactorGrantLocked(c) {
+			statusCode = http.StatusForbidden
+		}
+		writeAPIError(c, statusCode, message)
 		return
 	}
 	if !mygin.GrantTwoFactor(c) {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusForbidden, Message: "当前登录会话不支持敏感操作授权"})
+		writeAPIError(c, http.StatusForbidden, "Current login session does not support sensitive operation authorization")
 		return
 	}
 	audit.Record(c, audit.TypeSecurity, "Two-factor grant issued",
@@ -192,14 +196,20 @@ func (ma *memberAPI) passkeyRequireTwoFactor(c *gin.Context, code, passkeyAssert
 		return true
 	}
 	if !allowAuthRateLimitedCheck(c) {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusTooManyRequests, Message: "请求过于频繁，请稍后再试"})
+		writeAPIError(c, http.StatusTooManyRequests, "Too many requests, please try again later")
 		return false
 	}
 	if message := verifySessionSecondFactor(c, code, passkeyAssertion); message != "" {
 		if strings.TrimSpace(code) != "" || strings.TrimSpace(passkeyAssertion) != "" {
 			audit.Record(c, audit.TypeSecurity, auditAction, "invalid two-factor code or passkey")
 		}
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: message})
+		statusCode := http.StatusUnauthorized
+		if mygin.TwoFactorGrantLocked(c) {
+			statusCode = http.StatusForbidden
+		} else if strings.TrimSpace(code) == "" && strings.TrimSpace(passkeyAssertion) == "" {
+			statusCode = http.StatusBadRequest
+		}
+		writeAPIError(c, statusCode, message)
 		return false
 	}
 	return true
@@ -209,30 +219,32 @@ func (ma *memberAPI) passkeyRequireTwoFactor(c *gin.Context, code, passkeyAssert
 // 与登录页是否显示密码登录框的判断一致；未开启密码登录（仅 OAuth 登录）时直接放行。
 // 密码错误与动态验证码共用每会话试错计数，防止持有被盗会话的人借此持续猜密码。
 func (ma *memberAPI) passkeyRequirePassword(c *gin.Context, password string) bool {
-	const tooManyFailures = "验证错误次数过多，请重新登录后再试"
+	const tooManyFailures = "Too many failed verification attempts, please log in again"
 	if !singleton.Conf.PasswordLoginActive() {
 		return true
 	}
 	hash := singleton.Conf.Site.AdminPassword
 	if !allowAuthRateLimitedCheck(c) {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusTooManyRequests, Message: "请求过于频繁，请稍后再试"})
+		writeAPIError(c, http.StatusTooManyRequests, "Too many requests, please try again later")
 		return false
 	}
 	if mygin.TwoFactorGrantLocked(c) {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusForbidden, Message: tooManyFailures})
+		writeAPIError(c, http.StatusForbidden, tooManyFailures)
 		return false
 	}
 	if password == "" {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "请输入当前管理员密码"})
+		writeAPIError(c, http.StatusBadRequest, "Please enter the current admin password")
 		return false
 	}
 	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil {
-		message := "管理员密码错误"
+		message := "Invalid admin password"
+		statusCode := http.StatusUnauthorized
 		if mygin.RecordTwoFactorGrantFailure(c) <= 0 {
 			message = tooManyFailures
+			statusCode = http.StatusForbidden
 		}
 		audit.Record(c, audit.TypeSecurity, "Passkey register failed", "invalid admin password")
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: message})
+		writeAPIError(c, statusCode, message)
 		return false
 	}
 	return true
@@ -250,7 +262,7 @@ func normalizePasskeyName(name string) (string, string) {
 		return "Passkey " + time.Now().In(singleton.Loc).Format("2006-01-02 15:04"), ""
 	}
 	if utf8.RuneCountInString(name) > passkeyMaxNameRunes {
-		return "", fmt.Sprintf("名称不能超过 %d 个字符", passkeyMaxNameRunes)
+		return "", fmt.Sprintf("Name must not exceed %d characters", passkeyMaxNameRunes)
 	}
 	return name, ""
 }
@@ -294,11 +306,11 @@ func listPasskeyViews(c *gin.Context) []passkeyView {
 // 携带 ticket 时用于密码 / OAuth 登录后的二次验证，challenge 与该 ticket 绑定。
 func (oa *oauth2controller) passkeyLoginOptions(c *gin.Context) {
 	if !allowAuthRateLimitedCheck(c) {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusTooManyRequests, Message: "请求过于频繁，请稍后再试"})
+		writeAPIError(c, http.StatusTooManyRequests, "Too many requests, please try again later")
 		return
 	}
 	if !singleton.PasskeyEnabled() {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusForbidden, Message: "未添加通行密钥"})
+		writeAPIError(c, http.StatusForbidden, "No passkey registered")
 		return
 	}
 	// 请求体只有可选的 ticket，未登录即可调用，单独限制大小
@@ -309,12 +321,12 @@ func (oa *oauth2controller) passkeyLoginOptions(c *gin.Context) {
 	// 空请求体即免密码登录；非空请求体必须是完整、合法的 JSON。
 	payload, err := io.ReadAll(c.Request.Body)
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "请求错误"})
+		writeAPIError(c, http.StatusBadRequest, "Invalid request")
 		return
 	}
 	if len(bytes.TrimSpace(payload)) != 0 {
 		if err := json.Unmarshal(payload, &req); err != nil {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "请求错误"})
+			writeAPIError(c, http.StatusBadRequest, "Invalid request")
 			return
 		}
 	}
@@ -322,23 +334,23 @@ func (oa *oauth2controller) passkeyLoginOptions(c *gin.Context) {
 	purpose, binding := passkeyPurposeLogin, ""
 	if ticket := strings.TrimSpace(req.Ticket); ticket == "" {
 		if !singleton.Conf.PasswordLoginActive() {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusForbidden, Message: "未开启密码登录，通行密钥仅可用于二次验证"})
+			writeAPIError(c, http.StatusForbidden, "Password login is disabled; passkey can only be used for two-factor verification")
 			return
 		}
 	} else {
 		if !singleton.Conf.TwoFactorActive() {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusForbidden, Message: "双重验证未启用"})
+			writeAPIError(c, http.StatusForbidden, "Two-factor authentication is not enabled")
 			return
 		}
 		if _, ok := singleton.Cache.Get(twoFactorCachePrefix + ticket); !ok {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "登录会话已过期，请重新登录"})
+			writeAPIError(c, http.StatusUnauthorized, "Login session expired, please log in again")
 			return
 		}
 		purpose, binding = passkeyPurposeLoginSecondFactor, passkeyTicketBinding(ticket)
 	}
 	assertion, err := beginPasskeyAssertion(c, purpose, binding)
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: err.Error()})
+		writeAPIError(c, http.StatusBadRequest, err.Error())
 		return
 	}
 	c.JSON(http.StatusOK, model.Response{Code: http.StatusOK, Result: assertion})
@@ -361,30 +373,30 @@ func (oa *oauth2controller) passkeyLogin(c *gin.Context) {
 // 添加不验证密码，通行密钥只能代替 TOTP 完成二次验证，避免被盗会话植入可直接登录的后门。
 func (oa *oauth2controller) passkeyPasswordlessLogin(c *gin.Context) {
 	if !allowAuthRateLimitedCheck(c) {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusTooManyRequests, Message: "请求过于频繁，请稍后再试"})
+		writeAPIError(c, http.StatusTooManyRequests, "Too many requests, please try again later")
 		return
 	}
 	if !singleton.PasskeyEnabled() {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusForbidden, Message: "未添加通行密钥"})
+		writeAPIError(c, http.StatusForbidden, "No passkey registered")
 		return
 	}
 	payload, err := io.ReadAll(io.LimitReader(c.Request.Body, passkeyMaxPayloadBytes+1))
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "请求错误"})
+		writeAPIError(c, http.StatusBadRequest, "Invalid request")
 		return
 	}
 	if len(bytes.TrimSpace(payload)) == 0 {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "请完成通行密钥验证"})
+		writeAPIError(c, http.StatusBadRequest, "Please complete passkey verification")
 		return
 	}
 	if !singleton.Conf.PasswordLoginActive() {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusForbidden, Message: "未开启密码登录，通行密钥仅可用于二次验证"})
+		writeAPIError(c, http.StatusForbidden, "Password login is disabled; passkey can only be used for two-factor verification")
 		return
 	}
 	row, err := finishPasskeyAssertion(c, string(payload), passkeyPurposeLogin, "")
 	if err != nil {
 		audit.Record(c, audit.TypeAuth, "Passkey login failed", "passkey verification failed")
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusForbidden, Message: err.Error()})
+		writeAPIError(c, http.StatusUnauthorized, err.Error())
 		return
 	}
 	// 通行密钥不受用户名限制：添加者仍在管理员名单中时用添加者用户名，
@@ -417,13 +429,13 @@ func (oa *oauth2controller) passkeyPasswordlessLogin(c *gin.Context) {
 	// 与密码登录相同的独立会话：每次登录一条记录，3 天有效
 	sessionToken, err := utils.NewSessionToken()
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusInternalServerError, Message: "系统错误"})
+		writeAPIError(c, http.StatusInternalServerError, "Internal server error")
 		return
 	}
 	user.Token = sessionToken.Hash
 	user.TokenExpired = time.Now().UTC().AddDate(0, 0, 3)
 	if err := user.SavePasswordSession(singleton.DB); err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusInternalServerError, Message: "系统错误"})
+		writeAPIError(c, http.StatusInternalServerError, "Internal server error")
 		return
 	}
 	c.SetSameSite(http.SameSiteLaxMode)
@@ -440,25 +452,25 @@ func (oa *oauth2controller) passkeySecondFactor(c *gin.Context) {
 	if !singleton.Conf.TwoFactorActive() {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusForbidden,
-			Title: "登录失败",
-			Msg:   "不支持的登陆方式",
+			Title: "Login Failed",
+			Msg:   "Unsupported login method",
 		}, true)
 		return
 	}
 	if !allowAuthRateLimitedCheck(c) {
-		oa.renderTwoFactor(c, http.StatusTooManyRequests, strings.TrimSpace(c.PostForm("ticket")), "请求过于频繁，请稍后再试")
+		oa.renderTwoFactor(c, http.StatusTooManyRequests, strings.TrimSpace(c.PostForm("ticket")), "Too many requests, please try again later")
 		return
 	}
 
 	ticket := strings.TrimSpace(c.PostForm("ticket"))
 	passkeyPayload := strings.TrimSpace(c.PostForm("passkey"))
 	if ticket == "" || passkeyPayload == "" {
-		oa.renderTwoFactor(c, http.StatusBadRequest, "", "登录会话无效，请重新登录")
+		oa.renderTwoFactor(c, http.StatusBadRequest, "", "Invalid login session, please log in again")
 		return
 	}
 	// 未添加通行密钥：直接返回并保留 ticket，可改用动态验证码，不计入试错
 	if !singleton.PasskeyEnabled() {
-		oa.renderTwoFactor(c, http.StatusBadRequest, ticket, "未添加通行密钥")
+		oa.renderTwoFactor(c, http.StatusBadRequest, ticket, "No passkey registered")
 		return
 	}
 
@@ -472,7 +484,7 @@ func (oa *oauth2controller) passkeySecondFactor(c *gin.Context) {
 	if !ok || !isTicket {
 		twoFactorMu.Unlock()
 		audit.Record(c, audit.TypeAuth, "Two-factor login failed", "invalid or expired ticket")
-		oa.renderTwoFactor(c, http.StatusBadRequest, "", "登录会话已过期，请重新登录")
+		oa.renderTwoFactor(c, http.StatusUnauthorized, "", "Login session expired, please log in again")
 		return
 	}
 
@@ -483,13 +495,13 @@ func (oa *oauth2controller) passkeySecondFactor(c *gin.Context) {
 			singleton.Cache.Delete(cacheKey)
 			twoFactorMu.Unlock()
 			audit.Record(c, audit.TypeAuth, "Two-factor login failed", "too many failed attempts, ticket revoked, user: "+t.User.Login)
-			oa.renderTwoFactor(c, http.StatusBadRequest, "", "连续错误次数过多，请重新登录")
+			oa.renderTwoFactor(c, http.StatusTooManyRequests, "", "Too many failed attempts, please log in again")
 			return
 		}
 		singleton.Cache.Set(cacheKey, t, twoFactorTTL)
 		twoFactorMu.Unlock()
 		audit.Record(c, audit.TypeAuth, "Two-factor login failed", "passkey verification failed, user: "+t.User.Login)
-		oa.renderTwoFactor(c, http.StatusBadRequest, ticket, passkeyErr.Error())
+		oa.renderTwoFactor(c, http.StatusUnauthorized, ticket, passkeyErr.Error())
 		return
 	}
 
@@ -501,17 +513,17 @@ func (oa *oauth2controller) passkeySecondFactor(c *gin.Context) {
 	switch verifiedTicket.Method {
 	case twoFactorLoginMethodPassword:
 		if !singleton.Conf.PasswordLoginActive() {
-			oa.renderTwoFactor(c, http.StatusForbidden, "", "密码登录已被禁用，请重新登录")
+			oa.renderTwoFactor(c, http.StatusForbidden, "", "Password login is disabled, please log in again")
 			return
 		}
 		oa.issuePasswordSession(c, &verifiedTicket.User)
 	case twoFactorLoginMethodOAuth:
 		if singleton.Conf.Oauth2.DisableOauthLogin {
-			oa.renderTwoFactor(c, http.StatusForbidden, "", "OAuth 登录已被禁用，请重新登录")
+			oa.renderTwoFactor(c, http.StatusForbidden, "", "OAuth login is disabled, please log in again")
 			return
 		}
 		oa.issueOAuthSession(c, &verifiedTicket.User)
 	default:
-		oa.renderTwoFactor(c, http.StatusBadRequest, "", "登录会话无效，请重新登录")
+		oa.renderTwoFactor(c, http.StatusBadRequest, "", "Invalid login session, please log in again")
 	}
 }

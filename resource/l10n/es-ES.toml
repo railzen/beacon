@@ -5,7 +5,7 @@ other = "Token de API creado"
 other = "Copie y guarde este Token de forma segura; no podrá volver a verlo después de cerrar esta ventana."
 
 [BeaconBrand]
-other = "BEACON"
+other = "Beacon"
 
 [Server]
 other = "Servidores"

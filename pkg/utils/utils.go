@@ -18,7 +18,7 @@ import (
 const BcryptCost = 12
 
 // ErrAdminPasswordPolicy 管理员密码不符合复杂度要求。
-var ErrAdminPasswordPolicy = errors.New("管理员密码需不少于8位，且大写字母、小写字母、数字、特殊字符至少包含三种")
+var ErrAdminPasswordPolicy = errors.New("admin password must be at least 8 characters and include at least three of uppercase letters, lowercase letters, digits, and special characters")
 
 var (
 	Json = jsoniter.ConfigCompatibleWithStandardLibrary
@@ -155,7 +155,7 @@ func ValidateAdminPassword(password string) error {
 		return ErrAdminPasswordPolicy
 	}
 	if len(password) > 32 {
-		return errors.New("管理员密码长度不能超过32位")
+		return errors.New("admin password must not exceed 32 characters")
 	}
 	var hasLower, hasUpper, hasDigit, hasSpecial bool
 	for _, r := range password {

@@ -150,9 +150,9 @@ func ResetTwoFactorGrants() {
 func RequireTwoFactorGrant() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !TwoFactorGranted(c) {
-			c.JSON(http.StatusOK, model.Response{
+			c.JSON(TwoFactorGrantRequiredCode, model.Response{
 				Code:    TwoFactorGrantRequiredCode,
-				Message: "敏感操作授权已失效，请重新输入动态验证码",
+				Message: "Two-factor authorization expired, please enter your verification code again",
 			})
 			c.Abort()
 			return

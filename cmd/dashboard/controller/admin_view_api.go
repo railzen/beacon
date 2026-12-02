@@ -164,7 +164,7 @@ func serveAdminNAT(c *gin.Context) {
 
 func serveAdminSubscriptions(c *gin.Context) {
 	if !singleton.Conf.EnableSubscription {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusNotFound, Message: "订阅管理未启用"})
+		writeAPIError(c, http.StatusNotFound, "Subscription management is not enabled")
 		return
 	}
 	rows := loadSubscriptionViews()

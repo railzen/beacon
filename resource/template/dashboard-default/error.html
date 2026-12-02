@@ -71,7 +71,7 @@
                 })
                 .fail(function (err) {
                     btn.removeClass("loading");
-                    form.append($('<div class="ui negative message"></div>').text("网络错误：" + err.responseText));
+                    form.append($('<div class="ui negative message"></div>').text(extractAjaxError(err)));
                 });
         });
         // 通行密钥代替动态验证码完成授权，通过后同样以原参数重新提交

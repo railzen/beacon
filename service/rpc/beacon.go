@@ -347,7 +347,7 @@ func (s *BeaconHandler) RequestTask(h *pb.Host, stream pb.MonitorService_Request
 	server := singleton.ServerList[clientID]
 	singleton.ServerLock.RUnlock()
 	if server == nil || server.TaskCloseLock == nil {
-		return status.Errorf(codes.Unauthenticated, "客户端认证失败")
+		return status.Errorf(codes.Unauthenticated, "client authentication failed")
 	}
 
 	server.TaskCloseLock.Lock()
@@ -355,7 +355,7 @@ func (s *BeaconHandler) RequestTask(h *pb.Host, stream pb.MonitorService_Request
 	if singleton.ServerList[clientID] != server {
 		singleton.ServerLock.Unlock()
 		server.TaskCloseLock.Unlock()
-		return status.Errorf(codes.Unauthenticated, "客户端认证失败")
+		return status.Errorf(codes.Unauthenticated, "client authentication failed")
 	}
 	// 修复不断的请求 task 但是没有 return 导致内存泄漏
 	model.CloseTaskChan(server.TaskClose)
@@ -391,7 +391,7 @@ func (s *BeaconHandler) ReportSystemState(c context.Context, r *pb.State) (*pb.R
 	server := singleton.ServerList[clientID]
 	singleton.ServerLock.RUnlock()
 	if server == nil {
-		return nil, status.Errorf(codes.Unauthenticated, "客户端认证失败")
+		return nil, status.Errorf(codes.Unauthenticated, "client authentication failed")
 	}
 	server.InitRuntimeLock()
 	server.RuntimeLock.Lock()
@@ -419,7 +419,7 @@ func (s *BeaconHandler) ReportSystemInfo(c context.Context, r *pb.Host) (*pb.Rec
 	server := singleton.ServerList[clientID]
 	singleton.ServerLock.RUnlock()
 	if server == nil {
-		return nil, status.Errorf(codes.Unauthenticated, "客户端认证失败")
+		return nil, status.Errorf(codes.Unauthenticated, "client authentication failed")
 	}
 	var ddnsProviders []*ddns.Provider
 	var ipChangeMessage string
@@ -571,7 +571,7 @@ func (s *BeaconHandler) LookupGeoIP(c context.Context, r *pb.GeoIP) (*pb.GeoIP, 
 	server := singleton.ServerList[clientID]
 	singleton.ServerLock.RUnlock()
 	if server == nil {
-		return nil, status.Errorf(codes.Unauthenticated, "客户端认证失败")
+		return nil, status.Errorf(codes.Unauthenticated, "client authentication failed")
 	}
 	server.InitRuntimeLock()
 	server.RuntimeLock.Lock()

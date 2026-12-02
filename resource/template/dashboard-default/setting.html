@@ -678,7 +678,7 @@
             }).catch(err => {
                 $.suiAlert({
                     title: '',
-                    description: (err && err.responseJSON && err.responseJSON.message) || 'Request Failed',
+                    description: extractAjaxError(err, 'Request failed'),
                     type: 'error',
                     time: '3',
                     position: 'top-center',
@@ -829,7 +829,7 @@
         $('#twoFactorSetupID').val('');
         return totpRequest({ operation: 'bind' }).then((resp) => {
             if (resp.code !== 200 || !resp.result) {
-                throw new Error(resp.message || '生成二维码失败');
+                throw new Error(resp.message || 'Failed to generate QR code');
             }
             $('#twoFactorSetupID').val(resp.result.setupId);
             $('#twoFactorQR').attr('src', resp.result.qr).show();
@@ -844,7 +844,7 @@
             twoFactorModal.modal('hide');
             $.suiAlert({
                 title: '',
-                description: String(err),
+                description: extractAjaxError(err),
                 type: 'error',
                 time: '3',
                 position: 'top-center',
@@ -888,7 +888,7 @@
         }).catch((err) => {
             $.suiAlert({
                 title: '',
-                description: String(err),
+                description: extractAjaxError(err),
                 type: 'error',
                 time: '3',
                 position: 'top-center',
@@ -944,7 +944,7 @@
         }).catch((err) => {
             $.suiAlert({
                 title: '',
-                description: String(err),
+                description: extractAjaxError(err),
                 type: 'error',
                 time: '3',
                 position: 'top-center',
@@ -1083,7 +1083,7 @@
         try {
             const remaining = expiresAt - performance.now();
             if (remaining <= 0) {
-                throw new Error('通行密钥验证已过期，请重试');
+                throw new Error('Passkey verification expired, please try again');
             }
             credential = await nzPasskey.create(Object.assign({}, options, { timeout: remaining }));
         } catch (err) {
@@ -1260,7 +1260,7 @@
             })
             .catch(function (err) {
                 $btn.removeClass('loading disabled');
-                $.suiAlert({title: '', description: err, type: 'error', time: '5', position: 'top-center'});
+                $.suiAlert({title: '', description: extractAjaxError(err), type: 'error', time: '5', position: 'top-center'});
             });
     });
 </script>

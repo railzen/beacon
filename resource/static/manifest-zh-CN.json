@@ -1,6 +1,6 @@
 {
-    "name": "BEACON",
-    "short_name": "BEACON",
+    "name": "Beacon",
+    "short_name": "Beacon",
     "icons": [
         {
             "src": "/static/manifest-192x192.png",

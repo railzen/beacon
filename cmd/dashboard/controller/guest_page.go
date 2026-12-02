@@ -18,8 +18,8 @@ func (gp *guestPage) serve() {
 	gr.Use(mygin.Authorize(mygin.AuthorizeOption{
 		GuestOnly: true,
 		IsPage:    true,
-		Msg:       "您已登录",
-		Btn:       "返回首页",
+		Msg:       "Already logged in",
+		Btn:       "Back to Home",
 		Redirect:  "/",
 	}))
 	gr.GET("/login", gp.login)
@@ -34,8 +34,8 @@ func (gp *guestPage) login(c *gin.Context) {
 	if !singleton.Conf.LoginAvailable() {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusForbidden,
-			Title: "登录失败",
-			Msg:   "当前未启用任何登录方式，请联系管理员",
+			Title: "Login Failed",
+			Msg:   "No login method is enabled, please contact the administrator",
 		}, true)
 		return
 	}

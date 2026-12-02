@@ -39,8 +39,8 @@ func (ma *memberAPI) serve() {
 	mr.Use(mygin.Authorize(mygin.AuthorizeOption{
 		MemberOnly: true,
 		IsPage:     false,
-		Msg:        "访问此接口需要登录",
-		Btn:        "点此登录",
+		Msg:        "Authentication required",
+		Btn:        "Login",
 		Redirect:   "/login",
 	}))
 
@@ -129,37 +129,31 @@ func (ma *memberAPI) issueNewToken(c *gin.Context) {
 	tf := &TokenForm{}
 	err := c.ShouldBindJSON(tf)
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("请求错误：%s", err),
-		})
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
 		return
 	}
 	// API Token 是绕过登录验证的持久凭据，签发时要求动态验证码，
 	// 防止被盗会话或 CSRF 借管理员浏览器签发后门凭据。
 	if singleton.Conf.TwoFactorActive() {
 		if !allowAuthRateLimitedCheck(c) {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusTooManyRequests,
-				Message: "请求过于频繁，请稍后再试",
-			})
+			writeAPIError(c, http.StatusTooManyRequests, "Too many requests, please try again later")
 			return
 		}
 		if message := verifySessionSecondFactor(c, tf.TwoFactorCode, tf.PasskeyAssertion); message != "" {
 			audit.Record(c, audit.TypeSecurity, "API token issue failed", "invalid two-factor code")
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: message,
-			})
+			statusCode := http.StatusUnauthorized
+			if mygin.TwoFactorGrantLocked(c) {
+				statusCode = http.StatusForbidden
+			} else if strings.TrimSpace(tf.TwoFactorCode) == "" && strings.TrimSpace(tf.PasskeyAssertion) == "" {
+				statusCode = http.StatusBadRequest
+			}
+			writeAPIError(c, statusCode, message)
 			return
 		}
 	}
 	secureToken, err := utils.GenerateRandomString(32)
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("请求错误：%s", err),
-		})
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Failed to generate token: %s", err))
 		return
 	}
 	token := &model.ApiToken{
@@ -169,10 +163,7 @@ func (ma *memberAPI) issueNewToken(c *gin.Context) {
 		Note:   tf.Note,
 	}
 	if err := singleton.DB.Create(token).Error; err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusInternalServerError,
-			Message: fmt.Sprintf("database error: %s", err),
-		})
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 		return
 	}
 
@@ -196,19 +187,13 @@ func (ma *memberAPI) issueNewToken(c *gin.Context) {
 func (ma *memberAPI) deleteToken(c *gin.Context) {
 	token := c.Param("token")
 	if token == "" {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: "token 不能为空",
-		})
+		writeAPIError(c, http.StatusBadRequest, "Token cannot be empty")
 		return
 	}
 	singleton.ApiLock.Lock()
 	defer singleton.ApiLock.Unlock()
 	if _, ok := singleton.ApiTokenList[token]; !ok {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: "token 不存在",
-		})
+		writeAPIError(c, http.StatusNotFound, "Token not found")
 		return
 	}
 	tokenNote := singleton.ApiTokenList[token].Note
@@ -237,10 +222,7 @@ func (ma *memberAPI) deleteToken(c *gin.Context) {
 func (ma *memberAPI) delete(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id < 1 {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: "错误的 Server ID",
-		})
+		writeAPIError(c, http.StatusBadRequest, "Invalid ID")
 		return
 	}
 
@@ -302,7 +284,7 @@ func (ma *memberAPI) delete(c *gin.Context) {
 		}
 	case "subscription":
 		if !singleton.Conf.EnableSubscription {
-			c.JSON(http.StatusNotFound, model.Response{Code: http.StatusNotFound, Message: "订阅管理功能未启用"})
+			writeAPIError(c, http.StatusNotFound, "Subscription management is not enabled")
 			return
 		}
 		var subscription model.Subscription
@@ -330,12 +312,16 @@ func (ma *memberAPI) delete(c *gin.Context) {
 				audit.Record(c, audit.TypeConfig, "Subscription deleted", fmt.Sprintf("subscription: %s (ID %d)", subscription.Name, subscription.ID))
 			}
 		}
+	default:
+		writeAPIError(c, http.StatusBadRequest, "Unsupported model")
+		return
 	}
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("数据库错误：%s", err),
-		})
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			writeAPIError(c, http.StatusNotFound, "Record not found")
+			return
+		}
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 		return
 	}
 	c.JSON(http.StatusOK, model.Response{
@@ -382,7 +368,7 @@ func (ma *memberAPI) searchServer(c *gin.Context) {
 
 func (ma *memberAPI) searchSubscription(c *gin.Context) {
 	if !singleton.Conf.EnableSubscription {
-		c.JSON(http.StatusNotFound, gin.H{"success": false})
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "code": http.StatusNotFound, "message": "Subscription management is not enabled"})
 		return
 	}
 	var subscriptions []model.Subscription
@@ -423,7 +409,7 @@ func parseOptionalSubscriptionDate(value string) (time.Time, error) {
 	}
 	parsed, ok := model.ParseSubscriptionDate(value)
 	if !ok {
-		return time.Time{}, errors.New("日期格式无效")
+		return time.Time{}, errors.New("invalid date format")
 	}
 	return parsed, nil
 }
@@ -442,17 +428,17 @@ func normalizeSubscriptionLink(value string) string {
 
 func (ma *memberAPI) addOrEditSubscription(c *gin.Context) {
 	if !singleton.Conf.EnableSubscription {
-		c.JSON(http.StatusNotFound, model.Response{Code: http.StatusNotFound, Message: "订阅管理功能未启用"})
+		writeAPIError(c, http.StatusNotFound, "Subscription management is not enabled")
 		return
 	}
 	var form subscriptionForm
 	if err := c.ShouldBindJSON(&form); err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: fmt.Sprintf("请求错误：%s", err)})
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
 		return
 	}
 	if form.Server {
 		if !singleton.Conf.SyncServerSubscription {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "未启用显示服务器账单"})
+			writeAPIError(c, http.StatusBadRequest, "Server subscription sync is not enabled")
 			return
 		}
 		ma.updateServerSubscriptionLink(c, form)
@@ -462,7 +448,7 @@ func (ma *memberAPI) addOrEditSubscription(c *gin.Context) {
 	form.Group = strings.TrimSpace(form.Group)
 	form.Currency = strings.ToUpper(strings.TrimSpace(form.Currency))
 	if form.Name == "" {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "订阅名称不能为空"})
+		writeAPIError(c, http.StatusBadRequest, "Subscription name cannot be empty")
 		return
 	}
 	if form.Group == "" {
@@ -475,68 +461,80 @@ func (ma *memberAPI) addOrEditSubscription(c *gin.Context) {
 		}
 	}
 	if !model.IsSupportedCurrency(form.Currency) {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "不支持的帐单货币"})
+		writeAPIError(c, http.StatusBadRequest, "Unsupported billing currency")
 		return
 	}
 	startDate, err := parseOptionalSubscriptionDate(form.StartDate)
-	if err == nil {
-		var endDate time.Time
-		endDate, err = parseOptionalSubscriptionDate(form.EndDate)
-		if err == nil && !startDate.IsZero() && !endDate.IsZero() && endDate.Before(startDate) {
-			err = errors.New("结束时间不能早于开始时间")
-		}
-		if err == nil {
-			autoRenewal := form.AutoRenewal == "on"
-			subscription := model.Subscription{
-				Name:         form.Name,
-				StartDate:    startDate,
-				EndDate:      endDate,
-				Price:        strings.TrimSpace(form.Price),
-				PriceUnit:    strings.TrimSpace(form.PriceUnit),
-				Currency:     form.Currency,
-				Link:         normalizeSubscriptionLink(form.Link),
-				Note:         strings.TrimSpace(form.Note),
-				Group:        form.Group,
-				AutoRenewal:  autoRenewal,
-				Disabled:     form.Enable == "off",
-				DisplayIndex: form.DisplayIndex,
-			}
-			if form.ID == 0 {
-				err = singleton.DB.Create(&subscription).Error
-			} else {
-				var existing model.Subscription
-				if err = singleton.DB.First(&existing, form.ID).Error; err == nil {
-					subscription.ID = existing.ID
-					err = singleton.DB.Model(&existing).Select("Name", "StartDate", "EndDate", "Price", "PriceUnit", "Currency", "Link", "Note", "Group", "AutoRenewal", "Disabled", "DisplayIndex").Updates(subscription).Error
-				}
-			}
-			if err == nil {
-				action := "Subscription created"
-				if form.ID != 0 {
-					action = "Subscription updated"
-				}
-				audit.Record(c, audit.TypeConfig, action, fmt.Sprintf("subscription: %s (ID %d)", subscription.Name, subscription.ID))
-				c.JSON(http.StatusOK, model.Response{Code: http.StatusOK})
-				return
-			}
+	if err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
+	}
+	endDate, err := parseOptionalSubscriptionDate(form.EndDate)
+	if err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
+	}
+	if !startDate.IsZero() && !endDate.IsZero() && endDate.Before(startDate) {
+		writeAPIError(c, http.StatusBadRequest, "End date cannot be earlier than start date")
+		return
+	}
+	autoRenewal := form.AutoRenewal == "on"
+	subscription := model.Subscription{
+		Name:         form.Name,
+		StartDate:    startDate,
+		EndDate:      endDate,
+		Price:        strings.TrimSpace(form.Price),
+		PriceUnit:    strings.TrimSpace(form.PriceUnit),
+		Currency:     form.Currency,
+		Link:         normalizeSubscriptionLink(form.Link),
+		Note:         strings.TrimSpace(form.Note),
+		Group:        form.Group,
+		AutoRenewal:  autoRenewal,
+		Disabled:     form.Enable == "off",
+		DisplayIndex: form.DisplayIndex,
+	}
+	if form.ID == 0 {
+		err = singleton.DB.Create(&subscription).Error
+	} else {
+		var existing model.Subscription
+		if err = singleton.DB.First(&existing, form.ID).Error; err == nil {
+			subscription.ID = existing.ID
+			err = singleton.DB.Model(&existing).Select("Name", "StartDate", "EndDate", "Price", "PriceUnit", "Currency", "Link", "Note", "Group", "AutoRenewal", "Disabled", "DisplayIndex").Updates(subscription).Error
 		}
 	}
-	c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: fmt.Sprintf("请求错误：%s", err)})
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			writeAPIError(c, http.StatusNotFound, "Subscription not found")
+			return
+		}
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
+		return
+	}
+	action := "Subscription created"
+	if form.ID != 0 {
+		action = "Subscription updated"
+	}
+	audit.Record(c, audit.TypeConfig, action, fmt.Sprintf("subscription: %s (ID %d)", subscription.Name, subscription.ID))
+	c.JSON(http.StatusOK, model.Response{Code: http.StatusOK})
 }
 
 func (ma *memberAPI) updateServerSubscriptionLink(c *gin.Context, form subscriptionForm) {
 	if form.ID == 0 {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "缺少服务器 ID"})
+		writeAPIError(c, http.StatusBadRequest, "Missing server ID")
 		return
 	}
 	var server model.Server
 	if err := singleton.DB.First(&server, form.ID).Error; err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "服务器不存在"})
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			writeAPIError(c, http.StatusNotFound, "Server not found")
+			return
+		}
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 		return
 	}
 	link := normalizeSubscriptionLink(form.Link)
 	if err := singleton.DB.Model(&server).Updates(map[string]any{"link": link}).Error; err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: fmt.Sprintf("数据库错误：%s", err)})
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 		return
 	}
 	// 订阅页读 Link 时只持 SortedServerLock，写 Link 需同时持有两把锁；
@@ -554,7 +552,7 @@ func (ma *memberAPI) updateServerSubscriptionLink(c *gin.Context, form subscript
 
 func (ma *memberAPI) refreshCurrencyRates(c *gin.Context) {
 	if err := singleton.RefreshCurrencyRates(); err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "Refresh rates err"})
+		writeAPIError(c, http.StatusBadGateway, "Failed to refresh currency rates")
 		return
 	}
 	audit.Record(c, audit.TypeConfig, "Currency rates refreshed", fmt.Sprintf("provider: %s", singleton.Conf.CurrencyProvider))
@@ -568,16 +566,16 @@ type batchUpdateSubscriptionGroupRequest struct {
 
 func (ma *memberAPI) batchUpdateSubscriptionGroup(c *gin.Context) {
 	if !singleton.Conf.EnableSubscription {
-		c.JSON(http.StatusNotFound, model.Response{Code: http.StatusNotFound, Message: "订阅管理功能未启用"})
+		writeAPIError(c, http.StatusNotFound, "Subscription management is not enabled")
 		return
 	}
 	var req batchUpdateSubscriptionGroupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: fmt.Sprintf("请求错误：%s", err)})
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
 		return
 	}
 	if len(req.Subscriptions) == 0 {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "未选择订阅"})
+		writeAPIError(c, http.StatusBadRequest, "No subscriptions selected")
 		return
 	}
 	req.Group = strings.TrimSpace(req.Group)
@@ -586,7 +584,7 @@ func (ma *memberAPI) batchUpdateSubscriptionGroup(c *gin.Context) {
 	}
 	result := singleton.DB.Model(&model.Subscription{}).Where("id IN ?", req.Subscriptions).Update("group_name", req.Group)
 	if result.Error != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: fmt.Sprintf("数据库错误：%s", result.Error)})
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", result.Error))
 		return
 	}
 	audit.Record(c, audit.TypeConfig, "Subscription groups updated",
@@ -654,48 +652,50 @@ func (ma *memberAPI) addOrEditServer(c *gin.Context) {
 	var sf serverForm
 	var s model.Server
 	var isEdit bool
-	err := c.ShouldBindJSON(&sf)
-	if err == nil {
-		if len([]rune(sf.Name)) > 256 {
-			err = errors.New("服务器名称不能超过 256 个字符")
-		}
-	}
-	if err == nil {
-		s.Name = sf.Name
-		s.Secret = strings.TrimSpace(sf.Secret)
-		s.DisplayIndex = sf.DisplayIndex
-		s.ID = sf.ID
-		s.Tag = sf.Tag
-		s.Note = sf.Note
-		s.PublicNote = sf.PublicNote
-		s.Link = normalizeSubscriptionLink(sf.Link)
-		s.HideForGuest = sf.HideForGuest == "on"
-		s.EnableDDNS = sf.EnableDDNS == "on"
-		s.DDNSProfilesRaw = sf.DDNSProfilesRaw
-		err = utils.Json.Unmarshal([]byte(sf.DDNSProfilesRaw), &s.DDNSProfiles)
-		if err == nil {
-			if s.ID == 0 {
-				s.Secret, err = utils.GenerateRandomString(18)
-				if err == nil {
-					err = singleton.DB.Create(&s).Error
-				}
-			} else {
-				if s.Secret == "" {
-					err = errors.New("server secret cannot be empty")
-				}
-				isEdit = true
-				if err == nil {
-					err = singleton.DB.Save(&s).Error
-				}
-			}
-		}
-	}
-	if err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("请求错误：%s", err),
-		})
+	if err := c.ShouldBindJSON(&sf); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
 		return
+	}
+	if len([]rune(sf.Name)) > 256 {
+		writeAPIError(c, http.StatusBadRequest, "Server name must not exceed 256 characters")
+		return
+	}
+	s.Name = sf.Name
+	s.Secret = strings.TrimSpace(sf.Secret)
+	s.DisplayIndex = sf.DisplayIndex
+	s.ID = sf.ID
+	s.Tag = sf.Tag
+	s.Note = sf.Note
+	s.PublicNote = sf.PublicNote
+	s.Link = normalizeSubscriptionLink(sf.Link)
+	s.HideForGuest = sf.HideForGuest == "on"
+	s.EnableDDNS = sf.EnableDDNS == "on"
+	s.DDNSProfilesRaw = sf.DDNSProfilesRaw
+	if err := utils.Json.Unmarshal([]byte(sf.DDNSProfilesRaw), &s.DDNSProfiles); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
+	}
+	if s.ID == 0 {
+		secret, err := utils.GenerateRandomString(18)
+		if err != nil {
+			writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Failed to generate server secret: %s", err))
+			return
+		}
+		s.Secret = secret
+		if err := singleton.DB.Create(&s).Error; err != nil {
+			writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
+			return
+		}
+	} else {
+		if s.Secret == "" {
+			writeAPIError(c, http.StatusBadRequest, "Server secret cannot be empty")
+			return
+		}
+		isEdit = true
+		if err := singleton.DB.Save(&s).Error; err != nil {
+			writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
+			return
+		}
 	}
 	if isEdit {
 		singleton.ServerLock.Lock()
@@ -802,60 +802,67 @@ type monitorForm struct {
 func (ma *memberAPI) addOrEditMonitor(c *gin.Context) {
 	var mf monitorForm
 	var m model.Monitor
-	err := c.ShouldBindJSON(&mf)
+	if err := c.ShouldBindJSON(&mf); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
+	}
 	// 监控任务会按原类型下发给 Agent，只允许监控类型，防止借此下发命令等任务绕过敏感操作授权
-	if err == nil && mf.Type != model.TaskTypeHTTPGet && mf.Type != model.TaskTypeICMPPing && mf.Type != model.TaskTypeTCPPing {
-		err = errors.New("不支持的监控类型")
+	if mf.Type != model.TaskTypeHTTPGet && mf.Type != model.TaskTypeICMPPing && mf.Type != model.TaskTypeTCPPing {
+		writeAPIError(c, http.StatusBadRequest, "Unsupported monitor type")
+		return
 	}
-	if err == nil && mf.Cover > model.MonitorCoverIgnoreAll {
-		err = errors.New("不支持的监控覆盖范围")
+	if mf.Cover > model.MonitorCoverIgnoreAll {
+		writeAPIError(c, http.StatusBadRequest, "Unsupported monitor coverage")
+		return
 	}
-	if err == nil {
-		m.Name = mf.Name
-		m.Target = strings.TrimSpace(mf.Target)
-		m.Type = mf.Type
-		m.ID = mf.ID
-		m.SkipServersRaw = mf.SkipServersRaw
-		m.Cover = mf.Cover
-		m.Notify = mf.Notify == "on"
-		m.NotificationTag = mf.NotificationTag
-		m.Duration = mf.Duration
-		m.LatencyNotify = mf.LatencyNotify == "on"
-		m.MinLatency = mf.MinLatency
-		m.MaxLatency = mf.MaxLatency
-		m.EnableShowInService = mf.EnableShowInService == "on"
-		if mf.Enabled != nil {
-			m.Disabled = *mf.Enabled != "on"
-		}
-		m.EnableTriggerTask = mf.EnableTriggerTask == "on"
-		m.RecoverTriggerTasksRaw = mf.RecoverTriggerTasksRaw
-		m.FailTriggerTasksRaw = mf.FailTriggerTasksRaw
-		err = m.InitSkipServers()
+	m.Name = mf.Name
+	m.Target = strings.TrimSpace(mf.Target)
+	m.Type = mf.Type
+	m.ID = mf.ID
+	m.SkipServersRaw = mf.SkipServersRaw
+	m.Cover = mf.Cover
+	m.Notify = mf.Notify == "on"
+	m.NotificationTag = mf.NotificationTag
+	m.Duration = mf.Duration
+	m.LatencyNotify = mf.LatencyNotify == "on"
+	m.MinLatency = mf.MinLatency
+	m.MaxLatency = mf.MaxLatency
+	m.EnableShowInService = mf.EnableShowInService == "on"
+	if mf.Enabled != nil {
+		m.Disabled = *mf.Enabled != "on"
 	}
-	if err == nil {
-		// 保证NotificationTag不为空
-		if m.NotificationTag == "" {
-			m.NotificationTag = "default"
-		}
-		err = utils.Json.Unmarshal([]byte(mf.FailTriggerTasksRaw), &m.FailTriggerTasks)
+	m.EnableTriggerTask = mf.EnableTriggerTask == "on"
+	m.RecoverTriggerTasksRaw = mf.RecoverTriggerTasksRaw
+	m.FailTriggerTasksRaw = mf.FailTriggerTasksRaw
+	if err := m.InitSkipServers(); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
 	}
-	if err == nil {
-		err = utils.Json.Unmarshal([]byte(mf.RecoverTriggerTasksRaw), &m.RecoverTriggerTasks)
+	// 保证NotificationTag不为空
+	if m.NotificationTag == "" {
+		m.NotificationTag = "default"
 	}
-	if err == nil {
-		if m.ID == 0 {
-			err = singleton.DB.Create(&m).Error
-		} else if mf.Enabled == nil {
-			// 旧客户端省略开关时，保留数据库中的值，并将其同步给调度器。
-			err = singleton.DB.Transaction(func(tx *gorm.DB) error {
-				if err := tx.Omit("Disabled").Save(&m).Error; err != nil {
-					return err
-				}
-				return tx.Model(&model.Monitor{}).Select("disabled").Where("id = ?", m.ID).Row().Scan(&m.Disabled)
-			})
-		} else {
-			err = singleton.DB.Save(&m).Error
-		}
+	if err := utils.Json.Unmarshal([]byte(mf.FailTriggerTasksRaw), &m.FailTriggerTasks); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
+	}
+	if err := utils.Json.Unmarshal([]byte(mf.RecoverTriggerTasksRaw), &m.RecoverTriggerTasks); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
+	}
+	var err error
+	if m.ID == 0 {
+		err = singleton.DB.Create(&m).Error
+	} else if mf.Enabled == nil {
+		// 旧客户端省略开关时，保留数据库中的值，并将其同步给调度器。
+		err = singleton.DB.Transaction(func(tx *gorm.DB) error {
+			if err := tx.Omit("Disabled").Save(&m).Error; err != nil {
+				return err
+			}
+			return tx.Model(&model.Monitor{}).Select("disabled").Where("id = ?", m.ID).Row().Scan(&m.Disabled)
+		})
+	} else {
+		err = singleton.DB.Save(&m).Error
 	}
 	if err == nil {
 		if m.Cover == 0 {
@@ -868,10 +875,7 @@ func (ma *memberAPI) addOrEditMonitor(c *gin.Context) {
 		err = singleton.ServiceSentinelShared.OnMonitorUpdate(m)
 	}
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("请求错误：%s", err),
-		})
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Failed to save monitor: %s", err))
 		return
 	}
 	c.JSON(http.StatusOK, model.Response{
@@ -894,46 +898,49 @@ type cronForm struct {
 func (ma *memberAPI) addOrEditCron(c *gin.Context) {
 	var cf cronForm
 	var cr model.Cron
-	err := c.ShouldBindJSON(&cf)
-	if err == nil {
-		cr.TaskType = cf.TaskType
-		cr.Name = cf.Name
-		cr.Scheduler = cf.Scheduler
-		cr.Command = cf.Command
-		cr.ServersRaw = cf.ServersRaw
-		cr.PushSuccessful = cf.PushSuccessful == "on"
-		cr.NotificationTag = cf.NotificationTag
-		cr.ID = cf.ID
-		cr.Cover = cf.Cover
-		err = utils.Json.Unmarshal([]byte(cf.ServersRaw), &cr.Servers)
+	if err := c.ShouldBindJSON(&cf); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
+	}
+	cr.TaskType = cf.TaskType
+	cr.Name = cf.Name
+	cr.Scheduler = cf.Scheduler
+	cr.Command = cf.Command
+	cr.ServersRaw = cf.ServersRaw
+	cr.PushSuccessful = cf.PushSuccessful == "on"
+	cr.NotificationTag = cf.NotificationTag
+	cr.ID = cf.ID
+	cr.Cover = cf.Cover
+	if err := utils.Json.Unmarshal([]byte(cf.ServersRaw), &cr.Servers); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
 	}
 
 	// 计划任务类型不得使用触发服务器执行方式
 	if cr.TaskType == model.CronTypeCronTask && cr.Cover == model.CronCoverAlertTrigger {
-		err = errors.New("计划任务类型不得使用触发服务器执行方式")
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("请求错误：%s", err),
-		})
+		writeAPIError(c, http.StatusBadRequest, "Scheduled task cannot use alert-triggered server execution mode")
 		return
 	}
 
 	tx := singleton.DB.Begin()
-	if err == nil {
-		// 保证NotificationTag不为空
-		if cr.NotificationTag == "" {
-			cr.NotificationTag = "default"
-		}
-		if cf.ID == 0 {
-			err = tx.Create(&cr).Error
-		} else {
-			err = tx.Save(&cr).Error
-		}
+	// 保证NotificationTag不为空
+	if cr.NotificationTag == "" {
+		cr.NotificationTag = "default"
 	}
+	var err error
+	if cf.ID == 0 {
+		err = tx.Create(&cr).Error
+	} else {
+		err = tx.Save(&cr).Error
+	}
+	statusCode := http.StatusInternalServerError
 	if err == nil {
 		// 对于计划任务类型，需要更新CronJob
 		if cf.TaskType == model.CronTypeCronTask {
 			cr.CronJobID, err = singleton.Cron.AddFunc(cr.Scheduler, singleton.CronTrigger(cr))
+			if err != nil {
+				statusCode = http.StatusBadRequest
+			}
 		}
 	}
 	if err == nil {
@@ -942,10 +949,7 @@ func (ma *memberAPI) addOrEditCron(c *gin.Context) {
 		tx.Rollback()
 	}
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("请求错误：%s", err),
-		})
+		writeAPIError(c, statusCode, fmt.Sprintf("Failed to save scheduled task: %s", err))
 		return
 	}
 
@@ -967,10 +971,11 @@ func (ma *memberAPI) addOrEditCron(c *gin.Context) {
 func (ma *memberAPI) manualTrigger(c *gin.Context) {
 	var cr model.Cron
 	if err := singleton.DB.First(&cr, "id = ?", c.Param("id")).Error; err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: err.Error(),
-		})
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			writeAPIError(c, http.StatusNotFound, "Scheduled task not found")
+			return
+		}
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 		return
 	}
 
@@ -989,18 +994,12 @@ type BatchUpdateServerGroupRequest struct {
 func (ma *memberAPI) batchUpdateServerGroup(c *gin.Context) {
 	var req BatchUpdateServerGroupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: err.Error(),
-		})
+		writeAPIError(c, http.StatusBadRequest, err.Error())
 		return
 	}
 
 	if err := singleton.DB.Model(&model.Server{}).Where("id in (?)", req.Servers).Update("tag", req.Group).Error; err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: err.Error(),
-		})
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 		return
 	}
 
@@ -1053,10 +1052,7 @@ func (ma *memberAPI) batchUpdateServerGroup(c *gin.Context) {
 func (ma *memberAPI) forceUpdate(c *gin.Context) {
 	var forceUpdateServers []uint64
 	if err := c.ShouldBindJSON(&forceUpdateServers); err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: err.Error(),
-		})
+		writeAPIError(c, http.StatusBadRequest, err.Error())
 		return
 	}
 
@@ -1070,12 +1066,12 @@ func (ma *memberAPI) forceUpdate(c *gin.Context) {
 			if err := server.SendTask(&proto.Task{
 				Type: model.TaskTypeUpgrade,
 			}); err != nil {
-				executeResult.WriteString(fmt.Sprintf("%d 下发指令失败 %+v<br/>", forceUpdateServers[i], err))
+				executeResult.WriteString(fmt.Sprintf("%d failed to send command: %+v<br/>", forceUpdateServers[i], err))
 			} else {
-				executeResult.WriteString(fmt.Sprintf("%d 下发指令成功<br/>", forceUpdateServers[i]))
+				executeResult.WriteString(fmt.Sprintf("%d command sent<br/>", forceUpdateServers[i]))
 			}
 		} else {
-			executeResult.WriteString(fmt.Sprintf("%d 离线<br/>", forceUpdateServers[i]))
+			executeResult.WriteString(fmt.Sprintf("%d offline<br/>", forceUpdateServers[i]))
 		}
 	}
 
@@ -1110,36 +1106,36 @@ type notificationForm struct {
 func (ma *memberAPI) addOrEditNotification(c *gin.Context) {
 	var nf notificationForm
 	if err := c.ShouldBindJSON(&nf); err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: fmt.Sprintf("请求错误：%s", err)})
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
 		return
 	}
 	n, err := notificationFromForm(nf)
-	if err == nil {
-		ns := model.NotificationServerBundle{
-			Notification: &n,
-			Server:       nil,
-			Loc:          singleton.Loc,
-		}
-		if n.Type == model.NotificationTypeWebhook && nf.SkipCheck != "on" {
-			err = ns.Send("这是测试消息")
+	if err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
+	}
+	ns := model.NotificationServerBundle{
+		Notification: &n,
+		Server:       nil,
+		Loc:          singleton.Loc,
+	}
+	if n.Type == model.NotificationTypeWebhook && nf.SkipCheck != "on" {
+		if err := ns.Send("This is a test message"); err != nil {
+			writeAPIError(c, http.StatusBadGateway, fmt.Sprintf("Notification test failed: %s", err))
+			return
 		}
 	}
-	if err == nil {
-		// 保证Tag不为空
-		if n.Tag == "" {
-			n.Tag = "default"
-		}
-		if n.ID == 0 {
-			err = singleton.DB.Create(&n).Error
-		} else {
-			err = singleton.DB.Save(&n).Error
-		}
+	// 保证Tag不为空
+	if n.Tag == "" {
+		n.Tag = "default"
+	}
+	if n.ID == 0 {
+		err = singleton.DB.Create(&n).Error
+	} else {
+		err = singleton.DB.Save(&n).Error
 	}
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("请求错误：%s", err),
-		})
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 		return
 	}
 	singleton.OnRefreshOrAddNotification(&n)
@@ -1151,15 +1147,16 @@ func (ma *memberAPI) addOrEditNotification(c *gin.Context) {
 func (ma *memberAPI) testNotification(c *gin.Context) {
 	var nf notificationForm
 	if err := c.ShouldBindJSON(&nf); err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: fmt.Sprintf("请求错误：%s", err)})
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
 		return
 	}
 	n, err := notificationFromForm(nf)
-	if err == nil {
-		err = (&model.NotificationServerBundle{Notification: &n, Loc: singleton.Loc}).Send("这是测试消息")
-	}
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: err.Error()})
+		writeAPIError(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := (&model.NotificationServerBundle{Notification: &n, Loc: singleton.Loc}).Send("This is a test message"); err != nil {
+		writeAPIError(c, http.StatusBadGateway, err.Error())
 		return
 	}
 	c.JSON(http.StatusOK, model.Response{Code: http.StatusOK})
@@ -1191,7 +1188,7 @@ func notificationFromForm(nf notificationForm) (model.Notification, error) {
 		n.Tag = "default"
 	}
 	if n.Type > model.NotificationTypeEmail {
-		return n, errors.New("通知方式类型无效")
+		return n, errors.New("invalid notification type")
 	}
 	if n.ID != 0 && (n.TelegramToken == "********" || n.SMTPPassword == "********") {
 		var old model.Notification
@@ -1220,14 +1217,14 @@ func notificationFromForm(nf notificationForm) (model.Notification, error) {
 		n.SMTPTLS = false
 	case model.NotificationTypeTelegram:
 		if n.TelegramToken == "" || n.TelegramChatID == "" {
-			return n, errors.New("Telegram Token 和会话 ID 不能为空")
+			return n, errors.New("Telegram token and chat ID are required")
 		}
 		n.SMTPHost, n.SMTPUsername, n.SMTPPassword, n.EmailTo = "", "", "", ""
 		n.SMTPPort = 0
 		n.SMTPTLS = false
 	case model.NotificationTypeEmail:
 		if n.SMTPHost == "" || n.SMTPUsername == "" || n.SMTPPassword == "" || n.EmailTo == "" {
-			return n, errors.New("邮件通知配置不完整")
+			return n, errors.New("incomplete email notification configuration")
 		}
 		n.TelegramToken, n.TelegramChatID = "", ""
 	}
@@ -1254,53 +1251,49 @@ type ddnsForm struct {
 func (ma *memberAPI) addOrEditDDNS(c *gin.Context) {
 	var df ddnsForm
 	var p model.DDNSProfile
-	err := c.ShouldBindJSON(&df)
-	if err == nil {
-		if df.MaxRetries < 1 || df.MaxRetries > 10 {
-			err = errors.New("重试次数必须为大于 1 且不超过 10 的整数")
-		}
+	if err := c.ShouldBindJSON(&df); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
 	}
-	if err == nil {
-		p.Name = df.Name
-		p.ID = df.ID
-		enableIPv4 := df.EnableIPv4 == "on"
-		enableIPv6 := df.EnableIPv6 == "on"
-		p.EnableIPv4 = &enableIPv4
-		p.EnableIPv6 = &enableIPv6
-		p.MaxRetries = df.MaxRetries
-		p.Provider = df.Provider
-		p.DomainsRaw = df.DomainsRaw
-		p.Domains = strings.Split(p.DomainsRaw, ",")
-		p.AccessID = df.AccessID
-		p.AccessSecret = df.AccessSecret
-		p.WebhookURL = df.WebhookURL
-		p.WebhookMethod = df.WebhookMethod
-		p.WebhookRequestType = df.WebhookRequestType
-		p.WebhookRequestBody = df.WebhookRequestBody
-		p.WebhookHeaders = df.WebhookHeaders
+	if df.MaxRetries < 1 || df.MaxRetries > 10 {
+		writeAPIError(c, http.StatusBadRequest, "Max retries must be an integer between 1 and 10")
+		return
+	}
+	p.Name = df.Name
+	p.ID = df.ID
+	enableIPv4 := df.EnableIPv4 == "on"
+	enableIPv6 := df.EnableIPv6 == "on"
+	p.EnableIPv4 = &enableIPv4
+	p.EnableIPv6 = &enableIPv6
+	p.MaxRetries = df.MaxRetries
+	p.Provider = df.Provider
+	p.DomainsRaw = df.DomainsRaw
+	p.Domains = strings.Split(p.DomainsRaw, ",")
+	p.AccessID = df.AccessID
+	p.AccessSecret = df.AccessSecret
+	p.WebhookURL = df.WebhookURL
+	p.WebhookMethod = df.WebhookMethod
+	p.WebhookRequestType = df.WebhookRequestType
+	p.WebhookRequestBody = df.WebhookRequestBody
+	p.WebhookHeaders = df.WebhookHeaders
 
-		for n, domain := range p.Domains {
-			// IDN to ASCII
-			domainValid, domainErr := idna.Lookup.ToASCII(domain)
-			if domainErr != nil {
-				err = fmt.Errorf("域名 %s 解析错误: %v", domain, domainErr)
-				break
-			}
-			p.Domains[n] = domainValid
+	for n, domain := range p.Domains {
+		// IDN to ASCII
+		domainValid, domainErr := idna.Lookup.ToASCII(domain)
+		if domainErr != nil {
+			writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid domain %s: %v", domain, domainErr))
+			return
 		}
+		p.Domains[n] = domainValid
 	}
-	if err == nil {
-		if p.ID == 0 {
-			err = singleton.DB.Create(&p).Error
-		} else {
-			err = singleton.DB.Save(&p).Error
-		}
+	var err error
+	if p.ID == 0 {
+		err = singleton.DB.Create(&p).Error
+	} else {
+		err = singleton.DB.Save(&p).Error
 	}
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("请求错误：%s", err),
-		})
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 		return
 	}
 	singleton.OnDDNSUpdate()
@@ -1320,26 +1313,23 @@ type natForm struct {
 func (ma *memberAPI) addOrEditNAT(c *gin.Context) {
 	var nf natForm
 	var n model.NAT
-	err := c.ShouldBindJSON(&nf)
-	if err == nil {
-		n.Name = nf.Name
-		n.ID = nf.ID
-		n.Domain = nf.Domain
-		n.Host = nf.Host
-		n.ServerID = nf.ServerID
+	if err := c.ShouldBindJSON(&nf); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
 	}
-	if err == nil {
-		if n.ID == 0 {
-			err = singleton.DB.Create(&n).Error
-		} else {
-			err = singleton.DB.Save(&n).Error
-		}
+	n.Name = nf.Name
+	n.ID = nf.ID
+	n.Domain = nf.Domain
+	n.Host = nf.Host
+	n.ServerID = nf.ServerID
+	var err error
+	if n.ID == 0 {
+		err = singleton.DB.Create(&n).Error
+	} else {
+		err = singleton.DB.Save(&n).Error
 	}
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("请求错误：%s", err),
-		})
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 		return
 	}
 	singleton.OnNATUpdate()
@@ -1368,68 +1358,74 @@ type alertRuleForm struct {
 func (ma *memberAPI) addOrEditAlertRule(c *gin.Context) {
 	var arf alertRuleForm
 	var r model.AlertRule
-	err := c.ShouldBindJSON(&arf)
-	if err == nil && (arf.AlertType == 1 || arf.AlertType == 2) {
+	if err := c.ShouldBindJSON(&arf); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
+	}
+	if arf.AlertType == 1 || arf.AlertType == 2 {
 		var selectedIDs []uint64
 		selectedRaw := arf.SkipServersRaw
 		ruleType := model.RuleTypeExpiration
 		if arf.AlertType == 2 {
 			if !singleton.Conf.EnableSubscription {
-				err = errors.New("订阅管理功能未启用")
+				writeAPIError(c, http.StatusNotFound, "Subscription management is not enabled")
+				return
 			}
 			selectedRaw = arf.SkipSubscriptionsRaw
 			ruleType = model.RuleTypeSubscriptionExpiration
 		}
-		if err != nil {
-			// Keep the feature-gate error set above.
-		} else if arf.AdvanceDays < 0 || arf.AdvanceDays > 365 {
-			err = errors.New("提前天数必须在 0 到 365 之间")
-		} else if arf.Cover > model.RuleCoverIgnoreAll {
-			err = errors.New("覆盖范围无效")
-		} else {
-			err = utils.Json.Unmarshal([]byte(selectedRaw), &selectedIDs)
+		if arf.AdvanceDays < 0 || arf.AdvanceDays > 365 {
+			writeAPIError(c, http.StatusBadRequest, "Advance days must be between 0 and 365")
+			return
 		}
-		if err == nil {
-			selected := make(map[uint64]bool, len(selectedIDs))
-			for _, id := range selectedIDs {
-				selected[id] = true
-			}
-			if arf.AlertType == 2 && len(selectedIDs) > 0 {
-				var count int64
-				err = singleton.DB.Model(&model.Subscription{}).Where("id IN ?", selectedIDs).Count(&count).Error
-				if err == nil && count != int64(len(selected)) {
-					err = errors.New("包含不存在的订阅 ID")
-				}
-			}
-			if err != nil {
-				c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: fmt.Sprintf("请求错误：%s", err)})
+		if arf.Cover > model.RuleCoverIgnoreAll {
+			writeAPIError(c, http.StatusBadRequest, "Invalid coverage")
+			return
+		}
+		if err := utils.Json.Unmarshal([]byte(selectedRaw), &selectedIDs); err != nil {
+			writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+			return
+		}
+		selected := make(map[uint64]bool, len(selectedIDs))
+		for _, id := range selectedIDs {
+			selected[id] = true
+		}
+		if arf.AlertType == 2 && len(selectedIDs) > 0 {
+			var count int64
+			if err := singleton.DB.Model(&model.Subscription{}).Where("id IN ?", selectedIDs).Count(&count).Error; err != nil {
+				writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 				return
 			}
-			enable := arf.Enable == "on"
-			r.ID = arf.ID
-			r.Name = strings.TrimSpace(arf.Name)
-			r.NotificationTag = strings.TrimSpace(arf.NotificationTag)
-			if r.NotificationTag == "" {
-				r.NotificationTag = "default"
-			}
-			r.Enable = &enable
-			r.FailTriggerTasks = []uint64{}
-			r.RecoverTriggerTasks = []uint64{}
-			r.Rules = []model.Rule{{
-				Type:          ruleType,
-				AdvanceDays:   arf.AdvanceDays,
-				DailyReminder: arf.DailyReminder == "on",
-				Cover:         uint64(arf.Cover),
-				Ignore:        selected,
-			}}
-			if r.ID == 0 {
-				err = singleton.DB.Create(&r).Error
-			} else {
-				err = singleton.DB.Save(&r).Error
+			if count != int64(len(selected)) {
+				writeAPIError(c, http.StatusBadRequest, "Contains non-existent subscription ID")
+				return
 			}
 		}
+		enable := arf.Enable == "on"
+		r.ID = arf.ID
+		r.Name = strings.TrimSpace(arf.Name)
+		r.NotificationTag = strings.TrimSpace(arf.NotificationTag)
+		if r.NotificationTag == "" {
+			r.NotificationTag = "default"
+		}
+		r.Enable = &enable
+		r.FailTriggerTasks = []uint64{}
+		r.RecoverTriggerTasks = []uint64{}
+		r.Rules = []model.Rule{{
+			Type:          ruleType,
+			AdvanceDays:   arf.AdvanceDays,
+			DailyReminder: arf.DailyReminder == "on",
+			Cover:         uint64(arf.Cover),
+			Ignore:        selected,
+		}}
+		var err error
+		if r.ID == 0 {
+			err = singleton.DB.Create(&r).Error
+		} else {
+			err = singleton.DB.Save(&r).Error
+		}
 		if err != nil {
-			c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: fmt.Sprintf("请求错误：%s", err)})
+			writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 			return
 		}
 		c.JSON(http.StatusOK, model.Response{Code: http.StatusOK})
@@ -1437,72 +1433,68 @@ func (ma *memberAPI) addOrEditAlertRule(c *gin.Context) {
 		go singleton.CheckExpirationReminders()
 		return
 	}
-	if err == nil && arf.AlertType > 2 {
-		err = errors.New("告警类型无效")
+	if arf.AlertType > 2 {
+		writeAPIError(c, http.StatusBadRequest, "Invalid alert type")
+		return
 	}
-	if err == nil {
-		err = utils.Json.Unmarshal([]byte(arf.RulesRaw), &r.Rules)
+	if err := utils.Json.Unmarshal([]byte(arf.RulesRaw), &r.Rules); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
 	}
-	if err == nil {
-		if len(r.Rules) == 0 {
-			err = errors.New("至少定义一条规则")
+	if len(r.Rules) == 0 {
+		writeAPIError(c, http.StatusBadRequest, "At least one rule must be defined")
+		return
+	}
+	for i := 0; i < len(r.Rules); i++ {
+		if !r.Rules[i].IsTransferDurationRule() {
+			if r.Rules[i].Duration < 3 {
+				writeAPIError(c, http.StatusBadRequest, "Duration must be at least 3")
+				return
+			}
 		} else {
-			for i := 0; i < len(r.Rules); i++ {
-				if !r.Rules[i].IsTransferDurationRule() {
-					if r.Rules[i].Duration < 3 {
-						err = errors.New("错误：Duration 至少为 3")
-						break
-					}
-				} else {
-					if r.Rules[i].CycleInterval < 1 {
-						err = errors.New("错误: cycle_interval 至少为 1")
-						break
-					}
-					if r.Rules[i].CycleStart == nil {
-						err = errors.New("错误: cycle_start 未设置")
-						break
-					}
-					if r.Rules[i].CycleStart.After(time.Now()) {
-						err = errors.New("错误: cycle_start 是个未来值")
-						break
-					}
-				}
+			if r.Rules[i].CycleInterval < 1 {
+				writeAPIError(c, http.StatusBadRequest, "cycle_interval must be at least 1")
+				return
+			}
+			if r.Rules[i].CycleStart == nil {
+				writeAPIError(c, http.StatusBadRequest, "cycle_start is required")
+				return
+			}
+			if r.Rules[i].CycleStart.After(time.Now()) {
+				writeAPIError(c, http.StatusBadRequest, "cycle_start cannot be in the future")
+				return
 			}
 		}
 	}
-	if err == nil {
-		r.Name = arf.Name
-		r.RulesRaw = arf.RulesRaw
-		r.FailTriggerTasksRaw = arf.FailTriggerTasksRaw
-		r.RecoverTriggerTasksRaw = arf.RecoverTriggerTasksRaw
-		r.NotificationTag = arf.NotificationTag
-		enable := arf.Enable == "on"
-		r.TriggerMode = arf.TriggerMode
-		r.Enable = &enable
-		r.ID = arf.ID
+	r.Name = arf.Name
+	r.RulesRaw = arf.RulesRaw
+	r.FailTriggerTasksRaw = arf.FailTriggerTasksRaw
+	r.RecoverTriggerTasksRaw = arf.RecoverTriggerTasksRaw
+	r.NotificationTag = arf.NotificationTag
+	enable := arf.Enable == "on"
+	r.TriggerMode = arf.TriggerMode
+	r.Enable = &enable
+	r.ID = arf.ID
+	if err := utils.Json.Unmarshal([]byte(arf.FailTriggerTasksRaw), &r.FailTriggerTasks); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
 	}
-	if err == nil {
-		err = utils.Json.Unmarshal([]byte(arf.FailTriggerTasksRaw), &r.FailTriggerTasks)
-	}
-	if err == nil {
-		err = utils.Json.Unmarshal([]byte(arf.RecoverTriggerTasksRaw), &r.RecoverTriggerTasks)
+	if err := utils.Json.Unmarshal([]byte(arf.RecoverTriggerTasksRaw), &r.RecoverTriggerTasks); err != nil {
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
+		return
 	}
 	//保证NotificationTag不为空
-	if err == nil {
-		if r.NotificationTag == "" {
-			r.NotificationTag = "default"
-		}
-		if r.ID == 0 {
-			err = singleton.DB.Create(&r).Error
-		} else {
-			err = singleton.DB.Save(&r).Error
-		}
+	if r.NotificationTag == "" {
+		r.NotificationTag = "default"
+	}
+	var err error
+	if r.ID == 0 {
+		err = singleton.DB.Create(&r).Error
+	} else {
+		err = singleton.DB.Save(&r).Error
 	}
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("请求错误：%s", err),
-		})
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 		return
 	}
 	singleton.OnRefreshOrAddAlert(r)
@@ -1519,17 +1511,11 @@ func (ma *memberAPI) logout(c *gin.Context) {
 	admin := c.MustGet(model.CtxKeyAuthorizedUser).(*model.User)
 	var lf logoutForm
 	if err := c.ShouldBindJSON(&lf); err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("请求错误：%s", err),
-		})
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
 		return
 	}
 	if lf.ID != admin.ID {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("请求错误：%s", "用户ID不匹配"),
-		})
+		writeAPIError(c, http.StatusForbidden, "User ID mismatch")
 		return
 	}
 	/*
@@ -1570,43 +1556,30 @@ func (ma *memberAPI) totpGrant(c *gin.Context, code string) {
 		return
 	}
 	if !allowAuthRateLimitedCheck(c) {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusTooManyRequests,
-			Message: "请求过于频繁，请稍后再试",
-		})
+		writeAPIError(c, http.StatusTooManyRequests, "Too many requests, please try again later")
 		return
 	}
 	if mygin.TwoFactorGrantLocked(c) {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusForbidden,
-			Message: "验证码错误次数过多，请重新登录后再试",
-		})
+		writeAPIError(c, http.StatusForbidden, "Too many failed verification attempts, please log in again")
 		return
 	}
 	if code == "" {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: "请输入当前双重验证码",
-		})
+		writeAPIError(c, http.StatusBadRequest, "Please enter your two-factor verification code")
 		return
 	}
 	if message := validateSettingChangeTwoFactor(true, singleton.Conf.Site.TwoFactorSecret, code); message != "" {
 		left := mygin.RecordTwoFactorGrantFailure(c)
 		audit.Record(c, audit.TypeSecurity, "Two-factor grant verification failed", "invalid two-factor code")
+		statusCode := http.StatusUnauthorized
 		if left <= 0 {
-			message = "验证码错误次数过多，请重新登录后再试"
+			message = "Too many failed verification attempts, please log in again"
+			statusCode = http.StatusForbidden
 		}
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: message,
-		})
+		writeAPIError(c, statusCode, message)
 		return
 	}
 	if !mygin.GrantTwoFactor(c) {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusForbidden,
-			Message: "当前登录会话不支持敏感操作授权",
-		})
+		writeAPIError(c, http.StatusForbidden, "Current login session does not support sensitive operation authorization")
 		return
 	}
 	audit.Record(c, audit.TypeSecurity, "Two-factor grant issued",
@@ -1664,10 +1637,10 @@ func validateSettingChangeTwoFactor(required bool, secret, code string) string {
 		return ""
 	}
 	if strings.TrimSpace(code) == "" {
-		return "请输入当前双重验证码"
+		return "Please enter your two-factor verification code"
 	}
 	if !totp.Validate(secret, code, 1) {
-		return "双重验证码错误，请重试"
+		return "Invalid two-factor verification code, please try again"
 	}
 	return ""
 }
@@ -1676,11 +1649,11 @@ func validateSettingChangeTwoFactor(required bool, secret, code string) string {
 // 防止被盗会话绕开授权页的次数限制、借其他需要验证码的接口持续猜码。通过时返回空字符串。
 func verifySessionTwoFactor(c *gin.Context, code string) string {
 	if mygin.TwoFactorGrantLocked(c) {
-		return "验证码错误次数过多，请重新登录后再试"
+		return "Too many failed verification attempts, please log in again"
 	}
 	message := validateSettingChangeTwoFactor(true, singleton.Conf.Site.TwoFactorSecret, code)
 	if message != "" && strings.TrimSpace(code) != "" && mygin.RecordTwoFactorGrantFailure(c) <= 0 {
-		return "验证码错误次数过多，请重新登录后再试"
+		return "Too many failed verification attempts, please log in again"
 	}
 	return message
 }
@@ -1688,42 +1661,27 @@ func verifySessionTwoFactor(c *gin.Context, code string) string {
 func (ma *memberAPI) updateSetting(c *gin.Context) {
 	var sf settingForm
 	if err := c.ShouldBind(&sf); err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("请求错误：%s", err),
-		})
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid request: %s", err))
 		return
 	}
 
 	if _, yes := model.Themes[sf.Theme]; !yes {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("前台主题不存在：%s", sf.Theme),
-		})
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Frontend theme does not exist: %s", sf.Theme))
 		return
 	}
 
 	if _, yes := model.DashboardThemes[sf.DashboardTheme]; !yes {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("后台主题不存在：%s", sf.DashboardTheme),
-		})
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Dashboard theme does not exist: %s", sf.DashboardTheme))
 		return
 	}
 
 	if !utils.IsFileExists("resource/template/theme-"+sf.Theme+"/home.html") && !resource.IsTemplateFileExist("template/theme-"+sf.Theme+"/home.html") {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("前台主题文件异常：%s", sf.Theme),
-		})
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid frontend theme files: %s", sf.Theme))
 		return
 	}
 
 	if !utils.IsFileExists("resource/template/dashboard-"+sf.DashboardTheme+"/setting.html") && !resource.IsTemplateFileExist("template/dashboard-"+sf.DashboardTheme+"/setting.html") {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("后台主题文件异常：%s", sf.DashboardTheme),
-		})
+		writeAPIError(c, http.StatusBadRequest, fmt.Sprintf("Invalid dashboard theme files: %s", sf.DashboardTheme))
 		return
 	}
 
@@ -1740,19 +1698,13 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 		// 密码未修改，保持原哈希
 	default:
 		if err := utils.ValidateAdminPassword(sf.Password); err != nil {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: err.Error(),
-			})
+			writeAPIError(c, http.StatusBadRequest, err.Error())
 			return
 		}
 		if bcrypt.CompareHashAndPassword([]byte(adminPassword), []byte(sf.Password)) != nil {
 			hash, err := bcrypt.GenerateFromPassword([]byte(sf.Password), utils.BcryptCost)
 			if err != nil {
-				c.JSON(http.StatusOK, model.Response{
-					Code:    http.StatusInternalServerError,
-					Message: "密码加密失败，请稍后重试",
-				})
+				writeAPIError(c, http.StatusInternalServerError, "Failed to hash password, please try again later")
 				return
 			}
 			adminPassword = string(hash)
@@ -1767,10 +1719,7 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 		singleton.Conf.Oauth2.Admin != sf.Admin
 	if (passwordChanged || sensitiveSettingChanged) && singleton.Conf.TwoFactorActive() {
 		if !allowAuthRateLimitedCheck(c) {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusTooManyRequests,
-				Message: "请求过于频繁，请稍后再试",
-			})
+			writeAPIError(c, http.StatusTooManyRequests, "Too many requests, please try again later")
 			return
 		}
 		if message := verifySessionSecondFactor(c, sf.TwoFactorCode, sf.PasskeyAssertion); message != "" {
@@ -1779,10 +1728,13 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 				auditReason = "Admin security setting change failed"
 			}
 			audit.Record(c, audit.TypeSecurity, auditReason, "invalid two-factor code")
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: message,
-			})
+			statusCode := http.StatusUnauthorized
+			if mygin.TwoFactorGrantLocked(c) {
+				statusCode = http.StatusForbidden
+			} else if strings.TrimSpace(sf.TwoFactorCode) == "" && strings.TrimSpace(sf.PasskeyAssertion) == "" {
+				statusCode = http.StatusBadRequest
+			}
+			writeAPIError(c, statusCode, message)
 			return
 		}
 	}
@@ -1799,20 +1751,17 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 	var loginErr string
 	switch {
 	case !hasAdminList:
-		loginErr = "必须配置至少一个管理员用户名"
+		loginErr = "At least one admin username must be configured"
 	case disableOauthLogin && disablePasswordLogin:
-		loginErr = "至少需要启用一种登录方式"
+		loginErr = "At least one login method must be enabled"
 	case !disablePasswordLogin && adminPassword == "":
-		loginErr = "启用密码登录时必须设置管理员密码"
+		loginErr = "Admin password must be set when password login is enabled"
 	// 与启动时读取配置的校验一致：OAuth 未配置完整却启用 OAuth 登录，保存后下次启动会直接退出
 	case !disableOauthLogin && (singleton.Conf.Oauth2.Type == "" || singleton.Conf.Oauth2.ClientID == "" || singleton.Conf.Oauth2.ClientSecret == ""):
-		loginErr = "未配置 OAuth，无法启用 OAuth 登录"
+		loginErr = "OAuth is not configured and cannot be enabled"
 	}
 	if loginErr != "" {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: loginErr,
-		})
+		writeAPIError(c, http.StatusBadRequest, loginErr)
 		return
 	}
 
@@ -1826,7 +1775,7 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 		}
 	}
 	if currencyProvider != "fixer" && currencyProvider != "apilayer" && currencyProvider != "frankfurter" {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "不支持的货币换算服务"})
+		writeAPIError(c, http.StatusBadRequest, "Unsupported currency conversion provider")
 		return
 	}
 	baseCurrency := strings.ToUpper(strings.TrimSpace(sf.BaseCurrency))
@@ -1837,7 +1786,7 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 		}
 	}
 	if !model.IsSupportedCurrency(baseCurrency) {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "不支持的基准货币"})
+		writeAPIError(c, http.StatusBadRequest, "Unsupported base currency")
 		return
 	}
 	currencyAPIKey := strings.TrimSpace(sf.CurrencyAPIKey)
@@ -1845,7 +1794,7 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 		currencyAPIKey = oldConf.CurrencyAPIKey
 	}
 	if enableCurrencyConversion && currencyProvider != "frankfurter" && currencyAPIKey == "" {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "启用货币换算时必须填写 API Key"})
+		writeAPIError(c, http.StatusBadRequest, "API key is required when currency conversion is enabled")
 		return
 	}
 
@@ -1887,10 +1836,7 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 
 	if err := singleton.Conf.Save(); err != nil {
 		*singleton.Conf = oldConf
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: fmt.Sprintf("请求错误：%s", err),
-		})
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Failed to save settings: %s", err))
 		return
 	}
 	if oldConf.CurrencyProvider != singleton.Conf.CurrencyProvider || oldConf.CurrencyAPIKey != singleton.Conf.CurrencyAPIKey {
@@ -1989,10 +1935,7 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 
 func (ma *memberAPI) updateGeoIP(c *gin.Context) {
 	if err := geoip.Update(); err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: err.Error(),
-		})
+		writeAPIError(c, http.StatusBadGateway, err.Error())
 		return
 	}
 	if err := geoip.ReloadExternal(singleton.Conf.UseExternalGeoIP); err != nil {
@@ -2045,10 +1988,7 @@ func (ma *memberAPI) totp(c *gin.Context) {
 		Code      string `json:"code"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: err.Error(),
-		})
+		writeAPIError(c, http.StatusBadRequest, err.Error())
 		return
 	}
 	req.Operation = strings.TrimSpace(req.Operation)
@@ -2058,33 +1998,21 @@ func (ma *memberAPI) totp(c *gin.Context) {
 	switch req.Operation {
 	case "bind":
 		if !singleton.Conf.LoginAvailable() {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: "请先启用至少一种登录方式",
-			})
+			writeAPIError(c, http.StatusBadRequest, "Please enable at least one login method first")
 			return
 		}
 		if singleton.Conf.TwoFactorActive() {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: "双重验证已启用",
-			})
+			writeAPIError(c, http.StatusConflict, "Two-factor authentication is already enabled")
 			return
 		}
 		secret, err := totp.GenerateSecret()
 		if err != nil {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusInternalServerError,
-				Message: "生成密钥失败，请稍后重试",
-			})
+			writeAPIError(c, http.StatusInternalServerError, "Failed to generate secret, please try again later")
 			return
 		}
 		setupID, err := utils.GenerateRandomString(24)
 		if err != nil {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusInternalServerError,
-				Message: "生成绑定信息失败，请稍后重试",
-			})
+			writeAPIError(c, http.StatusInternalServerError, "Failed to generate setup session, please try again later")
 			return
 		}
 		singleton.Cache.Set(twoFactorSetupCachePrefix+setupID, secret, twoFactorSetupTTL)
@@ -2096,10 +2024,7 @@ func (ma *memberAPI) totp(c *gin.Context) {
 		png, err := qrcode.Encode(otpauth, qrcode.Medium, 220)
 		if err != nil {
 			singleton.Cache.Delete(twoFactorSetupCachePrefix + setupID)
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusInternalServerError,
-				Message: "生成二维码失败，请稍后重试",
-			})
+			writeAPIError(c, http.StatusInternalServerError, "Failed to generate QR code, please try again later")
 			return
 		}
 		c.JSON(http.StatusOK, model.Response{
@@ -2112,113 +2037,81 @@ func (ma *memberAPI) totp(c *gin.Context) {
 
 	case "confirm":
 		if !singleton.Conf.LoginAvailable() {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: "请先启用至少一种登录方式",
-			})
+			writeAPIError(c, http.StatusBadRequest, "Please enable at least one login method first")
 			return
 		}
 		if singleton.Conf.TwoFactorActive() {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: "双重验证已启用",
-			})
+			writeAPIError(c, http.StatusConflict, "Two-factor authentication is already enabled")
 			return
 		}
 		if req.SetupID == "" || req.Code == "" {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: "请扫描二维码并输入验证码",
-			})
+			writeAPIError(c, http.StatusBadRequest, "Please scan the QR code and enter the verification code")
 			return
 		}
 		secretVal, ok := singleton.Cache.Get(twoFactorSetupCachePrefix + req.SetupID)
 		if !ok {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: "绑定信息已过期，请重新打开弹窗",
-			})
+			writeAPIError(c, http.StatusBadRequest, "Setup session expired, please reopen the modal")
 			return
 		}
 		secret, ok := secretVal.(string)
 		if !ok || secret == "" {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: "绑定信息无效，请重新打开弹窗",
-			})
+			writeAPIError(c, http.StatusBadRequest, "Invalid setup session, please reopen the modal")
 			return
 		}
 		if !totp.Validate(secret, req.Code, 1) {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: "双重验证码错误，请重试",
-			})
+			writeAPIError(c, http.StatusUnauthorized, "Invalid two-factor verification code, please try again")
 			return
 		}
 		singleton.Cache.Delete(twoFactorSetupCachePrefix + req.SetupID)
 		singleton.Conf.Site.TwoFactorSecret = secret
 		if err := singleton.Conf.Save(); err != nil {
 			singleton.Conf.Site.TwoFactorSecret = ""
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: fmt.Sprintf("保存失败：%s", err),
-			})
+			writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Failed to save settings: %s", err))
 			return
 		}
 		mygin.ResetTwoFactorGrants()
 		c.JSON(http.StatusOK, model.Response{
 			Code:    http.StatusOK,
-			Message: "双重验证已启用",
+			Message: "Two-factor authentication enabled",
 		})
 		audit.Record(c, audit.TypeSecurity, "Two-factor enabled", "TOTP binding confirmed and saved to site config")
 
 	case "unbind":
 		if !singleton.Conf.TwoFactorActive() {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: "双重验证未启用",
-			})
+			writeAPIError(c, http.StatusBadRequest, "Two-factor authentication is not enabled")
 			return
 		}
 		// 关闭二次验证需先用当前 TOTP 码二次确认（修复会话被盗即可直接关闭 2FA 的缺口）。
 		// 与开启时的 confirm 一致，要求输入当前有效的双重验证码。
 		if req.Code == "" {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: "请输入当前双重验证码",
-			})
+			writeAPIError(c, http.StatusBadRequest, "Please enter your two-factor verification code")
 			return
 		}
 		// 限速防止持有被盗会话暴力猜 6 位码关闭 2FA；被限速的请求不写审计。
 		if !allowAuthRateLimitedCheck(c) {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusTooManyRequests,
-				Message: "请求过于频繁，请稍后再试",
-			})
+			writeAPIError(c, http.StatusTooManyRequests, "Too many requests, please try again later")
 			return
 		}
 		if message := verifySessionTwoFactor(c, req.Code); message != "" {
 			audit.Record(c, audit.TypeSecurity, "Two-factor disable failed", "invalid two-factor code on unbind")
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: message,
-			})
+			statusCode := http.StatusUnauthorized
+			if mygin.TwoFactorGrantLocked(c) {
+				statusCode = http.StatusForbidden
+			}
+			writeAPIError(c, statusCode, message)
 			return
 		}
 		oldSecret := singleton.Conf.Site.TwoFactorSecret
 		singleton.Conf.Site.TwoFactorSecret = ""
 		if err := singleton.Conf.Save(); err != nil {
 			singleton.Conf.Site.TwoFactorSecret = oldSecret
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusBadRequest,
-				Message: fmt.Sprintf("保存失败：%s", err),
-			})
+			writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Failed to save settings: %s", err))
 			return
 		}
 		mygin.ResetTwoFactorGrants()
 		c.JSON(http.StatusOK, model.Response{
 			Code:    http.StatusOK,
-			Message: "双重验证已关闭",
+			Message: "Two-factor authentication disabled",
 		})
 		audit.Record(c, audit.TypeSecurity, "Two-factor disabled", "TOTP secret removed from site config")
 
@@ -2226,20 +2119,14 @@ func (ma *memberAPI) totp(c *gin.Context) {
 		ma.totpGrant(c, req.Code)
 
 	default:
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: "未知操作",
-		})
+		writeAPIError(c, http.StatusBadRequest, "Unknown operation")
 	}
 }
 
 func (ma *memberAPI) batchDeleteServer(c *gin.Context) {
 	var servers []uint64
 	if err := c.ShouldBindJSON(&servers); err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: err.Error(),
-		})
+		writeAPIError(c, http.StatusBadRequest, err.Error())
 		return
 	}
 	serverDetails := make([]string, len(servers))
@@ -2255,10 +2142,7 @@ func (ma *memberAPI) batchDeleteServer(c *gin.Context) {
 		}
 		return nil
 	}); err != nil {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    http.StatusBadRequest,
-			Message: err.Error(),
-		})
+		writeAPIError(c, http.StatusInternalServerError, fmt.Sprintf("Database error: %s", err))
 		return
 	}
 	for i := 0; i < len(servers); i++ {

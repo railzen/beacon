@@ -36,8 +36,8 @@ func (cp *commonPage) serve() {
 		MemberOnly: true,
 		IsPage:     false,
 		AllowAPI:   false,
-		Msg:        "访问此接口需要登录",
-		Btn:        "点此登录",
+		Msg:        "Authentication required",
+		Btn:        "Login",
 		Redirect:   "/login",
 	}))
 	admin.Use(mygin.RequireSuperAdmin())
@@ -79,8 +79,8 @@ func (p *commonPage) issueViewPassword(c *gin.Context) {
 	if !allowAuthRateLimitedCheck(c) {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusTooManyRequests,
-			Title: "[[i18n:AnErrorEccurred]]",
-			Msg:   "非法请求，请稍后再试",
+			Title: "Too Many Requests",
+			Msg:   "Too many requests, please try again later",
 		}, true)
 		c.Abort()
 		return
@@ -89,10 +89,14 @@ func (p *commonPage) issueViewPassword(c *gin.Context) {
 	var vpf viewPasswordForm
 	err := c.ShouldBind(&vpf)
 	var hash string
+	statusCode := http.StatusBadRequest
+	title := "Bad Request"
 	failMsg := ""
 	if err == nil && vpf.Password != singleton.Conf.Site.ViewPassword {
 		err = errors.New("wrong view password")
-		failMsg = "[[i18n:WrongAccessPassword]]"
+		statusCode = http.StatusUnauthorized
+		title = "Unauthorized"
+		failMsg = "Wrong access password"
 	}
 	if err == nil {
 		hash = mygin.HashViewPassword(vpf.Password)
@@ -102,8 +106,8 @@ func (p *commonPage) issueViewPassword(c *gin.Context) {
 			failMsg = err.Error()
 		}
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusOK,
-			Title: "[[i18n:AnErrorEccurred]]",
+			Code:  statusCode,
+			Title: title,
 			Msg:   failMsg,
 		}, true)
 		c.Abort()
@@ -187,13 +191,13 @@ func (cp *commonPage) getServerStat(c *gin.Context, withPublicNote bool) ([]byte
 	})
 	if err != nil || v == nil {
 		if err == nil {
-			err = errors.New("服务器状态为空")
+			err = errors.New("server status is empty")
 		}
 		return nil, err
 	}
 	stat, ok := v.([]byte)
 	if !ok {
-		return nil, errors.New("服务器状态格式错误")
+		return nil, errors.New("invalid server status format")
 	}
 	return stat, nil
 }
@@ -202,10 +206,10 @@ func (cp *commonPage) home(c *gin.Context) {
 	if _, err := cp.getServerStat(c, true); err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusInternalServerError,
-			Title: "[[i18n:SystemError]]",
-			Msg:   "服务器状态获取失败",
+			Title: "System Error",
+			Msg:   "Failed to get server status",
 			Link:  "/",
-			Btn:   "返回首页",
+			Btn:   "Back to Home",
 		}, true)
 		return
 	}
@@ -244,10 +248,10 @@ func (cp *commonPage) ws(c *gin.Context) {
 	if err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusInternalServerError,
-			Title: "[[i18n:NetworkError]]",
-			Msg:   "Websocket协议切换失败",
+			Title: "Network Error",
+			Msg:   "WebSocket upgrade failed",
 			Link:  "/",
-			Btn:   "返回首页",
+			Btn:   "Back to Home",
 		}, true)
 		return
 	}
@@ -279,11 +283,11 @@ func (cp *commonPage) ws(c *gin.Context) {
 func (cp *commonPage) terminal(c *gin.Context) {
 	if _, authorized := c.Get(model.CtxKeyAuthorizedUser); !authorized {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusForbidden,
-			Title: "无权访问",
-			Msg:   "用户未登录",
+			Code:  http.StatusUnauthorized,
+			Title: "Unauthorized",
+			Msg:   "Authentication required",
 			Link:  "/login",
-			Btn:   "去登录",
+			Btn:   "Login",
 		}, true)
 		return
 	}
@@ -293,11 +297,11 @@ func (cp *commonPage) terminal(c *gin.Context) {
 	streamId := c.Param("id")
 	if _, err := rpc.BeaconHandlerSingleton.GetStream(streamId); err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusForbidden,
-			Title: "无权访问",
-			Msg:   "终端会话不存在",
+			Code:  http.StatusNotFound,
+			Title: "Not Found",
+			Msg:   "Terminal session not found",
 			Link:  "/",
-			Btn:   "返回首页",
+			Btn:   "Back to Home",
 		}, true)
 		return
 	}
@@ -313,10 +317,10 @@ func (cp *commonPage) terminal(c *gin.Context) {
 	if err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusInternalServerError,
-			Title: "[[i18n:NetworkError]]",
-			Msg:   "Websocket协议切换失败",
+			Title: "Network Error",
+			Msg:   "WebSocket upgrade failed",
 			Link:  "/",
-			Btn:   "返回首页",
+			Btn:   "Back to Home",
 		}, true)
 		return
 	}
@@ -358,11 +362,11 @@ type createTerminalRequest struct {
 func (cp *commonPage) createTerminal(c *gin.Context) {
 	if _, authorized := c.Get(model.CtxKeyAuthorizedUser); !authorized {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusForbidden,
-			Title: "无权访问",
-			Msg:   "用户未登录",
+			Code:  http.StatusUnauthorized,
+			Title: "Unauthorized",
+			Msg:   "Authentication required",
 			Link:  "/login",
-			Btn:   "去登录",
+			Btn:   "Login",
 		}, true)
 		return
 	}
@@ -380,11 +384,11 @@ func (cp *commonPage) createTerminal(c *gin.Context) {
 	var createTerminalReq createTerminalRequest
 	if err := c.ShouldBind(&createTerminalReq); err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusForbidden,
-			Title: "请求失败",
-			Msg:   "请求参数有误：" + err.Error(),
+			Code:  http.StatusBadRequest,
+			Title: "Bad Request",
+			Msg:   "Invalid request parameters: " + err.Error(),
 			Link:  "/server",
-			Btn:   "返回重试",
+			Btn:   "Retry",
 		}, true)
 		return
 	}
@@ -393,10 +397,10 @@ func (cp *commonPage) createTerminal(c *gin.Context) {
 	if err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusInternalServerError,
-			Title: "[[i18n:SystemError]]",
-			Msg:   "生成会话ID失败",
+			Title: "System Error",
+			Msg:   "Failed to generate session ID",
 			Link:  "/server",
-			Btn:   "返回重试",
+			Btn:   "Retry",
 		}, true)
 		return
 	}
@@ -404,10 +408,10 @@ func (cp *commonPage) createTerminal(c *gin.Context) {
 	if err := rpc.BeaconHandlerSingleton.CreateStream(streamId); err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusServiceUnavailable,
-			Title: "请求失败",
+			Title: "Service Unavailable",
 			Msg:   err.Error(),
 			Link:  "/server",
-			Btn:   "返回重试",
+			Btn:   "Retry",
 		}, true)
 		return
 	}
@@ -418,11 +422,11 @@ func (cp *commonPage) createTerminal(c *gin.Context) {
 	if server == nil || server.TaskStream == nil {
 		rpc.BeaconHandlerSingleton.CloseStream(streamId)
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusForbidden,
-			Title: "请求失败",
-			Msg:   "服务器不存在或处于离线状态",
+			Code:  http.StatusServiceUnavailable,
+			Title: "Service Unavailable",
+			Msg:   "Server not found or offline",
 			Link:  "/server",
-			Btn:   "返回重试",
+			Btn:   "Retry",
 		}, true)
 		return
 	}
@@ -436,11 +440,11 @@ func (cp *commonPage) createTerminal(c *gin.Context) {
 	}); err != nil {
 		rpc.BeaconHandlerSingleton.CloseStream(streamId)
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusForbidden,
-			Title: "请求失败",
-			Msg:   "Agent信令下发失败",
+			Code:  http.StatusBadGateway,
+			Title: "Bad Gateway",
+			Msg:   "Failed to send task to agent",
 			Link:  "/server",
-			Btn:   "返回重试",
+			Btn:   "Retry",
 		}, true)
 		return
 	}
@@ -458,11 +462,11 @@ func (cp *commonPage) createTerminal(c *gin.Context) {
 func (cp *commonPage) fm(c *gin.Context) {
 	if _, authorized := c.Get(model.CtxKeyAuthorizedUser); !authorized {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusForbidden,
-			Title: "无权访问",
-			Msg:   "用户未登录",
+			Code:  http.StatusUnauthorized,
+			Title: "Unauthorized",
+			Msg:   "Authentication required",
 			Link:  "/login",
-			Btn:   "去登录",
+			Btn:   "Login",
 		}, true)
 		return
 	}
@@ -472,11 +476,11 @@ func (cp *commonPage) fm(c *gin.Context) {
 	streamId := c.Param("id")
 	if _, err := rpc.BeaconHandlerSingleton.GetStream(streamId); err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusForbidden,
-			Title: "无权访问",
-			Msg:   "FM会话不存在",
+			Code:  http.StatusNotFound,
+			Title: "Not Found",
+			Msg:   "File manager session not found",
 			Link:  "/",
-			Btn:   "返回首页",
+			Btn:   "Back to Home",
 		}, true)
 		return
 	}
@@ -492,10 +496,10 @@ func (cp *commonPage) fm(c *gin.Context) {
 	if err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusInternalServerError,
-			Title: "[[i18n:NetworkError]]",
-			Msg:   "Websocket协议切换失败",
+			Title: "Network Error",
+			Msg:   "WebSocket upgrade failed",
 			Link:  "/",
-			Btn:   "返回首页",
+			Btn:   "Back to Home",
 		}, true)
 		return
 	}
@@ -522,11 +526,11 @@ func (cp *commonPage) fm(c *gin.Context) {
 func (cp *commonPage) createFM(c *gin.Context) {
 	if _, authorized := c.Get(model.CtxKeyAuthorizedUser); !authorized {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusForbidden,
-			Title: "无权访问",
-			Msg:   "用户未登录",
+			Code:  http.StatusUnauthorized,
+			Title: "Unauthorized",
+			Msg:   "Authentication required",
 			Link:  "/login",
-			Btn:   "去登录",
+			Btn:   "Login",
 		}, true)
 		return
 	}
@@ -542,10 +546,10 @@ func (cp *commonPage) createFM(c *gin.Context) {
 	if err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusInternalServerError,
-			Title: "[[i18n:SystemError]]",
-			Msg:   "生成会话ID失败",
+			Title: "System Error",
+			Msg:   "Failed to generate session ID",
 			Link:  "/server",
-			Btn:   "返回重试",
+			Btn:   "Retry",
 		}, true)
 		return
 	}
@@ -553,10 +557,10 @@ func (cp *commonPage) createFM(c *gin.Context) {
 	if err := rpc.BeaconHandlerSingleton.CreateStream(streamId); err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusServiceUnavailable,
-			Title: "请求失败",
+			Title: "Service Unavailable",
 			Msg:   err.Error(),
 			Link:  "/server",
-			Btn:   "返回重试",
+			Btn:   "Retry",
 		}, true)
 		return
 	}
@@ -565,11 +569,11 @@ func (cp *commonPage) createFM(c *gin.Context) {
 	if err != nil {
 		rpc.BeaconHandlerSingleton.CloseStream(streamId)
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusForbidden,
-			Title: "请求失败",
-			Msg:   "请求参数有误：" + err.Error(),
+			Code:  http.StatusBadRequest,
+			Title: "Bad Request",
+			Msg:   "Invalid request parameters: " + err.Error(),
 			Link:  "/server",
-			Btn:   "返回重试",
+			Btn:   "Retry",
 		}, true)
 		return
 	}
@@ -580,11 +584,11 @@ func (cp *commonPage) createFM(c *gin.Context) {
 	if server == nil || server.TaskStream == nil {
 		rpc.BeaconHandlerSingleton.CloseStream(streamId)
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusForbidden,
-			Title: "请求失败",
-			Msg:   "服务器不存在或处于离线状态",
+			Code:  http.StatusServiceUnavailable,
+			Title: "Service Unavailable",
+			Msg:   "Server not found or offline",
 			Link:  "/server",
-			Btn:   "返回重试",
+			Btn:   "Retry",
 		}, true)
 		return
 	}
@@ -598,11 +602,11 @@ func (cp *commonPage) createFM(c *gin.Context) {
 	}); err != nil {
 		rpc.BeaconHandlerSingleton.CloseStream(streamId)
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusForbidden,
-			Title: "请求失败",
-			Msg:   "Agent信令下发失败",
+			Code:  http.StatusBadGateway,
+			Title: "Bad Gateway",
+			Msg:   "Failed to send task to agent",
 			Link:  "/server",
-			Btn:   "返回重试",
+			Btn:   "Retry",
 		}, true)
 		return
 	}

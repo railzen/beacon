@@ -22,8 +22,8 @@ func (v *apiV1) serve() {
 		MemberOnly: true,
 		AllowAPI:   true,
 		IsPage:     false,
-		Msg:        "访问此接口需要认证",
-		Btn:        "点此登录",
+		Msg:        "Authentication required",
+		Btn:        "Login",
 		Redirect:   "/login",
 	}))
 	r.GET("/server/list", v.serverList)
@@ -35,8 +35,8 @@ func (v *apiV1) serve() {
 		MemberOnly: false,
 		IsPage:     false,
 		AllowAPI:   true,
-		Msg:        "访问此接口需要认证",
-		Btn:        "点此登录",
+		Msg:        "Authentication required",
+		Btn:        "Login",
 		Redirect:   "/login",
 	}))
 	mr.Use(mygin.ValidateViewPassword(mygin.ValidateViewPasswordOption{
@@ -126,7 +126,7 @@ func (v *apiV1) monitorHistoriesById(c *gin.Context) {
 	idStr := c.Param("id")
 	id, err := strconv.ParseUint(idStr, 10, 64)
 	if err != nil {
-		c.AbortWithStatusJSON(400, gin.H{"code": 400, "message": "id参数错误"})
+		c.AbortWithStatusJSON(400, gin.H{"code": 400, "message": "Invalid server ID"})
 		return
 	}
 	singleton.ServerLock.RLock()
@@ -135,7 +135,7 @@ func (v *apiV1) monitorHistoriesById(c *gin.Context) {
 	if !ok {
 		c.AbortWithStatusJSON(404, gin.H{
 			"code":    404,
-			"message": "id不存在",
+			"message": "Server not found",
 		})
 		return
 	}
@@ -145,9 +145,14 @@ func (v *apiV1) monitorHistoriesById(c *gin.Context) {
 	authorized := isMember || isViewPasswordVerfied
 
 	if server.HideForGuest && !authorized {
-		c.AbortWithStatusJSON(404, gin.H{"code": 404, "message": "id不存在"})
+		c.AbortWithStatusJSON(404, gin.H{"code": 404, "message": "Server not found"})
 		return
 	}
 
-	c.JSON(200, singleton.MonitorAPI.GetMonitorHistories(map[string]any{"server_id": server.ID}))
+	resp := singleton.MonitorAPI.GetMonitorHistories(map[string]any{"server_id": server.ID})
+	statusCode := 200
+	if resp.Code != 0 {
+		statusCode = resp.Code
+	}
+	c.JSON(statusCode, resp)
 }

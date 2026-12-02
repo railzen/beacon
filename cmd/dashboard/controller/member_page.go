@@ -25,8 +25,8 @@ func (mp *memberPage) serve() {
 	mr.Use(mygin.Authorize(mygin.AuthorizeOption{
 		MemberOnly: true,
 		IsPage:     true,
-		Msg:        "[[i18n:YouAreNotAuthorized]]",
-		Btn:        "[[i18n:Login]]",
+		Msg:        "Authentication required",
+		Btn:        "Login",
 		Redirect:   "/login",
 	}))
 	mr.GET("/server", mp.server)

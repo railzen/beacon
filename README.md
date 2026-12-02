@@ -1,6 +1,6 @@
 <div align="center">
   <br>
-  <img width="360" style="max-width:80%" src="agent/web/brand.svg" alt="BEACON" title="BEACON">
+  <img width="360" style="max-width:80%" src="agent/web/brand.svg" alt="Beacon" title="Beacon">
   </br>
   <br>
     <a href="https://github.com/railzen/beacon" target="_blank"><img alt="GitHub release (with filter)" src="https://img.shields.io/github/v/release/railzen/beacon?color=brightgreen&style=for-the-badge&logo=github&label=Dashboard"></a>

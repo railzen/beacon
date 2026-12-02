@@ -173,7 +173,7 @@ func (c *Config) Read(path string) error {
 	}
 
 	if c.Site.Brand == "" {
-		c.Site.Brand = "BEACON"
+		c.Site.Brand = "Beacon"
 	}
 
 	if c.Site.CookieName == "" {
@@ -300,17 +300,17 @@ func (c *Config) LoginAvailable() bool {
 // ValidateLoginConfig 校验登录方式配置是否合法。
 func (c *Config) ValidateLoginConfig() error {
 	if !c.LoginAvailable() {
-		return errors.New("至少需要启用一种登录方式")
+		return errors.New("at least one login method must be enabled")
 	}
 	if c.Oauth2.DisableOauthLogin && !c.PasswordLoginActive() {
-		return errors.New("禁用 OAuth 登录前必须先启用并配置密码登录")
+		return errors.New("password login must be enabled and configured before disabling OAuth login")
 	}
 	if !c.Site.DisablePasswordLogin {
 		if !c.hasPasswordAdminList() {
-			return errors.New("启用密码登录时必须配置至少一个管理员用户名")
+			return errors.New("at least one admin username must be configured when password login is enabled")
 		}
 		if !c.hasAdminPassword() {
-			return errors.New("启用密码登录时必须设置管理员密码")
+			return errors.New("admin password must be set when password login is enabled")
 		}
 	}
 	return nil

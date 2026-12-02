@@ -17,10 +17,20 @@ func writeAPI(c *gin.Context, result interface{}) {
 	})
 }
 
+func writeAPIError(c *gin.Context, code int, message string) {
+	if code < http.StatusBadRequest {
+		code = http.StatusInternalServerError
+	}
+	c.JSON(code, model.Response{
+		Code:    code,
+		Message: message,
+	})
+}
+
 func serveLanguageCatalog(c *gin.Context) {
 	catalog, err := singleton.LanguageCatalog()
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusInternalServerError, Message: "语言列表读取失败"})
+		writeAPIError(c, http.StatusInternalServerError, "Failed to load language catalog")
 		return
 	}
 	site := singleton.Conf.Language
@@ -37,11 +47,11 @@ func serveLanguageFile(c *gin.Context) {
 	code := c.Param("code")
 	messages, ok, err := singleton.LanguageMessages(code)
 	if err != nil {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusInternalServerError, Message: "翻译文件读取失败"})
+		writeAPIError(c, http.StatusInternalServerError, "Failed to load language file")
 		return
 	}
 	if !ok {
-		c.JSON(http.StatusOK, model.Response{Code: http.StatusNotFound, Message: "语言不存在"})
+		writeAPIError(c, http.StatusNotFound, "Language not found")
 		return
 	}
 	writeAPI(c, gin.H{

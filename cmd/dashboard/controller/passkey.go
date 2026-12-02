@@ -103,7 +103,7 @@ func passkeyRPFromRequest(c *gin.Context) (passkeyRP, error) {
 	}
 	// WebAuthn 不允许以 IP 作为 RPID
 	if hostname == "" || net.ParseIP(strings.Trim(hostname, "[]")) != nil || protocol.ValidateRPID(hostname) != nil {
-		return passkeyRP{}, errors.New("通行密钥需要通过 HTTPS 域名访问面板")
+		return passkeyRP{}, errors.New("Passkey requires accessing the dashboard via an HTTPS domain")
 	}
 	// 浏览器只在安全上下文中提供 WebAuthn：除 http://localhost 外均为 HTTPS
 	scheme := "https"
@@ -248,14 +248,14 @@ func beginPasskeyAssertion(c *gin.Context, purpose passkeyPurpose, binding strin
 	}
 	wa, err := newPasskeyWebAuthn(rp)
 	if err != nil {
-		return nil, passkeyFail("通行密钥需要通过 HTTPS 域名访问面板", err)
+		return nil, passkeyFail("Passkey requires accessing the dashboard via an HTTPS domain", err)
 	}
 	rows, creds, err := loadPasskeysForRP(rp.ID)
 	if err != nil {
-		return nil, passkeyFail("读取通行密钥失败", err)
+		return nil, passkeyFail("Failed to load passkeys", err)
 	}
 	if len(creds) == 0 {
-		return nil, errors.New("通行密钥登陆失败")
+		return nil, errors.New("Passkey login failed")
 	}
 
 	var (
@@ -267,12 +267,12 @@ func beginPasskeyAssertion(c *gin.Context, purpose passkeyPurpose, binding strin
 	} else {
 		handle, decodeErr := base64.RawURLEncoding.DecodeString(rows[0].UserHandle)
 		if decodeErr != nil {
-			return nil, passkeyFail("通行密钥验证失败，请重试", decodeErr)
+			return nil, passkeyFail("Passkey verification failed, please try again", decodeErr)
 		}
 		assertion, session, err = wa.BeginLogin(&passkeyAccount{handle: handle, creds: creds})
 	}
 	if err != nil {
-		return nil, passkeyFail("通行密钥需要通过 HTTPS 域名访问面板", err)
+		return nil, passkeyFail("Passkey requires accessing the dashboard via an HTTPS domain", err)
 	}
 	storePasskeyCeremony(&passkeyCeremony{Purpose: purpose, Binding: binding, Session: *session})
 	return assertion, nil
@@ -281,26 +281,26 @@ func beginPasskeyAssertion(c *gin.Context, purpose passkeyPurpose, binding strin
 // finishPasskeyAssertion 校验客户端回传的断言，成功时更新签名计数与最近使用时间并返回对应的通行密钥。
 func finishPasskeyAssertion(c *gin.Context, payload string, purpose passkeyPurpose, binding string) (*model.Passkey, error) {
 	if payload == "" || len(payload) > passkeyMaxPayloadBytes {
-		return nil, errors.New("通行密钥验证失败，请重试")
+		return nil, errors.New("Passkey verification failed, please try again")
 	}
 	parsed, err := protocol.ParseCredentialRequestResponseBytes([]byte(payload))
 	if err != nil {
-		return nil, passkeyFail("通行密钥验证失败，请重试", err)
+		return nil, passkeyFail("Passkey verification failed, please try again", err)
 	}
 	ce, ok := consumePasskeyCeremony(parsed.Response.CollectedClientData.Challenge, purpose, binding)
 	if !ok {
-		return nil, errors.New("通行密钥验证已过期，请重试")
+		return nil, errors.New("Passkey verification expired, please try again")
 	}
 	rp, err := passkeyRPFromRequest(c)
 	if err != nil {
 		return nil, err
 	}
 	if ce.Session.RelyingPartyID != rp.ID {
-		return nil, errors.New("通行密钥验证失败，请重试")
+		return nil, errors.New("Passkey verification failed, please try again")
 	}
 	wa, err := newPasskeyWebAuthn(rp)
 	if err != nil {
-		return nil, passkeyFail("通行密钥需要通过 HTTPS 域名访问面板", err)
+		return nil, passkeyFail("Passkey requires accessing the dashboard via an HTTPS domain", err)
 	}
 
 	passkeyMutationMu.Lock()
@@ -308,7 +308,7 @@ func finishPasskeyAssertion(c *gin.Context, payload string, purpose passkeyPurpo
 
 	rows, creds, err := loadPasskeysForRP(rp.ID)
 	if err != nil {
-		return nil, passkeyFail("读取通行密钥失败", err)
+		return nil, passkeyFail("Failed to load passkeys", err)
 	}
 	credentialID := base64.RawURLEncoding.EncodeToString(parsed.RawID)
 	var matched *model.Passkey
@@ -319,7 +319,7 @@ func finishPasskeyAssertion(c *gin.Context, payload string, purpose passkeyPurpo
 		}
 	}
 	if matched == nil {
-		return nil, passkeyFail("通行密钥登陆失败", errors.New("unknown credential id"))
+		return nil, passkeyFail("Passkey login failed", errors.New("unknown credential id"))
 	}
 
 	var validated *webauthn.Credential
@@ -340,15 +340,15 @@ func finishPasskeyAssertion(c *gin.Context, payload string, purpose passkeyPurpo
 		validated, err = wa.ValidateLogin(&passkeyAccount{handle: ce.Session.UserID, creds: creds}, ce.Session, parsed)
 	}
 	if err != nil {
-		return nil, passkeyFail("通行密钥验证失败，请重试", err)
+		return nil, passkeyFail("Passkey verification failed, please try again", err)
 	}
 	if validated.Authenticator.CloneWarning {
-		return nil, passkeyFail("通行密钥签名计数异常，可能已被复制，请删除后重新添加", errors.New("sign count regressed"))
+		return nil, passkeyFail("Passkey sign count anomaly detected; it may be cloned, please remove and re-register", errors.New("sign count regressed"))
 	}
 
 	data, err := json.Marshal(validated)
 	if err != nil {
-		return nil, passkeyFail("通行密钥验证失败，请重试", err)
+		return nil, passkeyFail("Passkey verification failed, please try again", err)
 	}
 	now := time.Now()
 	if err := singleton.DB.Model(&model.Passkey{}).Where("id = ?", matched.ID).Updates(map[string]any{
@@ -356,7 +356,7 @@ func finishPasskeyAssertion(c *gin.Context, payload string, purpose passkeyPurpo
 		"last_used_at": now,
 	}).Error; err != nil {
 		// 签名计数用于发现被复制的认证器，写入失败时拒绝本次验证，避免计数回退
-		return nil, passkeyFail("保存通行密钥状态失败，请稍后重试", err)
+		return nil, passkeyFail("Failed to save passkey state, please try again later", err)
 	}
 	matched.LastUsedAt = &now
 	return matched, nil
@@ -370,34 +370,34 @@ func beginPasskeyRegistration(c *gin.Context, binding, login, name string) (*pro
 	}
 	wa, err := newPasskeyWebAuthn(rp)
 	if err != nil {
-		return nil, passkeyFail("通行密钥需要通过 HTTPS 域名访问面板", err)
+		return nil, passkeyFail("Passkey requires accessing the dashboard via an HTTPS domain", err)
 	}
 	var total int64
 	if err := singleton.DB.Model(&model.Passkey{}).Count(&total).Error; err != nil {
-		return nil, passkeyFail("读取通行密钥失败", err)
+		return nil, passkeyFail("Failed to load passkeys", err)
 	}
 	if total >= passkeyMaxCount {
-		return nil, fmt.Errorf("最多只能添加 %d 个通行密钥", passkeyMaxCount)
+		return nil, fmt.Errorf("Up to %d passkeys can be registered", passkeyMaxCount)
 	}
 	_, creds, err := loadPasskeysForRP(rp.ID)
 	if err != nil {
-		return nil, passkeyFail("读取通行密钥失败", err)
+		return nil, passkeyFail("Failed to load passkeys", err)
 	}
 	handle, err := existingPasskeyHandle()
 	if err != nil {
-		return nil, passkeyFail("读取通行密钥失败", err)
+		return nil, passkeyFail("Failed to load passkeys", err)
 	}
 	if handle == nil {
 		handle = make([]byte, passkeyUserHandleBytes)
 		if _, err := rand.Read(handle); err != nil {
-			return nil, passkeyFail("生成通行密钥失败", err)
+			return nil, passkeyFail("Failed to generate passkey", err)
 		}
 	}
 	account := &passkeyAccount{handle: handle, login: login, creds: creds}
 	creation, session, err := wa.BeginRegistration(account,
 		webauthn.WithExclusions(webauthn.Credentials(creds).CredentialDescriptors()))
 	if err != nil {
-		return nil, passkeyFail("通行密钥需要通过 HTTPS 域名访问面板", err)
+		return nil, passkeyFail("Passkey requires accessing the dashboard via an HTTPS domain", err)
 	}
 	storePasskeyCeremony(&passkeyCeremony{
 		Purpose:   passkeyPurposeRegister,
@@ -412,34 +412,34 @@ func beginPasskeyRegistration(c *gin.Context, binding, login, name string) (*pro
 // finishPasskeyRegistration 校验注册结果并保存通行密钥。
 func finishPasskeyRegistration(c *gin.Context, binding string, payload []byte) (*model.Passkey, error) {
 	if len(payload) == 0 || len(payload) > passkeyMaxPayloadBytes {
-		return nil, errors.New("通行密钥验证失败，请重试")
+		return nil, errors.New("Passkey verification failed, please try again")
 	}
 	parsed, err := protocol.ParseCredentialCreationResponseBytes(payload)
 	if err != nil {
-		return nil, passkeyFail("通行密钥验证失败，请重试", err)
+		return nil, passkeyFail("Passkey verification failed, please try again", err)
 	}
 	ce, ok := consumePasskeyCeremony(parsed.Response.CollectedClientData.Challenge, passkeyPurposeRegister, binding)
 	if !ok {
-		return nil, errors.New("通行密钥验证已过期，请重试")
+		return nil, errors.New("Passkey verification expired, please try again")
 	}
 	rp, err := passkeyRPFromRequest(c)
 	if err != nil {
 		return nil, err
 	}
 	if ce.Session.RelyingPartyID != rp.ID {
-		return nil, errors.New("通行密钥验证失败，请重试")
+		return nil, errors.New("Passkey verification failed, please try again")
 	}
 	wa, err := newPasskeyWebAuthn(rp)
 	if err != nil {
-		return nil, passkeyFail("通行密钥需要通过 HTTPS 域名访问面板", err)
+		return nil, passkeyFail("Passkey requires accessing the dashboard via an HTTPS domain", err)
 	}
 	cred, err := wa.CreateCredential(&passkeyAccount{handle: ce.Session.UserID, login: ce.UserLogin}, ce.Session, parsed)
 	if err != nil {
-		return nil, passkeyFail("通行密钥注册失败，请重试", err)
+		return nil, passkeyFail("Passkey registration failed, please try again", err)
 	}
 	data, err := json.Marshal(cred)
 	if err != nil {
-		return nil, passkeyFail("通行密钥注册失败，请重试", err)
+		return nil, passkeyFail("Passkey registration failed, please try again", err)
 	}
 
 	passkeyMutationMu.Lock()
@@ -448,17 +448,17 @@ func finishPasskeyRegistration(c *gin.Context, binding string, payload []byte) (
 	// 全站共用一个用户句柄：注册期间若已有其他句柄的通行密钥写入，要求重试
 	handle, err := existingPasskeyHandle()
 	if err != nil {
-		return nil, passkeyFail("读取通行密钥失败", err)
+		return nil, passkeyFail("Failed to load passkeys", err)
 	}
 	if handle != nil && subtle.ConstantTimeCompare(handle, ce.Session.UserID) != 1 {
-		return nil, errors.New("通行密钥状态已变化，请重试")
+		return nil, errors.New("Passkey state changed, please try again")
 	}
 	var total int64
 	if err := singleton.DB.Model(&model.Passkey{}).Count(&total).Error; err != nil {
-		return nil, passkeyFail("读取通行密钥失败", err)
+		return nil, passkeyFail("Failed to load passkeys", err)
 	}
 	if total >= passkeyMaxCount {
-		return nil, fmt.Errorf("最多只能添加 %d 个通行密钥", passkeyMaxCount)
+		return nil, fmt.Errorf("Up to %d passkeys can be registered", passkeyMaxCount)
 	}
 
 	row := &model.Passkey{
@@ -472,10 +472,10 @@ func finishPasskeyRegistration(c *gin.Context, binding string, payload []byte) (
 	var dup int64
 	singleton.DB.Unscoped().Model(&model.Passkey{}).Where("credential_id = ?", row.CredentialID).Count(&dup)
 	if dup > 0 {
-		return nil, errors.New("该通行密钥已添加")
+		return nil, errors.New("This passkey is already registered")
 	}
 	if err := singleton.DB.Create(row).Error; err != nil {
-		return nil, passkeyFail("保存通行密钥失败，请稍后重试", err)
+		return nil, passkeyFail("Failed to save passkey, please try again later", err)
 	}
 	singleton.RefreshPasskeyCount()
 	return row, nil
@@ -484,23 +484,23 @@ func finishPasskeyRegistration(c *gin.Context, binding string, payload []byte) (
 // verifySessionPasskey 校验当前会话提交的通行密钥断言，用于代替动态验证码完成二次验证。
 // 与 verifySessionTwoFactor 共用每会话试错计数。通过时返回空字符串。
 func verifySessionPasskey(c *gin.Context, assertion string) string {
-	const tooManyFailures = "验证码错误次数过多，请重新登录后再试"
+	const tooManyFailures = "Too many failed verification attempts, please log in again"
 	if !singleton.PasskeyEnabled() {
-		return "未添加通行密钥"
+		return "No passkey registered"
 	}
 	if strings.TrimSpace(assertion) == "" {
-		return "请完成通行密钥验证"
+		return "Please complete passkey verification"
 	}
 	// 通行密钥只代替 TOTP：未绑定 TOTP（未开启双重验证）时一律拒绝
 	if !singleton.Conf.TwoFactorActive() {
-		return "双重验证未启用"
+		return "Two-factor authentication is not enabled"
 	}
 	if mygin.TwoFactorGrantLocked(c) {
 		return tooManyFailures
 	}
 	binding, ok := passkeySessionBinding(c)
 	if !ok {
-		return "当前登录会话不支持二次验证"
+		return "Current login session does not support two-factor verification"
 	}
 	if _, err := finishPasskeyAssertion(c, assertion, passkeyPurposeSessionVerify, binding); err != nil {
 		if mygin.RecordTwoFactorGrantFailure(c) <= 0 {

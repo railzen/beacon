@@ -79,7 +79,7 @@ func (n *Notification) reqMethod() (string, error) {
 	case NotificationRequestMethodGET:
 		return http.MethodGet, nil
 	}
-	return "", errors.New("不支持的请求方式")
+	return "", errors.New("unsupported request method")
 }
 
 func (ns *NotificationServerBundle) reqBody(message string) (string, error) {
@@ -104,7 +104,7 @@ func (ns *NotificationServerBundle) reqBody(message string) (string, error) {
 		}
 		return params.Encode(), nil
 	}
-	return "", errors.New("不支持的请求类型")
+	return "", errors.New("unsupported request type")
 }
 
 func (n *Notification) setContentType(req *http.Request) {
@@ -141,7 +141,7 @@ func (ns *NotificationServerBundle) Send(message string) error {
 	case NotificationTypeEmail:
 		return ns.sendEmail(message)
 	default:
-		return errors.New("不支持的通知方式类型")
+		return errors.New("unsupported notification type")
 	}
 }
 
@@ -258,7 +258,7 @@ func (ns *NotificationServerBundle) replaceParamsInString(str string, message st
 func (ns *NotificationServerBundle) sendTelegram(message string) error {
 	n := ns.Notification
 	if n.TelegramToken == "" || n.TelegramChatID == "" {
-		return errors.New("Telegram Token 和会话 ID 不能为空")
+		return errors.New("Telegram token and chat ID are required")
 	}
 	endpoint := "https://api.telegram.org/bot" + url.PathEscape(n.TelegramToken) + "/sendMessage"
 	client := *utils.HttpClient
@@ -274,7 +274,7 @@ func (ns *NotificationServerBundle) sendTelegram(message string) error {
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return fmt.Errorf("Telegram 返回 HTTP %d", response.StatusCode)
+		return fmt.Errorf("Telegram returned HTTP %d", response.StatusCode)
 	}
 	return nil
 }
@@ -283,15 +283,15 @@ func (ns *NotificationServerBundle) sendEmail(message string) error {
 	n := ns.Notification
 	if n.SMTPHost == "" || n.SMTPPort < 1 || n.SMTPPort > 65535 ||
 		n.SMTPUsername == "" || n.SMTPPassword == "" || n.EmailTo == "" {
-		return errors.New("邮件通知需要有效的 SMTP 地址、端口、用户名、密码和目标邮箱地址")
+		return errors.New("email notification requires valid SMTP host, port, username, password, and recipient address")
 	}
 	to, err := mail.ParseAddress(n.EmailTo)
 	if err != nil {
-		return errors.New("目标邮箱地址格式不正确")
+		return errors.New("invalid recipient email address")
 	}
 	from, err := mail.ParseAddress(n.SMTPUsername)
 	if err != nil {
-		return errors.New("SMTP 用户名必须是有效的发件邮箱地址")
+		return errors.New("SMTP username must be a valid sender email address")
 	}
 
 	address := net.JoinHostPort(n.SMTPHost, strconv.Itoa(n.SMTPPort))
@@ -320,7 +320,7 @@ func (ns *NotificationServerBundle) sendEmail(message string) error {
 	}
 	ok, methods := client.Extension("AUTH")
 	if !ok {
-		return errors.New("SMTP 服务器不支持身份认证")
+		return errors.New("SMTP server does not support authentication")
 	}
 	var auth smtp.Auth
 	switch {
@@ -329,10 +329,10 @@ func (ns *NotificationServerBundle) sendEmail(message string) error {
 	case strings.Contains(strings.ToUpper(methods), "LOGIN"):
 		auth = notificationSMTPLoginAuth{n.SMTPUsername, n.SMTPPassword}
 	default:
-		return fmt.Errorf("SMTP 服务器不支持 PLAIN 或 LOGIN 认证：%s", methods)
+		return fmt.Errorf("SMTP server does not support PLAIN or LOGIN authentication: %s", methods)
 	}
 	if err := client.Auth(auth); err != nil {
-		return fmt.Errorf("SMTP 身份认证失败：%w", err)
+		return fmt.Errorf("SMTP authentication failed: %w", err)
 	}
 	if err := client.Mail(from.Address); err != nil {
 		return err
@@ -384,6 +384,6 @@ func (a notificationSMTPLoginAuth) Next(challenge []byte, more bool) ([]byte, er
 	case strings.Contains(strings.ToLower(string(challenge)), "password"):
 		return []byte(a.password), nil
 	default:
-		return nil, fmt.Errorf("未知的 SMTP LOGIN 验证步骤：%s", challenge)
+		return nil, fmt.Errorf("unknown SMTP LOGIN challenge: %s", challenge)
 	}
 }

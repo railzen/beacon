@@ -116,7 +116,7 @@ table.ui.basic.table th:nth-child(5) {
             }).catch(err => {
                 $.suiAlert({
                     title: '',
-                    description: err,
+                    description: extractAjaxError(err),
                     type: 'error',
                     time: '3',
                     position: 'top-center',
@@ -167,7 +167,7 @@ table.ui.basic.table th:nth-child(5) {
             }).catch(err => {
                 $.suiAlert({
                     title: '',
-                    description: err,
+                    description: extractAjaxError(err),
                     type: 'error',
                     time: '3',
                     position: 'top-center',

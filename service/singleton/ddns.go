@@ -46,7 +46,7 @@ func GetDDNSProvidersFromProfiles(profileId []uint64, ip *ddns2.IP) ([]*ddns2.Pr
 			profiles = append(profiles, profile)
 		} else {
 			ddnsCacheLock.RUnlock()
-			return nil, fmt.Errorf("无法找到DDNS配置 ID %d", id)
+			return nil, fmt.Errorf("DDNS profile ID %d not found", id)
 		}
 	}
 	ddnsCacheLock.RUnlock()
@@ -68,7 +68,7 @@ func GetDDNSProvidersFromProfiles(profileId []uint64, ip *ddns2.IP) ([]*ddns2.Pr
 			provider.Setter = &tencentcloud.Provider{SecretId: profile.AccessID, SecretKey: profile.AccessSecret}
 			providers = append(providers, provider)
 		default:
-			return nil, fmt.Errorf("无法找到配置的DDNS提供者ID %d", profile.Provider)
+			return nil, fmt.Errorf("DDNS provider ID %d not found", profile.Provider)
 		}
 	}
 	return providers, nil

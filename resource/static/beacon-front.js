@@ -14,7 +14,7 @@
     try {
       data = JSON.parse(xhr.responseText || "{}");
     } catch (err) {
-      throw new Error("响应不是 JSON");
+      throw new Error("Response is not JSON");
     }
     if (xhr.status < 200 || xhr.status >= 300) {
       throw new Error((data && data.message) || ("HTTP " + xhr.status));

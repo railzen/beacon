@@ -131,18 +131,18 @@ func (oa *oauth2controller) serve() {
 // newChallenge 为前端提供一个新的一次性登录挑战（供登录失败后无刷新重试使用）
 func (oa *oauth2controller) newChallenge(c *gin.Context) {
 	if !allowAuthRateLimitedCheck(c) {
-		c.JSON(http.StatusTooManyRequests, gin.H{"error": "too many requests"})
+		writeAPIError(c, http.StatusTooManyRequests, "Too many requests")
 		return
 	}
 
 	loginChallengeID, err := utils.GenerateRandomString(24)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate challenge"})
+		writeAPIError(c, http.StatusInternalServerError, "Failed to generate challenge")
 		return
 	}
 	loginChallenge, err := utils.GenerateRandomString(32)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate challenge"})
+		writeAPIError(c, http.StatusInternalServerError, "Failed to generate challenge")
 		return
 	}
 	singleton.Cache.Set(loginChallengeCachePrefix+loginChallengeID, loginChallenge, loginChallengeTTL)
@@ -187,9 +187,9 @@ func (oa *oauth2controller) passwordLogin(c *gin.Context) {
 	if !singleton.Conf.PasswordLoginActive() {
 		audit.Record(c, audit.TypeAuth, "Password login failed", "password login is disabled")
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  400,
-			Title: "登录失败",
-			Msg:   "不支持的登陆方式",
+			Code:  http.StatusForbidden,
+			Title: "Login Failed",
+			Msg:   "Unsupported login method",
 		}, true)
 		return
 	}
@@ -307,7 +307,7 @@ func (oa *oauth2controller) issuePasswordSession(c *gin.Context, user *model.Use
 	sessionToken, err := utils.NewSessionToken()
 	if err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code: 400, Title: "登录失败", Msg: "系统错误",
+			Code: http.StatusInternalServerError, Title: "Login Failed", Msg: "Internal server error",
 		}, true)
 		return
 	}
@@ -316,7 +316,7 @@ func (oa *oauth2controller) issuePasswordSession(c *gin.Context, user *model.Use
 
 	if err := user.SavePasswordSession(singleton.DB); err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code: 400, Title: "登录失败", Msg: "系统错误",
+			Code: http.StatusInternalServerError, Title: "Login Failed", Msg: "Internal server error",
 		}, true)
 		return
 	}
@@ -336,14 +336,14 @@ func (oa *oauth2controller) issuePasswordSession(c *gin.Context, user *model.Use
 // 显示统一登录失败页面
 func showLoginFailed(c *gin.Context) {
 	mygin.ShowErrorPage(c, mygin.ErrInfo{
-		Code: 403, Title: "用户名或密码错误", Msg: "用户名或密码错误",
+		Code: http.StatusUnauthorized, Title: "Login Failed", Msg: "Invalid username or password",
 	}, true)
 }
 
 // 显示统一登录失败页面
 func showLoginRuleFailed(c *gin.Context) {
 	mygin.ShowErrorPage(c, mygin.ErrInfo{
-		Code: 400, Title: "登陆失败", Msg: "非法请求，请稍后再试",
+		Code: http.StatusTooManyRequests, Title: "Login Failed", Msg: "Too many requests, please try again later",
 	}, true)
 }
 
@@ -553,8 +553,8 @@ func (oa *oauth2controller) getCommonOauth2Config(c *gin.Context) *oauth2.Config
 		provider, err := oa.getOIDCProvider(c.Request.Context(), singleton.Conf.Oauth2.OidcIssuer)
 		if err != nil {
 			mygin.ShowErrorPage(c, mygin.ErrInfo{
-				Code:  http.StatusBadRequest,
-				Title: fmt.Sprintf("Cannot get OIDC infomaion from issuer from %s", singleton.Conf.Oauth2.OidcIssuer),
+				Code:  http.StatusBadGateway,
+				Title: fmt.Sprintf("Failed to get OIDC information from issuer %s", singleton.Conf.Oauth2.OidcIssuer),
 				Msg:   err.Error(),
 			}, true)
 			return nil
@@ -608,16 +608,16 @@ func (oa *oauth2controller) login(c *gin.Context) {
 	if singleton.Conf.Oauth2.DisableOauthLogin {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusForbidden,
-			Title: "登录失败",
-			Msg:   "不支持的登陆方式",
+			Title: "Login Failed",
+			Msg:   "Unsupported login method",
 		}, true)
 		return
 	}
 	if !allowAuthRateLimitedCheck(c) {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusTooManyRequests,
-			Title: "登录失败",
-			Msg:   "请求过于频繁，请稍后再试",
+			Title: "Login Failed",
+			Msg:   "Too many requests, please try again later",
 		}, true)
 		return
 	}
@@ -625,8 +625,8 @@ func (oa *oauth2controller) login(c *gin.Context) {
 	randomString, err := utils.GenerateRandomString(32)
 	if err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusBadRequest,
-			Title: "Something Wrong",
+			Code:  http.StatusInternalServerError,
+			Title: "Login Failed",
 			Msg:   err.Error(),
 		}, true)
 		return
@@ -652,16 +652,16 @@ func (oa *oauth2controller) callback(c *gin.Context) {
 	if singleton.Conf.Oauth2.DisableOauthLogin {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusForbidden,
-			Title: "登录失败",
-			Msg:   "不支持的登陆方式",
+			Title: "Login Failed",
+			Msg:   "Unsupported login method",
 		}, true)
 		return
 	}
 	if !allowAuthRateLimitedCheck(c) {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusTooManyRequests,
-			Title: "登录失败",
-			Msg:   "请求过于频繁，请稍后再试",
+			Title: "Login Failed",
+			Msg:   "Too many requests, please try again later",
 		}, true)
 		return
 	}
@@ -672,7 +672,7 @@ func (oa *oauth2controller) callback(c *gin.Context) {
 	stateParam := strings.TrimSpace(c.Query("state"))
 	codeParam := strings.TrimSpace(c.Query("code"))
 	if stateKey == "" || stateParam == "" || codeParam == "" {
-		err = errors.New("非法的登录方式")
+		err = errors.New("invalid login state")
 	}
 	if err == nil {
 		cacheKey := fmt.Sprintf("%s%s", model.CacheKeyOauth2State, stateKey)
@@ -681,7 +681,7 @@ func (oa *oauth2controller) callback(c *gin.Context) {
 		// 拆分为 state|host，校验 state 匹配且当前请求 Host 与发起时一致（见 login 处注释）。
 		cachedState, cachedHost, _ := strings.Cut(cachedValue, "|")
 		if !ok || cachedState == "" || cachedState != stateParam || cachedHost == "" || cachedHost != c.Request.Host {
-			err = errors.New("非法的登录方式")
+			err = errors.New("invalid login state")
 		} else {
 			singleton.Cache.Delete(cacheKey)
 			c.SetSameSite(http.SameSiteLaxMode)
@@ -692,8 +692,8 @@ func (oa *oauth2controller) callback(c *gin.Context) {
 		audit.Record(c, audit.TypeAuth, "OAuth login failed", "failed to complete OAuth authentication")
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusBadRequest,
-			Title: "登录失败",
-			Msg:   "登录过程中发生错误，请稍后重试",
+			Title: "Login Failed",
+			Msg:   "An error occurred during login, please try again",
 		}, true)
 		return
 	}
@@ -780,15 +780,15 @@ func (oa *oauth2controller) callback(c *gin.Context) {
 		}
 	}
 	if err == nil && user.Login == "" {
-		err = errors.New("获取用户信息失败")
+		err = errors.New("failed to fetch user info")
 	}
 
 	if err != nil || user.Login == "" {
 		audit.Record(c, audit.TypeAuth, "OAuth login failed", "failed to complete OAuth authentication")
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusBadRequest,
-			Title: "登录失败",
-			Msg:   "登录过程中发生错误，请稍后重试",
+			Code:  http.StatusUnauthorized,
+			Title: "Login Failed",
+			Msg:   "An error occurred during login, please try again",
 		}, true)
 		return
 	}
@@ -807,9 +807,9 @@ func (oa *oauth2controller) callback(c *gin.Context) {
 	if !isAdmin {
 		audit.Record(c, audit.TypeAuth, "OAuth login failed", "user is not an administrator: "+user.Login)
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusBadRequest,
-			Title: "登录失败",
-			Msg:   fmt.Sprintf("错误信息：%s", "该用户不是本站点管理员，无法登录"),
+			Code:  http.StatusForbidden,
+			Title: "Login Failed",
+			Msg:   "User is not an administrator of this site",
 		}, true)
 		return
 	}
@@ -826,8 +826,8 @@ func (oa *oauth2controller) beginTwoFactor(c *gin.Context, user model.User, meth
 	ticket, err := utils.GenerateRandomString(48)
 	if err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusBadRequest,
-			Title: "Something wrong",
+			Code:  http.StatusInternalServerError,
+			Title: "Login Failed",
 			Msg:   err.Error(),
 		}, true)
 		return
@@ -855,8 +855,8 @@ func (oa *oauth2controller) issueOAuthSession(c *gin.Context, user *model.User) 
 	sessionToken, err := utils.NewSessionToken()
 	if err != nil {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
-			Code:  http.StatusBadRequest,
-			Title: "Something wrong",
+			Code:  http.StatusInternalServerError,
+			Title: "Login Failed",
 			Msg:   err.Error(),
 		}, true)
 		return
@@ -879,20 +879,20 @@ func (oa *oauth2controller) twoFactorVerify(c *gin.Context) {
 	if !singleton.Conf.TwoFactorActive() {
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusForbidden,
-			Title: "登录失败",
-			Msg:   "不支持的登陆方式",
+			Title: "Login Failed",
+			Msg:   "Unsupported login method",
 		}, true)
 		return
 	}
 	if !allowAuthRateLimitedCheck(c) {
-		oa.renderTwoFactor(c, http.StatusTooManyRequests, strings.TrimSpace(c.PostForm("ticket")), "请求过于频繁，请稍后再试")
+		oa.renderTwoFactor(c, http.StatusTooManyRequests, strings.TrimSpace(c.PostForm("ticket")), "Too many requests, please try again later")
 		return
 	}
 
 	ticket := strings.TrimSpace(c.PostForm("ticket"))
 	code := strings.TrimSpace(c.PostForm("otp"))
 	if ticket == "" || code == "" {
-		oa.renderTwoFactor(c, http.StatusBadRequest, "", "登录会话无效，请重新登录")
+		oa.renderTwoFactor(c, http.StatusBadRequest, "", "Invalid login session, please log in again")
 		return
 	}
 
@@ -903,7 +903,7 @@ func (oa *oauth2controller) twoFactorVerify(c *gin.Context) {
 	if !ok || !isTicket {
 		twoFactorMu.Unlock()
 		audit.Record(c, audit.TypeAuth, "Two-factor login failed", "invalid or expired ticket")
-		oa.renderTwoFactor(c, http.StatusBadRequest, "", "登录会话已过期，请重新登录")
+		oa.renderTwoFactor(c, http.StatusUnauthorized, "", "Login session expired, please log in again")
 		return
 	}
 
@@ -914,13 +914,13 @@ func (oa *oauth2controller) twoFactorVerify(c *gin.Context) {
 			singleton.Cache.Delete(cacheKey)
 			twoFactorMu.Unlock()
 			audit.Record(c, audit.TypeAuth, "Two-factor login failed", "too many invalid codes, ticket revoked, user: "+t.User.Login)
-			oa.renderTwoFactor(c, http.StatusBadRequest, "", "连续错误次数过多，请重新登录")
+			oa.renderTwoFactor(c, http.StatusTooManyRequests, "", "Too many failed attempts, please log in again")
 			return
 		}
 		singleton.Cache.Set(cacheKey, t, twoFactorTTL)
 		twoFactorMu.Unlock()
 		audit.Record(c, audit.TypeAuth, "Two-factor login failed", "invalid two-factor code, user: "+t.User.Login)
-		oa.renderTwoFactor(c, http.StatusBadRequest, ticket, "动态验证码错误，请重新输入")
+		oa.renderTwoFactor(c, http.StatusUnauthorized, ticket, "Invalid verification code, please try again")
 		return
 	}
 
@@ -932,18 +932,18 @@ func (oa *oauth2controller) twoFactorVerify(c *gin.Context) {
 	switch verifiedTicket.Method {
 	case twoFactorLoginMethodPassword:
 		if !singleton.Conf.PasswordLoginActive() {
-			oa.renderTwoFactor(c, http.StatusForbidden, "", "密码登录已被禁用，请重新登录")
+			oa.renderTwoFactor(c, http.StatusForbidden, "", "Password login is disabled, please log in again")
 			return
 		}
 		oa.issuePasswordSession(c, &verifiedTicket.User)
 	case twoFactorLoginMethodOAuth:
 		if singleton.Conf.Oauth2.DisableOauthLogin {
-			oa.renderTwoFactor(c, http.StatusForbidden, "", "OAuth 登录已被禁用，请重新登录")
+			oa.renderTwoFactor(c, http.StatusForbidden, "", "OAuth login is disabled, please log in again")
 			return
 		}
 		oa.issueOAuthSession(c, &verifiedTicket.User)
 	default:
-		oa.renderTwoFactor(c, http.StatusBadRequest, "", "登录会话无效，请重新登录")
+		oa.renderTwoFactor(c, http.StatusBadRequest, "", "Invalid login session, please log in again")
 	}
 }
 

@@ -1002,9 +1002,10 @@
       })
       .fail(function (err) {
         $btn.removeClass("loading");
+        var desc = (err && err.responseJSON && err.responseJSON.message) || (typeof extractAjaxError === "function" ? extractAjaxError(err) : String(err));
         $.suiAlert({
           title: pneMsg("save-failed"),
-          description: String(err),
+          description: desc,
           type: "error",
           time: "3",
           position: "top-center",

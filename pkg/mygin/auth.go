@@ -23,15 +23,23 @@ type AuthorizeOption struct {
 
 func Authorize(opt AuthorizeOption) func(*gin.Context) {
 	return func(c *gin.Context) {
-		var code = http.StatusForbidden
+		var code = http.StatusUnauthorized
+		title := "Unauthorized"
+		msg := opt.Msg
 		if opt.GuestOnly {
 			code = http.StatusBadRequest
+			title = "Access Denied"
+			if msg == "" {
+				msg = "Already logged in"
+			}
+		} else if msg == "" {
+			msg = "Authentication required"
 		}
 
 		commonErr := ErrInfo{
-			Title: "访问受限",
+			Title: title,
 			Code:  code,
-			Msg:   opt.Msg,
+			Msg:   msg,
 			Link:  opt.Redirect,
 			Btn:   opt.Btn,
 		}
@@ -80,11 +88,11 @@ func BlockIfNotSuperAdmin(c *gin.Context, isPage bool) bool {
 	u, ok := c.Get(model.CtxKeyAuthorizedUser)
 	if !ok {
 		ShowErrorPage(c, ErrInfo{
-			Code:  http.StatusForbidden,
-			Title: "登陆失败",
-			Msg:   "非法请求，请稍后再试",
-			Link:  "/",
-			Btn:   "返回首页",
+			Code:  http.StatusUnauthorized,
+			Title: "Unauthorized",
+			Msg:   "Authentication required",
+			Link:  "/login",
+			Btn:   "Login",
 		}, isPage)
 		return true
 	}
@@ -92,10 +100,10 @@ func BlockIfNotSuperAdmin(c *gin.Context, isPage bool) bool {
 	if !ok || !user.SuperAdmin {
 		ShowErrorPage(c, ErrInfo{
 			Code:  http.StatusForbidden,
-			Title: "登陆失败",
-			Msg:   "非法请求，请稍后再试",
+			Title: "Forbidden",
+			Msg:   "Permission denied",
 			Link:  "/",
-			Btn:   "返回首页",
+			Btn:   "Back to Home",
 		}, isPage)
 		return true
 	}

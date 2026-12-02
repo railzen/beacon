@@ -18,17 +18,21 @@ type ErrInfo struct {
 }
 
 func ShowErrorPage(c *gin.Context, i ErrInfo, isPage bool) {
+	code := i.Code
+	if code < http.StatusBadRequest {
+		code = http.StatusInternalServerError
+	}
 	if isPage {
-		c.HTML(i.Code, "dashboard-"+singleton.Conf.Site.DashboardTheme+"/error", CommonEnvironment(c, gin.H{
-			"Code":  i.Code,
+		c.HTML(code, "dashboard-"+singleton.Conf.Site.DashboardTheme+"/error", CommonEnvironment(c, gin.H{
+			"Code":  code,
 			"Title": i.Title,
 			"Msg":   i.Msg,
 			"Link":  i.Link,
 			"Btn":   i.Btn,
 		}))
 	} else {
-		c.JSON(http.StatusOK, model.Response{
-			Code:    i.Code,
+		c.JSON(code, model.Response{
+			Code:    code,
 			Message: i.Msg,
 		})
 	}

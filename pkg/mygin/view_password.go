@@ -60,9 +60,9 @@ func ValidateViewPassword(opt ValidateViewPasswordOption) gin.HandlerFunc {
 			}))
 
 		} else {
-			c.JSON(http.StatusOK, model.Response{
-				Code:    http.StatusForbidden,
-				Message: "访问受限",
+			c.JSON(http.StatusUnauthorized, model.Response{
+				Code:    http.StatusUnauthorized,
+				Message: "Access password required",
 			})
 		}
 		c.Abort()

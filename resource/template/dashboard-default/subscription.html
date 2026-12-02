@@ -828,7 +828,7 @@ function batchEditSubscriptionGroup() {
             else $.suiAlert({title: '', description: resp.message, type: 'error', time: '3', position: 'top-center'});
         })
         .catch(function (err) {
-            $.suiAlert({title: '', description: err, type: 'error', time: '3', position: 'top-center'});
+            $.suiAlert({title: '', description: extractAjaxError(err), type: 'error', time: '3', position: 'top-center'});
         });
 }
 </script>

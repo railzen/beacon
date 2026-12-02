@@ -106,7 +106,7 @@ func ServeWeb(port uint) *http.Server {
 		pprofAuth := mygin.Authorize(mygin.AuthorizeOption{
 			MemberOnly: true,
 			IsPage:     false,
-			Msg:        "访问 pprof 需要登录",
+			Msg:        "Authentication required to access pprof",
 		})
 		r.Use(func(c *gin.Context) {
 			if strings.HasPrefix(c.Request.URL.Path, "/debug/pprof") {
@@ -155,13 +155,14 @@ func ServeWeb(port uint) *http.Server {
 	r.StaticFS("/static", http.FS(resource.StaticFS))
 	routers(r)
 	page404 := func(c *gin.Context) {
+		isPage := !strings.HasPrefix(c.Request.URL.Path, "/api/")
 		mygin.ShowErrorPage(c, mygin.ErrInfo{
 			Code:  http.StatusNotFound,
-			Title: "该页面不存在",
-			Msg:   "该页面内容可能已着陆火星",
+			Title: "Page Not Found",
+			Msg:   "The requested resource does not exist",
 			Link:  "/",
-			Btn:   "返回首页",
-		}, true)
+			Btn:   "Back to Home",
+		}, isPage)
 	}
 	r.NoRoute(page404)
 	r.NoMethod(page404)
@@ -472,14 +473,14 @@ func natGateway(c *gin.Context) {
 	server := singleton.ServerList[natConfig.ServerID]
 	singleton.ServerLock.RUnlock()
 	if server == nil || server.TaskStream == nil {
-		c.Writer.WriteString("server not found or not connected")
+		c.String(http.StatusBadGateway, "server not found or not connected")
 		c.Abort()
 		return
 	}
 
 	streamId, err := uuid.GenerateUUID()
 	if err != nil {
-		c.Writer.WriteString(fmt.Sprintf("stream id error: %v", err))
+		c.String(http.StatusInternalServerError, fmt.Sprintf("stream id error: %v", err))
 		c.Abort()
 		return
 	}
@@ -496,7 +497,7 @@ func natGateway(c *gin.Context) {
 		Host:     natConfig.Host,
 	})
 	if err != nil {
-		c.Writer.WriteString(fmt.Sprintf("task data error: %v", err))
+		c.String(http.StatusInternalServerError, fmt.Sprintf("task data error: %v", err))
 		c.Abort()
 		return
 	}
@@ -505,20 +506,21 @@ func natGateway(c *gin.Context) {
 		Type: model.TaskTypeNAT,
 		Data: string(taskData),
 	}); err != nil {
-		c.Writer.WriteString(fmt.Sprintf("send task error: %v", err))
+		c.String(http.StatusBadGateway, fmt.Sprintf("send task error: %v", err))
 		c.Abort()
 		return
 	}
 
 	w, err := utils.NewRequestWrapper(c.Request, c.Writer)
 	if err != nil {
-		c.Writer.WriteString(fmt.Sprintf("request wrapper error: %v", err))
+		c.String(http.StatusInternalServerError, fmt.Sprintf("request wrapper error: %v", err))
 		c.Abort()
 		return
 	}
 
 	if err := rpc.BeaconHandlerSingleton.UserConnected(streamId, w); err != nil {
 		w.Close()
+		c.String(http.StatusBadGateway, fmt.Sprintf("user connect error: %v", err))
 		c.Abort()
 		return
 	}

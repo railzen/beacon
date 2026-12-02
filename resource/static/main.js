@@ -78,6 +78,25 @@ function showConfirm(title, content, callFn, extData) {
     .modal("show");
 }
 
+function extractAjaxError(xhr, fallback) {
+  if (xhr && xhr.responseJSON) {
+    if (xhr.responseJSON.message) return xhr.responseJSON.message;
+    if (xhr.responseJSON.error) return xhr.responseJSON.error;
+  }
+  if (xhr && typeof xhr.responseText === "string" && xhr.responseText) {
+    try {
+      var parsed = JSON.parse(xhr.responseText);
+      if (parsed && parsed.message) return parsed.message;
+      if (parsed && parsed.error) return parsed.error;
+    } catch (e) {}
+    return xhr.responseText;
+  }
+  if (xhr && xhr.message) {
+    return xhr.message;
+  }
+  return fallback || (xhr && xhr.status ? "HTTP " + xhr.status : "Request failed");
+}
+
 function postJson(url, data) {
   return $.ajax({
     url: url,
@@ -89,16 +108,17 @@ function postJson(url, data) {
       if (resp.message) {
         alert(resp.message);
       } else {
-        alert("删除成功");
+        alert("Deleted successfully");
       }
       window.location.reload();
     } else {
-      alert("删除失败 " + resp.code + "：" + resp.message);
-      confirmBtn.toggleClass("loading");
+      alert("Delete failed (" + resp.code + "): " + resp.message);
+      confirmBtn.removeClass("loading");
     }
   })
     .fail((err) => {
-      alert("网络错误：" + err.responseText);
+      alert("Delete failed: " + extractAjaxError(err));
+      confirmBtn.removeClass("loading");
     });
 }
 
@@ -255,15 +275,15 @@ function showFormModal(modelSelector, formID, URL, getData, onSuccess, onVisible
               }
             } else {
               form.append(
-                $('<div class="ui negative message"><div class="header">操作失败</div></div>')
+                $('<div class="ui negative message"><div class="header">Operation Failed</div></div>')
                   .append($("<p>").text(resp.message))
               );
             }
           })
           .fail(function (err) {
             form.append(
-              $('<div class="ui negative message"><div class="header">网络错误</div></div>')
-                .append($("<p>").text(err.responseText))
+              $('<div class="ui negative message"><div class="header">Request Failed</div></div>')
+                .append($("<p>").text(extractAjaxError(err)))
             );
           })
           .always(function () {
@@ -523,7 +543,7 @@ function testNotificationMethod(button) {
       );
     })
     .fail(function (err) {
-      alert(err.responseText);
+      alert(modal.attr("data-test-failed") + ": " + extractAjaxError(err));
     })
     .always(function () {
       button.removeClass("loading");
@@ -632,7 +652,7 @@ function requireTwoFactorGrant(callback) {
   refreshTwoFactorGrantState()
     .done(function (resp) {
       if (resp.code != 200) {
-        alert("操作失败 " + resp.code + "：" + resp.message);
+        alert("Request failed (" + resp.code + "): " + resp.message);
       } else if (!resp.result || !resp.result.enabled || resp.result.grantRemaining > 0) {
         callback();
       } else {
@@ -640,7 +660,7 @@ function requireTwoFactorGrant(callback) {
       }
     })
     .fail(function (err) {
-      alert("网络错误：" + err.responseText);
+      alert("Request failed: " + extractAjaxError(err));
     });
 }
 
@@ -686,13 +706,13 @@ const nzPasskey = (function () {
   // 取出 {code, message, result: {publicKey}} 响应中的 WebAuthn 选项
   function unwrap(resp) {
     if (!resp || resp.code != 200 || !resp.result || !resp.result.publicKey) {
-      throw new Error((resp && resp.message) || "通行密钥请求失败");
+      throw new Error((resp && resp.message) || "Passkey request failed");
     }
     return resp.result.publicKey;
   }
 
   function ensureSupported() {
-    if (!supported()) throw new Error("当前浏览器或访问地址不支持通行密钥，请使用 HTTPS 域名访问");
+    if (!supported()) throw new Error("Passkey is not supported in this browser or origin; please access via HTTPS");
   }
 
   // 调用 navigator.credentials.get，返回可提交给服务端的断言 JSON 字符串
@@ -701,7 +721,7 @@ const nzPasskey = (function () {
     const publicKey = Object.assign({}, options, { challenge: toBuffer(options.challenge) });
     if (options.allowCredentials) publicKey.allowCredentials = decodeDescriptors(options.allowCredentials);
     const cred = await navigator.credentials.get({ publicKey: publicKey });
-    if (!cred) throw new Error("通行密钥操作已取消");
+    if (!cred) throw new Error("Passkey operation was cancelled");
     const r = cred.response;
     return JSON.stringify({
       id: cred.id,
@@ -727,7 +747,7 @@ const nzPasskey = (function () {
       excludeCredentials: decodeDescriptors(options.excludeCredentials),
     });
     const cred = await navigator.credentials.create({ publicKey: publicKey });
-    if (!cred) throw new Error("通行密钥操作已取消");
+    if (!cred) throw new Error("Passkey operation was cancelled");
     const r = cred.response;
     return {
       id: cred.id,
@@ -754,10 +774,10 @@ const nzPasskey = (function () {
   }
 
   function errorMessage(err) {
-    if (err && err.name === "NotAllowedError") return "通行密钥操作已取消或超时";
-    if (err && err.name === "InvalidStateError") return "该认证器已添加过通行密钥";
-    if (err && err.name === "SecurityError") return "当前访问地址不支持通行密钥，请使用 HTTPS 域名访问";
-    if (err && err.responseText !== undefined) return "网络错误：" + (err.responseText || err.status);
+    if (err && err.name === "NotAllowedError") return "Passkey operation was cancelled or timed out";
+    if (err && err.name === "InvalidStateError") return "This authenticator has already registered a passkey";
+    if (err && err.name === "SecurityError") return "Passkey is not supported on this origin; please access via HTTPS";
+    if (err && (err.responseJSON !== undefined || err.responseText !== undefined)) return extractAjaxError(err);
     return (err && err.message) || String(err);
   }
 
@@ -913,7 +933,7 @@ function showTwoFactorGrantModal(callback, openWindow) {
             form.append($('<div class="ui positive message"></div>').text(modal.data("reopen-prompt")));
           })
           .fail(function (err) {
-            form.append($('<div class="ui negative message"></div>').text("网络错误：" + err.responseText));
+            form.append($('<div class="ui negative message"></div>').text(extractAjaxError(err)));
           })
           .always(function () {
             if (target) target.close();
@@ -1179,16 +1199,17 @@ function deleteRequest(api) {
         if (resp.message) {
           alert(resp.message);
         } else {
-          alert("删除成功");
+          alert("Deleted successfully");
         }
         window.location.reload();
       } else {
-        alert("删除失败 " + resp.code + "：" + resp.message);
-        confirmBtn.toggleClass("loading");
+        alert("Delete failed (" + resp.code + "): " + resp.message);
+        confirmBtn.removeClass("loading");
       }
     })
     .fail((err) => {
-      alert("网络错误：" + err.responseText);
+      alert("Delete failed: " + extractAjaxError(err));
+      confirmBtn.removeClass("loading");
     });
 }
 
@@ -1208,7 +1229,7 @@ function triggerCron(btn, cronId) {
       $(btn).toggleClass("loading");
       if (resp.code == 200) {
         $.suiAlert({
-          title: "触发成功，等待执行结果",
+          title: "Triggered",
           type: "success",
           description: "Success",
           time: "0.5",
@@ -1216,9 +1237,9 @@ function triggerCron(btn, cronId) {
         });
       } else {
         $.suiAlert({
-          title: "触发失败 ",
+          title: "Trigger Failed",
           type: "error",
-          description: resp.code + "：" + resp.message,
+          description: resp.code + ": " + resp.message,
           time: "3",
           position: "top-center",
         });
@@ -1227,9 +1248,9 @@ function triggerCron(btn, cronId) {
     .fail((err) => {
       $(btn).toggleClass("loading");
       $.suiAlert({
-        title: "触发失败 ",
+        title: "Trigger Failed",
         type: "error",
-        description: "网络错误：" + err.responseText,
+        description: extractAjaxError(err),
         time: "3",
         position: "top-center",
       });
@@ -1241,17 +1262,17 @@ function logout(id) {
     .done(function (resp) {
       if (resp.code == 200) {
         $.suiAlert({
-          title: "注销成功",
+          title: "Logged Out",
           type: "success",
-          description: "如需继续访问请使用 GitHub 再次登录",
+          description: "You have been logged out",
           time: "3",
           position: "top-center",
         });
         window.location.reload();
       } else {
         $.suiAlert({
-          title: "注销失败",
-          description: resp.code + "：" + resp.message,
+          title: "Logout Failed",
+          description: resp.code + ": " + resp.message,
           type: "error",
           time: "3",
           position: "top-center",
@@ -1260,8 +1281,8 @@ function logout(id) {
     })
     .fail(function (err) {
       $.suiAlert({
-        title: "网络错误",
-        description: err.responseText,
+        title: "Logout Failed",
+        description: extractAjaxError(err),
         type: "error",
         time: "3",
         position: "top-center",

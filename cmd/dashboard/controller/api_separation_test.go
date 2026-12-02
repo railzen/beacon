@@ -379,9 +379,9 @@ func TestLanguageAndPublicBootstrapAPIs(t *testing.T) {
 		t.Fatalf("missing Home message in en-US")
 	}
 
-	_, badLang, _ := doJSONReq(t, handler, http.MethodGet, "/api/language/xx-YY", "", "")
-	if badLang["code"] != float64(404) {
-		t.Fatalf("expected 404 for unknown language, got %v", badLang)
+	code, badLang, _ := doJSONReq(t, handler, http.MethodGet, "/api/language/xx-YY", "", "")
+	if code != http.StatusNotFound || badLang["code"] != float64(404) {
+		t.Fatalf("expected HTTP 404 for unknown language, got %d %v", code, badLang)
 	}
 
 	// Guest bootstrap
@@ -464,9 +464,9 @@ func TestFrontAPIsFilterHiddenServersAndSecrets(t *testing.T) {
 	}
 
 	// Guest network: cannot access hidden server id 2
-	_, guestNetHidden, _ := doJSONReq(t, handler, http.MethodGet, "/api/front/network/2", "", "")
-	if guestNetHidden["code"] != float64(404) {
-		t.Fatalf("expected 404 for guest /api/front/network/2, got %v", guestNetHidden)
+	netStatus, guestNetHidden, _ := doJSONReq(t, handler, http.MethodGet, "/api/front/network/2", "", "")
+	if netStatus != http.StatusNotFound || guestNetHidden["code"] != float64(404) {
+		t.Fatalf("expected HTTP 404 for guest /api/front/network/2, got %d %v", netStatus, guestNetHidden)
 	}
 
 	// Guest network default: sees only public-node
@@ -498,27 +498,27 @@ func TestAdminAPIsAuthGatesAndDataMasking(t *testing.T) {
 	}
 
 	for _, path := range adminEndpoints {
-		if _, body, _ := doJSONReq(t, handler, http.MethodGet, path, "", ""); body["code"] != float64(403) {
-			t.Fatalf("guest %s expected 403, got %v", path, body)
+		if status, body, _ := doJSONReq(t, handler, http.MethodGet, path, "", ""); status != http.StatusUnauthorized || body["code"] != float64(401) {
+			t.Fatalf("guest %s expected HTTP 401, got %d %v", path, status, body)
 		}
-		if _, body, _ := doJSONReq(t, handler, http.MethodGet, path, "", apiTok); body["code"] != float64(403) {
-			t.Fatalf("api token %s expected 403, got %v", path, body)
+		if status, body, _ := doJSONReq(t, handler, http.MethodGet, path, "", apiTok); status != http.StatusUnauthorized || body["code"] != float64(401) {
+			t.Fatalf("api token %s expected HTTP 401, got %d %v", path, status, body)
 		}
-		if _, body, _ := doJSONReq(t, handler, http.MethodGet, path, nonSuperTok, ""); body["code"] != float64(403) {
-			t.Fatalf("non-superadmin %s expected 403, got %v", path, body)
+		if status, body, _ := doJSONReq(t, handler, http.MethodGet, path, nonSuperTok, ""); status != http.StatusForbidden || body["code"] != float64(403) {
+			t.Fatalf("non-superadmin %s expected HTTP 403, got %d %v", path, status, body)
 		}
 	}
 
 	// 日志和 Token 页改用已有的 /api/log、/api/token，权限要和 /api/admin/* 一致
 	for _, path := range []string{"/api/log", "/api/token"} {
-		if _, body, _ := doJSONReq(t, handler, http.MethodGet, path, "", ""); body["code"] != float64(403) {
-			t.Fatalf("guest %s expected 403, got %v", path, body)
+		if status, body, _ := doJSONReq(t, handler, http.MethodGet, path, "", ""); status != http.StatusUnauthorized || body["code"] != float64(401) {
+			t.Fatalf("guest %s expected HTTP 401, got %d %v", path, status, body)
 		}
-		if _, body, _ := doJSONReq(t, handler, http.MethodGet, path, "", apiTok); body["code"] != float64(403) {
-			t.Fatalf("api token %s expected 403, got %v", path, body)
+		if status, body, _ := doJSONReq(t, handler, http.MethodGet, path, "", apiTok); status != http.StatusUnauthorized || body["code"] != float64(401) {
+			t.Fatalf("api token %s expected HTTP 401, got %d %v", path, status, body)
 		}
-		if _, body, _ := doJSONReq(t, handler, http.MethodGet, path, nonSuperTok, ""); body["code"] != float64(403) {
-			t.Fatalf("non-superadmin %s expected 403, got %v", path, body)
+		if status, body, _ := doJSONReq(t, handler, http.MethodGet, path, nonSuperTok, ""); status != http.StatusForbidden || body["code"] != float64(403) {
+			t.Fatalf("non-superadmin %s expected HTTP 403, got %d %v", path, status, body)
 		}
 	}
 	_, logResp, _ := doJSONReq(t, handler, http.MethodGet, "/api/log?type=config&page=1&limit=20", adminTok, "")
@@ -527,9 +527,9 @@ func TestAdminAPIsAuthGatesAndDataMasking(t *testing.T) {
 	}
 
 	// Subscriptions disabled => 404 even for superadmin
-	_, subDisabled, _ := doJSONReq(t, handler, http.MethodGet, "/api/admin/subscriptions", adminTok, "")
-	if subDisabled["code"] != float64(404) {
-		t.Fatalf("expected 404 when EnableSubscription=false, got %v", subDisabled)
+	subStatus, subDisabled, _ := doJSONReq(t, handler, http.MethodGet, "/api/admin/subscriptions", adminTok, "")
+	if subStatus != http.StatusNotFound || subDisabled["code"] != float64(404) {
+		t.Fatalf("expected HTTP 404 when EnableSubscription=false, got %d %v", subStatus, subDisabled)
 	}
 
 	// Enable subscriptions + sync
@@ -660,16 +660,16 @@ func TestCompatAPIAndTemplateNoRouteRemoved(t *testing.T) {
 	handler.ServeHTTP(rec, req)
 	var bearer map[string]any
 	_ = json.Unmarshal(rec.Body.Bytes(), &bearer)
-	if bearer["code"] != float64(403) {
-		t.Fatalf("Bearer API token should be rejected, got %s", rec.Body.String())
+	if rec.Code != http.StatusUnauthorized || bearer["code"] != float64(401) {
+		t.Fatalf("Bearer API token should be rejected with HTTP 401, got %d %s", rec.Code, rec.Body.String())
 	}
 	if _, body, _ := doJSONReq(t, handler, http.MethodGet, "/api/v1/monitor/1", "", ""); body["code"] != float64(0) {
 		t.Fatalf("/api/v1/monitor/1 = %v", body)
 	}
 
 	// 会话只认 Cookie，不再从 Authorization 头读取
-	if _, body, _ := doJSONReq(t, handler, http.MethodGet, "/api/admin/settings", "", adminTok); body["code"] != float64(403) {
-		t.Fatalf("session token in Authorization header should be rejected, got %v", body)
+	if status, body, _ := doJSONReq(t, handler, http.MethodGet, "/api/admin/settings", "", adminTok); status != http.StatusUnauthorized || body["code"] != float64(401) {
+		t.Fatalf("session token in Authorization header should be rejected with HTTP 401, got %d %v", status, body)
 	}
 }
 
@@ -748,4 +748,94 @@ func TestMonitorDisabledToggle(t *testing.T) {
 	if len(frontReenabled["result"].(map[string]any)["services"].(map[string]any)) != 1 {
 		t.Fatalf("re-enabled monitor should appear in /api/front/service: %v", frontReenabled)
 	}
+}
+
+func assertEnglishOnly(t *testing.T, label, text string) {
+	t.Helper()
+	if strings.TrimSpace(text) == "" {
+		t.Fatalf("%s: expected non-empty error message", label)
+	}
+	for _, r := range text {
+		if r > 127 {
+			t.Fatalf("%s: expected English-only error message, got %q", label, text)
+		}
+	}
+}
+
+func TestErrorResponsesUseEnglishAndHTTPStatusCodes(t *testing.T) {
+	handler, adminTok, nonSuperTok, _ := setupSeparationTestApp(t)
+
+	csrfReq := httptest.NewRequest(http.MethodGet, "/authinfo", nil)
+	csrfRec := httptest.NewRecorder()
+	handler.ServeHTTP(csrfRec, csrfReq)
+	var csrfCookie *http.Cookie
+	for _, ck := range csrfRec.Result().Cookies() {
+		if ck.Name == mygin.CSRFCookieName {
+			csrfCookie = ck
+		}
+	}
+	if csrfCookie == nil {
+		t.Fatal("expected CSRF cookie from /authinfo")
+	}
+
+	// Unauthenticated API -> HTTP 401
+	status, body, _ := doJSONReq(t, handler, http.MethodGet, "/api/admin/servers", "", "")
+	if status != http.StatusUnauthorized || body["code"] != float64(http.StatusUnauthorized) {
+		t.Fatalf("unauthenticated /api/admin/servers = %d %v", status, body)
+	}
+	assertEnglishOnly(t, "unauthenticated /api/admin/servers", body["message"].(string))
+
+	// Non-superadmin -> HTTP 403
+	status, body, _ = doJSONReq(t, handler, http.MethodGet, "/api/admin/servers", nonSuperTok, "")
+	if status != http.StatusForbidden || body["code"] != float64(http.StatusForbidden) {
+		t.Fatalf("non-superadmin /api/admin/servers = %d %v", status, body)
+	}
+	assertEnglishOnly(t, "non-superadmin /api/admin/servers", body["message"].(string))
+
+	// Unknown /api/* route -> JSON HTTP 404
+	status, body, _ = doJSONReq(t, handler, http.MethodGet, "/api/no-such-endpoint", adminTok, "")
+	if status != http.StatusNotFound || body["code"] != float64(http.StatusNotFound) {
+		t.Fatalf("unknown /api/no-such-endpoint = %d %v", status, body)
+	}
+	assertEnglishOnly(t, "unknown /api/no-such-endpoint", body["message"].(string))
+
+	// Bad request payload -> HTTP 400
+	badReq := httptest.NewRequest(http.MethodPost, "/api/server", strings.NewReader("{invalid"))
+	badReq.Header.Set("Content-Type", "application/json")
+	badReq.Header.Set("X-CSRF-Token", csrfCookie.Value)
+	badReq.AddCookie(csrfCookie)
+	badReq.AddCookie(&http.Cookie{Name: singleton.Conf.Site.CookieName, Value: adminTok})
+	badRec := httptest.NewRecorder()
+	handler.ServeHTTP(badRec, badReq)
+	var badBody map[string]any
+	_ = json.Unmarshal(badRec.Body.Bytes(), &badBody)
+	if badRec.Code != http.StatusBadRequest || badBody["code"] != float64(http.StatusBadRequest) {
+		t.Fatalf("invalid JSON POST /api/server = %d %s", badRec.Code, badRec.Body.String())
+	}
+	assertEnglishOnly(t, "invalid JSON POST /api/server", badBody["message"].(string))
+
+	// Two-factor grant required -> HTTP 428
+	singleton.Conf.Site.TwoFactorSecret = "JBSWY3DPEHPK3PXP"
+	mygin.ResetTwoFactorGrants()
+	cronReq := httptest.NewRequest(http.MethodPost, "/api/cron", strings.NewReader("{}"))
+	cronReq.Header.Set("Content-Type", "application/json")
+	cronReq.Header.Set("X-CSRF-Token", csrfCookie.Value)
+	cronReq.AddCookie(csrfCookie)
+	cronReq.AddCookie(&http.Cookie{Name: singleton.Conf.Site.CookieName, Value: adminTok})
+	cronRec := httptest.NewRecorder()
+	handler.ServeHTTP(cronRec, cronReq)
+	var cronBody map[string]any
+	_ = json.Unmarshal(cronRec.Body.Bytes(), &cronBody)
+	if cronRec.Code != http.StatusPreconditionRequired || cronBody["code"] != float64(http.StatusPreconditionRequired) {
+		t.Fatalf("ungranted POST /api/cron = %d %s", cronRec.Code, cronRec.Body.String())
+	}
+	assertEnglishOnly(t, "ungranted POST /api/cron", cronBody["message"].(string))
+
+	// View password required on API -> HTTP 401
+	singleton.Conf.Site.ViewPassword = "secret-view-pw"
+	status, body, _ = doJSONReq(t, handler, http.MethodGet, "/api/front/service", "", "")
+	if status != http.StatusUnauthorized || body["code"] != float64(http.StatusUnauthorized) {
+		t.Fatalf("view-password protected /api/front/service = %d %v", status, body)
+	}
+	assertEnglishOnly(t, "view-password protected /api/front/service", body["message"].(string))
 }

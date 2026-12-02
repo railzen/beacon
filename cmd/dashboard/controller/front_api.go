@@ -400,7 +400,7 @@ type networkPayload struct {
 func (cp *commonPage) frontNetwork(c *gin.Context) {
 	payload, errInfo := cp.prepareNetwork(c)
 	if errInfo != nil {
-		c.JSON(http.StatusOK, model.Response{Code: errInfo.Code, Message: errInfo.Msg})
+		writeAPIError(c, errInfo.Code, errInfo.Msg)
 		return
 	}
 	writeAPI(c, payload)
@@ -419,10 +419,10 @@ func (cp *commonPage) prepareNetwork(c *gin.Context) (*networkPayload, *mygin.Er
 	fail := func(code int, msg string) (*networkPayload, *mygin.ErrInfo) {
 		return nil, &mygin.ErrInfo{
 			Code:  code,
-			Title: "请求失败",
-			Msg:   "请求参数有误：" + msg,
+			Title: "Request Failed",
+			Msg:   "Invalid request: " + msg,
 			Link:  "/",
-			Btn:   "返回重试",
+			Btn:   "Retry",
 		}
 	}
 
@@ -441,7 +441,7 @@ func (cp *commonPage) prepareNetwork(c *gin.Context) (*networkPayload, *mygin.Er
 	id = pickDefaultServerID()
 	if err := singleton.DB.Model(&model.MonitorHistory{}).Select("monitor_id, server_id").
 		Where("monitor_id != 0 and server_id != 0").Limit(1).First(&monitorHistory).Error; err != nil {
-		return fail(http.StatusForbidden, "server monitor history not found")
+		return fail(http.StatusNotFound, "server monitor history not found")
 	} else if monitorHistory != nil && monitorHistory.ServerID != 0 {
 		singleton.ServerLock.RLock()
 		server := singleton.ServerList[monitorHistory.ServerID]
@@ -455,14 +455,14 @@ func (cp *commonPage) prepareNetwork(c *gin.Context) (*networkPayload, *mygin.Er
 	if idStr != "" {
 		parsed, err := strconv.ParseUint(idStr, 10, 64)
 		if err != nil {
-			return fail(http.StatusForbidden, err.Error())
+			return fail(http.StatusBadRequest, err.Error())
 		}
 		id = parsed
 		singleton.ServerLock.RLock()
 		server, ok := singleton.ServerList[id]
 		singleton.ServerLock.RUnlock()
 		if !ok {
-			return fail(http.StatusForbidden, "server id not found")
+			return fail(http.StatusNotFound, "server id not found")
 		}
 		if server.HideForGuest && !authorized {
 			return fail(http.StatusNotFound, "server id not found")
@@ -476,12 +476,12 @@ func (cp *commonPage) prepareNetwork(c *gin.Context) (*networkPayload, *mygin.Er
 		}
 	}
 	if id == 0 {
-		return fail(http.StatusForbidden, "no visible server")
+		return fail(http.StatusNotFound, "no visible server")
 	}
 
 	serverIDs, err := serverIDsWithMonitorHistory()
 	if err != nil {
-		return fail(http.StatusForbidden, "no server with monitor histories")
+		return fail(http.StatusInternalServerError, "no server with monitor histories")
 	}
 	singleton.SortedServerLock.RLock()
 	serverList := singleton.SortedServerList
