@@ -88,6 +88,28 @@
             ]
         },
         mixins: [mixinsVue],
+        watch: {
+            showGroup(val) {
+                // 切换分组视图时用最近一次推送的数据立即重建列表，无需等待下一条 /ws 消息
+                const servers = this._latestServers;
+                if (!servers || !servers.length) return;
+                if (val) {
+                    this.nodesTag = this.groupingData(this.handleNodes(servers), "Tag");
+                    this.nodesTag.forEach(group => {
+                        group.data.forEach(item => {
+                            const additionalData = this.additional[item.ID];
+                            if (additionalData) item.additional = additionalData;
+                        });
+                    });
+                } else {
+                    this.nodesNoTag = this.handleNodes(servers);
+                    this.nodesNoTag.forEach(item => {
+                        const additionalData = this.additional[item.ID];
+                        if (additionalData) item.additional = additionalData;
+                    });
+                }
+            }
+        },
         created() {
             // 首屏数据来自 /ws 第一条消息（带公开备注），收到后由 initFromServers 处理。
             this._countryMapReady = this.initCountryMap().then(countryMap => {
@@ -581,6 +603,7 @@
                         this._serversReady = true;
                         this.initFromServers(data.servers);
                     }
+                    this._latestServers = data.servers || [];
                     if(this.showGroup) {
                         this.nodesTag = this.groupingData(this.handleNodes(data.servers),"Tag");
                         this.nodesTag.forEach(group => {
