@@ -211,16 +211,19 @@
         if (!activeItem) return;
 
         // 取 icon
-        const icon = activeItem.querySelector('i');
+        const icon = activeItem.querySelector('i, svg.icon');
         const currentIcon = document.querySelector('.menu-current-icon');
 
         if (icon && currentIcon) {
-            currentIcon.className = icon.className; // 完整复制 icon class
+            // 完整复制 icon（兼容字体图标与内联 SVG 图标）
+            const nextIcon = icon.cloneNode(true);
+            nextIcon.classList.add('menu-current-icon');
+            currentIcon.replaceWith(nextIcon);
         }
 
         // 取文字（去掉 icon）
         const textNode = activeItem.cloneNode(true);
-        const textIcon = textNode.querySelector('i');
+        const textIcon = textNode.querySelector('i, svg.icon');
         if (textIcon) textIcon.remove();
 
         document.getElementById('menu-current-title').innerText =
