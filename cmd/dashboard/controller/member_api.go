@@ -119,9 +119,8 @@ func (ma *memberAPI) getToken(c *gin.Context) {
 }
 
 type TokenForm struct {
-	Note             string
-	TwoFactorCode    string
-	PasskeyAssertion string
+	Note          string
+	TwoFactorCode string
 }
 
 // issueNewToken 生成新的 token
@@ -140,12 +139,12 @@ func (ma *memberAPI) issueNewToken(c *gin.Context) {
 			writeAPIError(c, http.StatusTooManyRequests, "Too many requests, please try again later")
 			return
 		}
-		if message := verifySessionSecondFactor(c, tf.TwoFactorCode, tf.PasskeyAssertion); message != "" {
+		if message := verifySessionTwoFactor(c, tf.TwoFactorCode); message != "" {
 			audit.Record(c, audit.TypeSecurity, "API token issue failed", "invalid two-factor code")
 			statusCode := http.StatusUnauthorized
 			if mygin.TwoFactorGrantLocked(c) {
 				statusCode = http.StatusForbidden
-			} else if strings.TrimSpace(tf.TwoFactorCode) == "" && strings.TrimSpace(tf.PasskeyAssertion) == "" {
+			} else if strings.TrimSpace(tf.TwoFactorCode) == "" {
 				statusCode = http.StatusBadRequest
 			}
 			writeAPIError(c, statusCode, message)
@@ -1695,7 +1694,6 @@ type settingForm struct {
 	Cover                           uint8
 	Password                        string
 	TwoFactorCode                   string
-	PasskeyAssertion                string
 	UseExternalGeoIP                string
 	EnableIPChangeNotification      string
 	EnablePlainIPInNotification     string
@@ -1807,7 +1805,7 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 			writeAPIError(c, http.StatusTooManyRequests, "Too many requests, please try again later")
 			return
 		}
-		if message := verifySessionSecondFactor(c, sf.TwoFactorCode, sf.PasskeyAssertion); message != "" {
+		if message := verifySessionTwoFactor(c, sf.TwoFactorCode); message != "" {
 			auditReason := "Admin password change failed"
 			if !passwordChanged {
 				auditReason = "Admin security setting change failed"
@@ -1816,7 +1814,7 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 			statusCode := http.StatusUnauthorized
 			if mygin.TwoFactorGrantLocked(c) {
 				statusCode = http.StatusForbidden
-			} else if strings.TrimSpace(sf.TwoFactorCode) == "" && strings.TrimSpace(sf.PasskeyAssertion) == "" {
+			} else if strings.TrimSpace(sf.TwoFactorCode) == "" {
 				statusCode = http.StatusBadRequest
 			}
 			writeAPIError(c, statusCode, message)

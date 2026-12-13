@@ -12,10 +12,6 @@
                 <label>{{tr "TwoFactorCode"}}</label>
                 <input type="text" name="TwoFactorCode" placeholder="{{tr "TwoFactorCodePlaceholder"}}" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)">
             </div>
-            <input type="hidden" name="PasskeyAssertion" value="" data-admin-flag="twoFactorAndPasskey" hidden>
-            <div class="field" data-admin-flag="twoFactorAndPasskey" hidden>
-                <button type="button" class="ui fluid button beacon-passkey-btn" onclick="issueNewApiTokenWithPasskey(this)"><i class="key icon"></i>{{tr "PasskeyVerifyAndSubmit"}}</button>
-            </div>
         </form>
     </div>
     <div class="actions">

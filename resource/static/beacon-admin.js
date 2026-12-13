@@ -1037,7 +1037,7 @@
     document.querySelectorAll("[data-admin-flag]").forEach(function (el) {
       if (el.getAttribute("data-admin-flag") === "enableSubscription") return;
       var flag = el.getAttribute("data-admin-flag");
-      var show = flag === "twoFactorAndPasskey" ? !!(install.twoFactor && install.passkey) : !!install[flag];
+      var show = !!install[flag];
       setAdminFlag(el, show);
     });
   }

@@ -2,6 +2,7 @@ package controller
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -953,4 +954,106 @@ func TestServerBillingAPIAndFrontSubscriptionsPage(t *testing.T) {
 	if netAPIStatus != http.StatusOK || netAPIBody["code"] != float64(http.StatusOK) {
 		t.Fatalf("empty GET /api/front/network = %d %v", netAPIStatus, netAPIBody)
 	}
+}
+
+func TestPasskeyRestrictedToLoginAndGrant(t *testing.T) {
+	handler, adminTok, _, _ := setupSeparationTestApp(t)
+	singleton.Conf.Site.TwoFactorSecret = "JBSWY3DPEHPK3PXP"
+	mygin.ResetTwoFactorGrants()
+
+	// Seed a passkey so PasskeyEnabled() is true
+	if err := singleton.DB.Create(&model.Passkey{
+		Name:         "test-key",
+		UserLogin:    "admin",
+		UserHandle:   "dGVzdGhhbmRsZQ",
+		CredentialID: "dGVzdGNyZWQ",
+		RPID:         "example.com",
+		Credential:   `{}`,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	singleton.RefreshPasskeyCount()
+	t.Cleanup(func() {
+		singleton.DB.Unscoped().Where("1 = 1").Delete(&model.Passkey{})
+		singleton.RefreshPasskeyCount()
+	})
+
+	csrfReq := httptest.NewRequest(http.MethodGet, "/authinfo", nil)
+	csrfRec := httptest.NewRecorder()
+	handler.ServeHTTP(csrfRec, csrfReq)
+	var csrfCookie *http.Cookie
+	for _, ck := range csrfRec.Result().Cookies() {
+		if ck.Name == mygin.CSRFCookieName {
+			csrfCookie = ck
+		}
+	}
+	if csrfCookie == nil {
+		t.Fatal("expected CSRF cookie from /authinfo")
+	}
+
+	postReq := func(path, contentType, body string, withAdmin bool) (int, map[string]any) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+		req.Header.Set("Content-Type", contentType)
+		req.Header.Set("X-CSRF-Token", csrfCookie.Value)
+		req.AddCookie(csrfCookie)
+		if withAdmin {
+			req.AddCookie(&http.Cookie{Name: singleton.Conf.Site.CookieName, Value: adminTok})
+		}
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		var parsed map[string]any
+		_ = json.Unmarshal(rec.Body.Bytes(), &parsed)
+		return rec.Code, parsed
+	}
+
+	// 1. /passkeyinfo rejects ticket-based login 2FA with HTTP 400 English JSON error
+	status, body := postReq("/passkeyinfo", "application/json", `{"ticket":"dummy-ticket"}`, false)
+	if status != http.StatusBadRequest || body["code"] != float64(http.StatusBadRequest) {
+		t.Fatalf("POST /passkeyinfo with ticket = %d %v", status, body)
+	}
+	assertEnglishOnly(t, "POST /passkeyinfo with ticket", body["message"].(string))
+
+	// 2. /auth/passkey rejects form-based login 2FA with HTTP 400 English JSON error
+	status, body = postReq("/auth/passkey", "application/x-www-form-urlencoded", "ticket=dummy&passkey=fake", false)
+	if status != http.StatusBadRequest || body["code"] != float64(http.StatusBadRequest) {
+		t.Fatalf("POST /auth/passkey form = %d %v", status, body)
+	}
+	assertEnglishOnly(t, "POST /auth/passkey form", body["message"].(string))
+
+	// 3. /passkeyinfo rejects passwordless login when password login is disabled (HTTP 403)
+	prevDisablePwd := singleton.Conf.Site.DisablePasswordLogin
+	singleton.Conf.Site.DisablePasswordLogin = true
+	status, body = postReq("/passkeyinfo", "application/json", `{}`, false)
+	singleton.Conf.Site.DisablePasswordLogin = prevDisablePwd
+	if status != http.StatusForbidden || body["code"] != float64(http.StatusForbidden) {
+		t.Fatalf("POST /passkeyinfo with password login disabled = %d %v", status, body)
+	}
+	assertEnglishOnly(t, "POST /passkeyinfo password login disabled", body["message"].(string))
+
+	// 4. POST /api/token ignores PasskeyAssertion and requires TwoFactorCode (HTTP 400 when code is empty)
+	status, body = postReq("/api/token", "application/json", `{"Note":"ci","PasskeyAssertion":"fake-assertion"}`, true)
+	if status != http.StatusBadRequest || body["code"] != float64(http.StatusBadRequest) {
+		t.Fatalf("POST /api/token with only PasskeyAssertion = %d %v", status, body)
+	}
+	assertEnglishOnly(t, "POST /api/token with only PasskeyAssertion", body["message"].(string))
+
+	// 5. POST /api/passkey delete ignores passkey assertion and requires TOTP code (HTTP 400 when code is empty)
+	var pk model.Passkey
+	if err := singleton.DB.First(&pk).Error; err != nil {
+		t.Fatal(err)
+	}
+	status, body = postReq("/api/passkey", "application/json", fmt.Sprintf(`{"operation":"delete","id":%d,"passkey":"fake-assertion"}`, pk.ID), true)
+	if status != http.StatusBadRequest || body["code"] != float64(http.StatusBadRequest) {
+		t.Fatalf("POST /api/passkey delete with only passkey = %d %v", status, body)
+	}
+	assertEnglishOnly(t, "POST /api/passkey delete with only passkey", body["message"].(string))
+
+	// 6. POST /api/setting ignores PasskeyAssertion and requires TwoFactorCode for sensitive changes (HTTP 400 when code is empty)
+	status, body = postReq("/api/setting", "application/x-www-form-urlencoded",
+		"Title=BEACON-TEST&Admin=admin,other&Theme=default&DashboardTheme=default&Language=zh-CN&Password=********&PasskeyAssertion=fake-assertion", true)
+	if status != http.StatusBadRequest || body["code"] != float64(http.StatusBadRequest) {
+		t.Fatalf("POST /api/setting with only PasskeyAssertion = %d %v", status, body)
+	}
+	assertEnglishOnly(t, "POST /api/setting with only PasskeyAssertion", body["message"].(string))
 }

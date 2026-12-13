@@ -31,7 +31,7 @@ const (
 	passkeyMaxNameRunes = 32
 	// passkeyMaxPayloadBytes 客户端回传的断言 / 证明 JSON 的最大字节数。
 	passkeyMaxPayloadBytes = 64 << 10
-	// passkeyOptionsMaxBodyBytes /passkeyinfo 请求体（仅含可选的 ticket）的最大字节数。
+	// passkeyOptionsMaxBodyBytes /passkeyinfo 请求体的最大字节数。
 	passkeyOptionsMaxBodyBytes = 4 << 10
 	passkeyUserHandleBytes     = 32
 )
@@ -42,9 +42,7 @@ type passkeyPurpose uint8
 const (
 	// passkeyPurposeLogin 免密码登录（可发现凭据），不绑定任何会话。
 	passkeyPurposeLogin passkeyPurpose = iota + 1
-	// passkeyPurposeLoginSecondFactor 密码 / OAuth 登录后的二次验证，绑定 2FA ticket。
-	passkeyPurposeLoginSecondFactor
-	// passkeyPurposeSessionVerify 已登录会话的二次验证（敏感操作授权、安全设置变更），绑定会话。
+	// passkeyPurposeSessionVerify 仅用于敏感操作临时授权，绑定当前会话。
 	passkeyPurposeSessionVerify
 	// passkeyPurposeRegister 注册新通行密钥，绑定会话。
 	passkeyPurposeRegister
@@ -233,10 +231,6 @@ func passkeySessionBinding(c *gin.Context) (string, bool) {
 		return "", false
 	}
 	return "session:" + user.Token, true
-}
-
-func passkeyTicketBinding(ticket string) string {
-	return "ticket:" + ticket
 }
 
 // beginPasskeyAssertion 签发一次验证仪式。免密码登录走可发现凭据流程（不列出凭据），
@@ -481,7 +475,7 @@ func finishPasskeyRegistration(c *gin.Context, binding string, payload []byte) (
 	return row, nil
 }
 
-// verifySessionPasskey 校验当前会话提交的通行密钥断言，用于代替动态验证码完成二次验证。
+// verifySessionPasskey 校验当前会话申请敏感操作临时授权时提交的通行密钥断言。
 // 与 verifySessionTwoFactor 共用每会话试错计数。通过时返回空字符串。
 func verifySessionPasskey(c *gin.Context, assertion string) string {
 	const tooManyFailures = "Too many failed verification attempts, please log in again"
@@ -509,12 +503,4 @@ func verifySessionPasskey(c *gin.Context, assertion string) string {
 		return err.Error()
 	}
 	return ""
-}
-
-// verifySessionSecondFactor 提交了通行密钥断言时校验通行密钥，否则按原逻辑校验动态验证码。
-func verifySessionSecondFactor(c *gin.Context, code, passkeyAssertion string) string {
-	if passkeyAssertion = strings.TrimSpace(passkeyAssertion); passkeyAssertion != "" {
-		return verifySessionPasskey(c, passkeyAssertion)
-	}
-	return verifySessionTwoFactor(c, code)
 }
